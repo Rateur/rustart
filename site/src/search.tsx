@@ -67,7 +67,10 @@ function Search({ dialog }: { dialog: HTMLDialogElement }) {
   }, [term])
 
   const rows = found && found !== 'failed' ? found.rows : []
-  useEffect(() => document.getElementById(`found-${active}`)?.scrollIntoView({ block: 'nearest' }), [active])
+  // A body, not an expression: whatever scrollIntoView returns must not be taken for the effect's cleanup.
+  useEffect(() => {
+    document.getElementById(`found-${active}`)?.scrollIntoView({ block: 'nearest' })
+  }, [active])
 
   const go = (row: Row) => {
     dialog.close()
@@ -144,6 +147,8 @@ function Search({ dialog }: { dialog: HTMLDialogElement }) {
 }
 
 let dialog: HTMLDialogElement | undefined
+/** Where the focus was when the search opened: it goes back there as it closes. */
+let from: Element | null = null
 
 /** Opens the search, drawn the first time; it keeps its words and results when it opens again. */
 export function openSearch() {
@@ -152,6 +157,11 @@ export function openSearch() {
     dialog.className = 'search'
     // A press on the dimmed page around it closes it, as Escape does.
     dialog.addEventListener('click', (event) => event.target === dialog && dialog.close())
+    // Opened from a shortcut, the focus was nowhere: it lands on the search button the page shows.
+    dialog.addEventListener('close', () => {
+      const back = from instanceof HTMLElement && from !== document.body ? from : [...document.querySelectorAll<HTMLElement>('[data-search]')].find((button) => button.offsetParent)
+      back?.focus()
+    })
     document.body.append(dialog)
     const t = copies[document.documentElement.lang === 'fr' ? 'fr' : 'en']
     // Drawn at once, so the field is there to take the focus as the dialog opens.
@@ -163,6 +173,9 @@ export function openSearch() {
       ),
     )
   }
-  if (!dialog.open) dialog.showModal()
+  if (!dialog.open) {
+    from = document.activeElement
+    dialog.showModal()
+  }
   dialog.querySelector('input')!.select()
 }
