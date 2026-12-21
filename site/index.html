@@ -160,6 +160,16 @@
     // Wide enough for the header's own links: the sheet has no place any more.
     matchMedia('(min-width: 1024px)').addEventListener('change', (wide) => wide.matches && isOpen() && set(false, false))
   })()
+  // The download button (frame.tsx): its link downloads as any link does, and is never held. Pressed, the button turns
+  // to say so and its next steps unfold under it (styles.css), their heading taking the focus without moving the page.
+  addEventListener('click', (event) => {
+    const link = event.target.closest('[data-download]')
+    if (!link) return
+    const steps = link.closest('[data-cta]').querySelector('[data-steps]')
+    link.dataset.started = ''
+    steps.hidden = false
+    steps.querySelector('[tabindex]').focus({ preventScroll: true })
+  })
 </script>
 <script type="module" src="/src/main.tsx"></script>
 </body>

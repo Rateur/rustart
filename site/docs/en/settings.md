@@ -18,7 +18,8 @@ Rustart opens fullscreen when you sign in to Windows. Off until you turn it on.
 
 The glass effect of the panels and buttons, drawn with WebGL. Off, the panels are simply frosted: about 35 MB less memory and 75 MB less video memory, and smoother on a modest PC.
 
-Measured on version 0.1.0, on a Windows 11 laptop with about 30 games, after going through every screen: Rustart and its WebView2 processes use 196 MB of memory with the liquid glass and 163 MB without it (Task Manager’s Memory column).
+> [!NOTE]
+> Measured on version 0.1.0, on a Windows 11 laptop with about 30 games, after going through every screen: Rustart and its WebView2 processes use 196 MB of memory with the liquid glass and 163 MB without it (Task Manager’s Memory column).
 
 ## Hidden games
 

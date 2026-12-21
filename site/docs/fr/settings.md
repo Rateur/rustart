@@ -18,7 +18,8 @@ Rustart s’ouvre en plein écran quand tu te connectes à Windows. Désactivé 
 
 L’effet de verre des panneaux et des boutons, dessiné en WebGL. Désactivé, les panneaux sont simplement dépolis : environ 35 Mo de mémoire et 75 Mo de mémoire vidéo en moins, et plus de fluidité sur un PC modeste.
 
-Mesuré sur la version 0.1.0, sur un PC portable sous Windows 11 avec une trentaine de jeux, après un passage par chaque écran : Rustart et ses processus WebView2 utilisent 196 Mo de mémoire avec le verre liquide et 163 Mo sans (colonne Mémoire du Gestionnaire des tâches).
+> [!NOTE]
+> Mesuré sur la version 0.1.0, sur un PC portable sous Windows 11 avec une trentaine de jeux, après un passage par chaque écran : Rustart et ses processus WebView2 utilisent 196 Mo de mémoire avec le verre liquide et 163 Mo sans (colonne Mémoire du Gestionnaire des tâches).
 
 ## Jeux masqués
 

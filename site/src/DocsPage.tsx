@@ -1,14 +1,31 @@
-// The documentation's pages: the sidebar, the page, its sections and the way on. Static: they ship no code.
+// The documentation's pages: the sidebar, the search, the page, its sections and the way on. Drawn whole when the site
+// is built; docs-live.ts brings the search, the copy buttons and the header's glass once a page is open.
 
+import { Search01Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
 import type { ReactNode } from 'react'
 
 import { REPO, useCopy } from './copy'
 import type { Doc, Group } from './docs'
 import { ArrowIcon, Footer, Header } from './frame'
 
-const GROUPS: Group[] = ['start', 'reference', 'contribute']
+const GROUPS: Group[] = ['start', 'reference', 'contribute', 'about']
 
-function Sidebar({ docs, current }: { docs: Doc[]; current?: string }) {
+/** Opens the search over the page (docs-live.ts), as Ctrl+K and / do. Its name is its word, kept for screen readers
+ * where only the icon shows. */
+function SearchButton({ className = '' }: { className?: string }) {
+  const t = useCopy()
+  return (
+    <button type="button" data-search aria-haspopup="dialog" aria-keyshortcuts="Control+K /" className={`search-button ${className}`}>
+      <HugeiconsIcon icon={Search01Icon} aria-hidden className="size-5 shrink-0" />
+      <span className="truncate">{t.docs.search.open}</span>
+      <kbd aria-hidden className="ml-auto hidden whitespace-nowrap lg:inline">Ctrl K</kbd>
+    </button>
+  )
+}
+
+/** The pages by group; the page open shows its sections under it, where "On this page" has no column of its own. */
+function Sidebar({ docs, current }: { docs: Doc[]; current?: Doc }) {
   const t = useCopy()
   return (
     <div className="grid gap-7">
@@ -19,9 +36,16 @@ function Sidebar({ docs, current }: { docs: Doc[]; current?: string }) {
           <ul className="grid gap-0.5">
             {docs.filter((doc) => doc.group === group).map((doc) => (
               <li key={doc.slug}>
-                <a href={`${t.paths.docs}${doc.slug}/`} aria-current={doc.slug === current ? 'page' : undefined} className={`side-link ${doc.slug === current ? 'is-current' : ''}`}>
+                <a href={`${t.paths.docs}${doc.slug}/`} aria-current={doc === current ? 'page' : undefined} className={`side-link ${doc === current ? 'is-current' : ''}`}>
                   {doc.title}
                 </a>
+                {doc === current && doc.headings.length > 1 && (
+                  <ul data-toc aria-label={t.docs.onThisPage} className="mt-1 mb-2 ml-3 grid gap-0.5 border-l border-white/10 pl-2 xl:hidden">
+                    {doc.headings.map((heading) => (
+                      <li key={heading.id}><a href={`#${heading.id}`} className="side-link py-1 text-[15px]">{heading.text}</a></li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>
@@ -32,21 +56,28 @@ function Sidebar({ docs, current }: { docs: Doc[]; current?: string }) {
 }
 
 /** Header, sidebar (a disclosure on a phone), the page, then the footer. */
-function Frame({ docs, current, alternate, children, aside }: { docs: Doc[]; current?: string; alternate: string; children: ReactNode; aside?: ReactNode }) {
+function Frame({ docs, current, alternate, children, aside }: { docs: Doc[]; current?: Doc; alternate: string; children: ReactNode; aside?: ReactNode }) {
   const t = useCopy()
   return (
     <>
-      <Header where={{ current: 'docs', alternate }} />
+      {/* The header comes alive on its own once the page is open (docs-live.ts): it is drawn from these. */}
+      <div data-header={alternate} className="contents">
+        <Header where={{ current: 'docs', alternate }} />
+      </div>
       <div className="grid gap-x-[clamp(32px,4vw,72px)] px-(--margin) pt-[clamp(16px,3vw,48px)] lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,46rem)_200px]">
-        {/* On a phone, the contents stay one tap away under the header. */}
+        {/* On a phone, the contents and the search stay one tap away under the header. */}
         <nav aria-label={t.docs.title} className="sticky top-[76px] z-20 -mx-(--margin) mb-8 bg-ink px-(--margin) pb-3 lg:static lg:m-0 lg:bg-transparent lg:p-0">
-          <details className="rounded-[18px] bg-step lg:hidden">
-            <summary className="cursor-pointer px-5 py-4 font-semibold">{t.docs.contents}</summary>
-            <div className="max-h-[60svh] overflow-y-auto px-2 pb-4">
-              <Sidebar docs={docs} current={current} />
-            </div>
-          </details>
-          <div className="sticky top-[100px] hidden lg:block">
+          <div className="flex items-start gap-2 lg:hidden">
+            <details className="min-w-0 flex-1 rounded-[18px] bg-step">
+              <summary className="cursor-pointer px-5 py-4 font-semibold">{t.docs.contents}</summary>
+              <div className="max-h-[60svh] overflow-y-auto px-2 pb-4">
+                <Sidebar docs={docs} current={current} />
+              </div>
+            </details>
+            <SearchButton className="size-14 justify-center rounded-[18px] px-0 [&>span]:sr-only" />
+          </div>
+          <div className="sticky top-[100px] hidden lg:grid lg:gap-6">
+            <SearchButton />
             <Sidebar docs={docs} current={current} />
           </div>
         </nav>
@@ -58,7 +89,7 @@ function Frame({ docs, current, alternate, children, aside }: { docs: Doc[]; cur
   )
 }
 
-const title = 'text-[clamp(40px,5vw,72px)] leading-[0.98] font-bold tracking-[-0.04em]'
+const title = 'text-[clamp(40px,5vw,72px)] leading-[0.98] tracking-[-0.03em]'
 
 export function DocsIndex({ docs, alternate }: { docs: Doc[]; alternate: string }) {
   const t = useCopy()
@@ -68,7 +99,7 @@ export function DocsIndex({ docs, alternate }: { docs: Doc[]; alternate: string 
       <p className="mt-5 max-w-[46ch] text-[clamp(20px,1.7vw,24px)] leading-[1.4]">{t.docs.lead}</p>
       {GROUPS.map((group) => (
         <section key={group} aria-labelledby={`group-${group}`} className="mt-[clamp(48px,6vw,80px)]">
-          <h2 id={`group-${group}`} className="text-[15px] font-semibold text-soft">{t.docs.groups[group]}</h2>
+          <h2 id={`group-${group}`} className="text-[15px] font-semibold tracking-normal text-soft font-stretch-normal">{t.docs.groups[group]}</h2>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {docs.filter((doc) => doc.group === group).map((doc) => (
               <li key={doc.slug}>
@@ -95,7 +126,8 @@ export function DocPage({ docs, doc, alternate }: { docs: Doc[]; doc: Doc; alter
   const aside = doc.headings.length > 1 && (
     <nav aria-label={t.docs.onThisPage} className="sticky top-[100px]">
       <p className="mb-3 text-[15px] font-semibold">{t.docs.onThisPage}</p>
-      <ul className="grid gap-1.5 text-[15px]">
+      {/* docs-live.ts marks the section being read. */}
+      <ul data-toc className="grid gap-1.5 text-[15px]">
         {doc.headings.map((heading) => (
           <li key={heading.id}><a href={`#${heading.id}`} className="link-quiet">{heading.text}</a></li>
         ))}
@@ -109,15 +141,18 @@ export function DocPage({ docs, doc, alternate }: { docs: Doc[]; doc: Doc; alter
         <span className="display mt-1 block text-[22px] leading-tight font-bold tracking-[-0.02em]">{one.title}</span>
       </a>
     )
+  const day = doc.updated && new Intl.DateTimeFormat(t.locale.replace('_', '-'), { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(doc.updated))
   return (
-    <Frame docs={docs} current={doc.slug} alternate={alternate} aside={aside}>
-      <article>
+    <Frame docs={docs} current={doc} alternate={alternate} aside={aside}>
+      {/* What the search reads (Pagefind): the page itself, not the frame around it. */}
+      <article data-pagefind-body>
         <h1 className={title}>{doc.title}</h1>
         <p className="mt-5 max-w-[46ch] text-[clamp(20px,1.7vw,24px)] leading-[1.4]">{doc.description}</p>
         <div className="prose mt-[clamp(32px,4vw,56px)]" dangerouslySetInnerHTML={{ __html: doc.html }} />
       </article>
-      <p className="mt-16">
-        <a href={`${REPO}/edit/dev/${doc.file}`} className="link text-soft hover:text-cream">{t.docs.edit}</a>
+      <p className="mt-16 flex flex-wrap justify-between gap-x-8 gap-y-2 text-[15px] text-soft">
+        <a href={`${REPO}/edit/dev/${doc.file}`} className="link hover:text-cream">{t.docs.edit}</a>
+        {day && <span>{t.docs.updated}: <time dateTime={doc.updated}>{day}</time></span>}
       </p>
       <nav aria-label={`${t.docs.previous}, ${t.docs.next}`} className="mt-6 grid gap-3 sm:grid-cols-2">
         {way(previous, t.docs.previous)}

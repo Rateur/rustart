@@ -65,7 +65,7 @@ A change users can see updates the README in English and French. If you don’t 
 
 ## These pages
 
-This documentation is in `site/docs/`, one Markdown file per page and language. Each page has a link at its foot to edit it on GitHub.
+This documentation is in `site/docs/`, one Markdown file per page and language. Each page has a link at its foot to edit it on GitHub. A note or a warning is a quote whose first line is `[!NOTE]` or `[!WARNING]`, as on GitHub.
 
 ## Talk
 

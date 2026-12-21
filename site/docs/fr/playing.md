@@ -28,7 +28,10 @@ Si Rustart lui-même a été arrêté en route, il rouvre à son prochain démar
 
 ## Quitter le jeu
 
-Depuis Rustart, **Quitter le jeu** demande au jeu de se fermer. S’il tourne encore quelques secondes plus tard, Rustart le ferme.
+Depuis Rustart, **Quitter le jeu** demande au jeu de se fermer.
+
+> [!WARNING]
+> S’il tourne encore quelques secondes plus tard, Rustart le ferme : sauvegarde ta partie avant de le quitter depuis Rustart.
 
 ## Temps de jeu
 

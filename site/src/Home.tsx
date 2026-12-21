@@ -4,10 +4,10 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 
 import { Ambient } from '@/components/Ambient'
 
-import { CONTRIBUTING, DISCUSSIONS, DOWNLOAD, ISSUES, RELEASES, REPO, useCopy } from './copy'
-import { ArrowIcon, Button, DownloadIcon, Footer, Header, StarIcon, type Where } from './frame'
+import { CONTRIBUTING, DISCUSSIONS, ISSUES, RELEASES, REPO, useCopy } from './copy'
+import { Button, DownloadButton, Footer, Header, StarIcon, type Where } from './frame'
 import { art, cardHeight, games, heroes, type Game, type Store } from './games'
-import { GlassButton, GlassCard, GlassOn, glassReady, Switch, Tabs } from './glass'
+import { GlassButton, GlassCard, GlassOn, Switch, Tabs, useGlassOn } from './glass'
 import { CLOSED, Centered, Launcher, tint } from './Launcher'
 import { Logo } from './logos'
 
@@ -15,7 +15,7 @@ import { Logo } from './logos'
 const rise = (i: number) => ({ 'data-rise': '', style: { '--i': i } as CSSProperties })
 
 const gap = 'pt-[clamp(120px,14vw,220px)]'
-const h2 = 'text-[clamp(32px,3.2vw,48px)] leading-[1.04] font-bold tracking-[-0.03em]'
+const h2 = 'text-[clamp(32px,3.2vw,48px)] leading-[1.04] tracking-[-0.02em]'
 
 // The five stores whose games Rustart reads, and the launchers its Launchers tab opens besides them (launchers.rs).
 const STORES = [
@@ -57,8 +57,7 @@ function useWhere() {
 export function Home({ alternate }: { alternate: string }) {
   // The game picked in the preview: the first screen takes its light, as the launcher takes its colours.
   const [game, setGame] = useState(games[0])
-  const [glass, setGlass] = useState(false)
-  useEffect(() => void glassReady.then(() => setGlass(true)), [])
+  const glass = useGlassOn()
   const { current, lifted } = useWhere()
   return (
     <GlassOn value={glass}>
@@ -86,12 +85,13 @@ function Hero({ game, onGame }: { game: Game; onGame: (game: Game) => void }) {
   return (
     <section aria-labelledby="title" className="px-(--margin) pb-[clamp(40px,5vw,72px)]">
       <div className="grid gap-x-10 gap-y-7 pt-[clamp(28px,6vh,72px)] pb-[clamp(32px,6vh,64px)] lg:grid-cols-12 lg:items-end">
-        <h1 id="title" className="text-[clamp(44px,6.6vw,108px)] leading-[0.95] font-bold tracking-[-0.04em] lg:col-span-7">{t.title}</h1>
+        <h1 id="title" className="text-[clamp(44px,6.6vw,108px)] leading-[0.95] tracking-[-0.03em] lg:col-span-7">{t.title}</h1>
         <div className="lg:col-span-5">
           <p className="max-w-[44ch]">{t.lead}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button href={DOWNLOAD} icon={<DownloadIcon />}>{t.get}</Button>
-            <Button href={REPO} icon={<StarIcon />} quiet>{t.starOnGitHub}</Button>
+          <div className="mt-6">
+            <DownloadButton heading="h2">
+              <Button href={REPO} icon={<StarIcon />} quiet>{t.starOnGitHub}</Button>
+            </DownloadButton>
           </div>
           {/* Over the game's light, small type stays near-white: AA over the brightest of them. */}
           <p className="mt-4 text-[15px] text-cream/90">{t.note}</p>
@@ -424,16 +424,19 @@ function Get() {
   const h3 = 'font-semibold'
   return (
     <section id="download" aria-labelledby="download-title" className="mt-[clamp(120px,14vw,220px)] bg-cream text-ink">
-      {/* The whole band is the download link: the word is the button. */}
-      <a href={DOWNLOAD} className="download @container block px-(--margin) pt-[clamp(20px,2.4vw,32px)] pb-[clamp(12px,1.6vw,24px)] no-underline">
-        <span className="flex items-start justify-between gap-6">
-          <span className="max-w-[46ch]">{g.sentence}</span>
-          <ArrowIcon className="size-[clamp(32px,3.4vw,48px)] shrink-0 transition-transform duration-200" />
-        </span>
+      {/* The word spans the band; the button is the hero's own (frame.tsx). */}
+      <div className="@container px-(--margin) pt-[clamp(20px,2.4vw,32px)] pb-[clamp(12px,1.6vw,24px)]">
+        {/* On the hero's grid: the button stands in the same column as the one at the top. */}
+        <div className="grid gap-6 lg:grid-cols-12 lg:gap-x-10">
+          <p className="max-w-[46ch] lg:col-span-6">{g.sentence}</p>
+          <div className="lg:col-span-5 lg:col-start-8">
+            <DownloadButton dark heading="h3" />
+          </div>
+        </div>
         <h2 id="download-title" className="display mt-[clamp(56px,10vw,160px)] leading-[.78] font-extrabold tracking-[-0.05em] whitespace-nowrap [font-stretch:112%]" style={{ fontSize: `calc(100cqw / ${g.fit})` }}>
           {g.word}
         </h2>
-      </a>
+      </div>
       <div className="px-(--margin) pt-[clamp(48px,6vw,96px)] pb-[clamp(64px,8vw,128px)]">
         <h3 {...rise(0)} className="display text-[24px] leading-[1.15] font-bold tracking-[-0.02em]">{g.others}</h3>
         <div className="mt-8 grid gap-x-10 gap-y-10 lg:grid-cols-3 [&>*]:min-w-0">

@@ -1,9 +1,9 @@
 // The documentation: one Markdown file per page and language in site/docs, turned into HTML when the site is built
-// (pages.tsx), so the pages ship no code. The order here is the sidebar's, and the previous and next links'.
+// (pages.tsx). The order here is the sidebar's, and the previous and next links'.
 
 import { Marked, type Tokens } from 'marked'
 
-import type { Lang } from './copy'
+import { copies, type Lang } from './copy'
 
 export const DOCS = [
   { slug: 'getting-started', group: 'start' },
@@ -14,6 +14,7 @@ export const DOCS = [
   { slug: 'privacy', group: 'reference' },
   { slug: 'troubleshooting', group: 'reference' },
   { slug: 'contributing', group: 'contribute' },
+  { slug: 'legal', group: 'about' },
 ] as const
 
 export type Group = (typeof DOCS)[number]['group']
@@ -28,6 +29,8 @@ export type Doc = {
   html: string
   /** Its source, for the "Edit this page" link. */
   file: string
+  /** The day of its last commit, `YYYY-MM-DD`, when the history is there to say it. */
+  updated?: string
 }
 
 const sources = import.meta.glob('../docs/*/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
@@ -41,9 +44,16 @@ const slugify = (text: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
-function render(markdown: string) {
+// The two kinds of callout, written as GitHub writes them: `> [!NOTE]` or `> [!WARNING]` on a quote's first line.
+const CALLOUT = /^\[!(NOTE|WARNING)\]\n?/
+const ICONS = {
+  note: '<path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10ZM12 16v-4.5M12 8.01V8"/>',
+  warning: '<path d="M10.25 4.2c.78-1.36 2.72-1.36 3.5 0l7.5 13.05c.77 1.35-.2 3.05-1.75 3.05h-15c-1.55 0-2.52-1.7-1.75-3.05ZM12 9.5v4M12 17.01V17"/>',
+}
+
+function render(markdown: string, lang: Lang) {
   const headings: Doc['headings'] = []
-  const marked = new Marked({
+  const marked: Marked = new Marked({
     gfm: true,
     renderer: {
       // Each section heading links to itself, so a section can be shared.
@@ -51,6 +61,19 @@ function render(markdown: string) {
         const id = slugify(text)
         if (depth === 2) headings.push({ id, text: text.replace(/[`*_]/g, '') })
         return `<h${depth} id="${id}"><a href="#${id}">${this.parser.parseInline(tokens)}</a></h${depth}>\n`
+      },
+      // Code keeps a button to copy it, drawn hidden: docs-live.ts shows it once it can work. The search skips it.
+      code({ text, lang: language }: Tokens.Code) {
+        const { copy, copied } = copies[lang].docs
+        const code = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        return `<div class="code"><pre><code${language ? ` class="language-${language}"` : ''}>${code}</code></pre><button type="button" data-copy data-label="${copy}" data-copied="${copied}" aria-live="polite" data-pagefind-ignore hidden>${copy}</button></div>\n`
+      },
+      blockquote({ tokens, text }: Tokens.Blockquote) {
+        const kind = CALLOUT.exec(text)?.[1].toLowerCase() as keyof typeof ICONS | undefined
+        if (!kind) return `<blockquote>${this.parser.parse(tokens)}</blockquote>\n`
+        const icon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[kind]}</svg>`
+        const label = copies[lang].docs[kind]
+        return `<div role="note" aria-label="${label}" class="callout" data-kind="${kind}"><p class="callout-title" data-pagefind-ignore>${icon}${label}</p>${this.parser.parse(marked.lexer(text.replace(CALLOUT, '')))}</div>\n`
       },
     },
   })
@@ -66,12 +89,15 @@ function split(source: string, file: string) {
   return { title: match[1], description: match[2], body: match[3] }
 }
 
-export function docs(lang: Lang): Doc[] {
+/** A file's last commit, by day (vite.config.ts asks git), for "Last updated". */
+export type Updated = (file: string) => string | undefined
+
+export function docs(lang: Lang, updated: Updated = () => undefined): Doc[] {
   return DOCS.map(({ slug, group }) => {
     const file = `site/docs/${lang}/${slug}.md`
     const source = sources[`../docs/${lang}/${slug}.md`]
     if (source === undefined) throw new Error(`${file} is missing`)
     const { title, description, body } = split(source, file)
-    return { slug, group, title, description, file, ...render(body) }
+    return { slug, group, title, description, file, updated: updated(file), ...render(body, lang) }
   })
 }

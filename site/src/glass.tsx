@@ -3,7 +3,7 @@
 // compiled in the background (warm.ts): mounting it earlier would compile them on the spot and stop the page for
 // seconds on a cold cache.
 
-import { Children, cloneElement, createContext, useContext, useState, type ReactElement, type ReactNode } from 'react'
+import { Children, cloneElement, createContext, useContext, useEffect, useState, type ReactElement, type ReactNode } from 'react'
 
 import type { GlassActionButtonProps } from '@/components/liquid-glass/glass-action-button'
 import type { GlassButtonProps } from '@/components/liquid-glass/glass-button'
@@ -19,7 +19,14 @@ export const loadGlass = (warm: Promise<void>) =>
   Promise.all([warm, import('./real').then((module) => (real = module))]).then(() => release())
 
 export const GlassOn = createContext(false)
-const useReal = () => (useContext(GlassOn) ? real : undefined)
+/** Whether the real glass may mount yet: false on the first render, as the page was drawn, then true once it is ready. */
+export function useGlassOn() {
+  const [on, setOn] = useState(false)
+  useEffect(() => void glassReady.then(() => setOn(true)), [])
+  return on
+}
+/** The real glass's parts once they are on (GlassOn), for what the page builds from them itself. */
+export const useRealGlass = () => (useContext(GlassOn) ? real : undefined)
 
 const base = 'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap select-none transition-[scale,background-color] duration-150 active:scale-[.97]'
 const sizes = { sm: 'h-8 gap-1.5 px-4 text-[13px] [&_svg]:size-3.5', md: 'h-10 gap-2 px-5 text-sm [&_svg]:size-4', lg: 'h-12 gap-2 px-6 text-[15px] [&_svg]:size-[18px]', xl: 'h-16 gap-2.5 px-8 text-lg [&_svg]:size-5' }
@@ -27,7 +34,7 @@ const sizes = { sm: 'h-8 gap-1.5 px-4 text-[13px] [&_svg]:size-3.5', md: 'h-10 g
 const looks = { tinted: '', clear: 'border border-white/15 bg-white/10 text-white backdrop-blur-md hover:bg-white/15' }
 
 export function GlassButton({ asChild, children, icon, iconPosition = 'end', material = 'clear', size = 'md', className = '', ...rest }: GlassButtonProps) {
-  const glass = useReal()
+  const glass = useRealGlass()
   if (glass) return <glass.GlassButton {...{ asChild, icon, iconPosition, material, size, className, ...rest }}>{children}</glass.GlassButton>
   const classes = `${base} ${sizes[size]} ${looks[material]} ${className}`
   const content = (label: ReactNode) => (
@@ -52,7 +59,7 @@ export function GlassButton({ asChild, children, icon, iconPosition = 'end', mat
 }
 
 export function GlassActionButton(props: GlassActionButtonProps) {
-  const glass = useReal()
+  const glass = useRealGlass()
   const [pending, setPending] = useState(false)
   if (glass) return <glass.GlassActionButton {...props} />
   const run = async () => {
@@ -72,14 +79,14 @@ export function GlassActionButton(props: GlassActionButtonProps) {
 }
 
 export function GlassCard({ className = '', children, ...rest }: GlassCardProps) {
-  const glass = useReal()
+  const glass = useRealGlass()
   if (glass) return <glass.GlassCard className={className} {...rest}>{children}</glass.GlassCard>
   return <div className={`rounded-[28px] border border-white/45 bg-[#282828]/60 text-white backdrop-blur-[3px] backdrop-saturate-150 ${className}`}>{children}</div>
 }
 
 /** The launcher's tabs (src/components/Tabs.tsx). */
 export function Tabs(props: GlassTabsProps<string>) {
-  const glass = useReal()
+  const glass = useRealGlass()
   if (glass) return <glass.Tabs {...props} />
   return (
     <div role="group" aria-label={props['aria-label']} className="inline-flex gap-1 rounded-full border border-white/15 bg-[#282828]/50 p-1 backdrop-blur-[8px]">
@@ -99,7 +106,7 @@ export function Tabs(props: GlassTabsProps<string>) {
 }
 
 export function Switch({ checked = false }: { checked?: boolean }) {
-  const glass = useReal()
+  const glass = useRealGlass()
   if (glass) return <glass.Switch label="" color="#34c759" checked={checked} />
   return <span className="inline-block h-7 w-16 rounded-full" style={{ background: checked ? '#34c759' : 'rgb(255 255 255 / .25)' }} />
 }

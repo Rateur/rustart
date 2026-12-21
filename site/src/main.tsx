@@ -38,7 +38,7 @@ function Live({ children }: { children: ReactNode }) {
   return children
 }
 
-// Only the home page comes alive; the others are complete as drawn (pages.tsx).
+// Only the home page comes alive here; the docs have their own few lines (docs-live.ts), the rest is complete as drawn.
 if (root.dataset.page === 'home') {
   const t = copies[html.lang === 'fr' ? 'fr' : 'en']
   // The page is already drawn under the opening: it is taken over during it, while the logo stands still.

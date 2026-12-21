@@ -1,22 +1,22 @@
 // Every page of the site, drawn to HTML when it is built (vite.config.ts): the home page in each language, then the
-// documentation, the legal notice and the missing page. Only the home page loads code afterwards, to come alive
-// (main.tsx); the others are complete as they are.
+// documentation, its legal notice among it, and the missing page. The home page loads its code to come alive
+// (main.tsx), the docs a little of their own (docs-live.ts); the missing page is complete as it is.
 
 import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 
 import { copies, CopyContext, DOWNLOAD, REPO, SITE, type Lang } from './copy'
 import { DocPage, DocsIndex } from './DocsPage'
-import { docs } from './docs'
+import { docs, type Updated } from './docs'
 import { Home } from './Home'
-import { Legal, Missing } from './Legal'
+import { Missing } from './Missing'
 
 export type Page = {
   /** Its address, from the site's root. */
   path: string
   lang: Lang
-  /** `home` comes with the opening and the code; the others are static. */
-  kind: 'home' | 'static'
+  /** `home` comes with the opening and its code, `docs` with the docs' own; a `static` page has none. */
+  kind: 'home' | 'docs' | 'static'
   head: string
   body: string
 }
@@ -85,24 +85,38 @@ const trail = (lang: Lang, steps: [name: string, path: string][]) => ({
   itemListElement: [['Rustart', copies[lang].paths.home] as const, ...steps].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` })),
 })
 
-export function pages(): Page[] {
+export function pages(updated?: Updated): Page[] {
   const all: Page[] = []
   const both = (pick: (lang: Lang) => string) => ({ en: pick('en'), fr: pick('fr') })
   for (const lang of LANGS) {
     const t = copies[lang]
     const other = copies[t.other.lang]
     all.push(page(lang, t.paths.home, { title: t.meta.title, description: t.meta.description, paths: both((one) => copies[one].paths.home), data: software(lang) }, <Home alternate={other.paths.home} />, 'home'))
-    all.push(page(lang, t.paths.legal, { title: t.meta.legalTitle, description: t.meta.legalDescription, paths: both((one) => copies[one].paths.legal) }, <Legal alternate={other.paths.legal} />))
-    const list = docs(lang)
-    all.push(page(lang, t.paths.docs, { title: `${t.docs.title} · Rustart`, description: t.docs.description, paths: both((one) => copies[one].paths.docs), data: trail(lang, [[t.docs.title, t.paths.docs]]) }, <DocsIndex docs={list} alternate={other.paths.docs} />))
+    const list = docs(lang, updated)
+    all.push(page(lang, t.paths.docs, { title: `${t.docs.title} · Rustart`, description: t.docs.description, paths: both((one) => copies[one].paths.docs), data: trail(lang, [[t.docs.title, t.paths.docs]]) }, <DocsIndex docs={list} alternate={other.paths.docs} />, 'docs'))
     for (const doc of list) {
       const paths = both((one) => `${copies[one].paths.docs}${doc.slug}/`)
       const data = trail(lang, [[t.docs.title, t.paths.docs], [doc.title, paths[lang]]])
-      all.push(page(lang, paths[lang], { title: `${doc.title} · Rustart`, description: doc.description, paths, article: true, data }, <DocPage docs={list} doc={doc} alternate={paths[t.other.lang]} />))
+      all.push(page(lang, paths[lang], { title: `${doc.title} · Rustart`, description: doc.description, paths, article: true, data }, <DocPage docs={list} doc={doc} alternate={paths[t.other.lang]} />, 'docs'))
     }
   }
   all.push(page('en', '/404.html', { title: 'Nothing here · Rustart', description: copies.en.missing.text, missing: true }, <Missing />))
   return all
+}
+
+/** Addresses the site had before: each is now a page that sends on to where its content went, so no link to it
+ * breaks, and tells search engines the new address. */
+export function moved() {
+  return (
+    [
+      ['/legal/', 'en'],
+      ['/fr/mentions-legales/', 'fr'],
+    ] as const
+  ).map(([path, lang]) => {
+    const to = `${copies[lang].paths.docs}legal/`
+    const html = ['<!doctype html>', `<html lang="${lang}">`, '<meta charset="utf-8">', `<title>${escape(copies[lang].footer.legal)} · Rustart</title>`, `<link rel="canonical" href="${SITE}${to}">`, `<meta http-equiv="refresh" content="0; url=${to}">`, `<p><a href="${to}">${SITE}${to}</a></p>`, '']
+    return { path, html: html.join('\n') }
+  })
 }
 
 /** The site in a few lines for language models (llmstxt.org): what Rustart is, where to get it, the docs. */

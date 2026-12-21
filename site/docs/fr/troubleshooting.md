@@ -27,7 +27,8 @@ Le démarrage avec Windows est désactivé tant que tu ne l’actives pas : **R�
 
 Avec **Mises à jour automatiques** activé, Rustart demande à GitHub s’il y a une version plus récente une fois au démarrage, et l’installe. **Chercher une mise à jour**, dans les réglages, demande tout de suite. Si GitHub ne répond pas, Rustart le dit et continue de tourner.
 
-Une version que tu as compilée toi-même, avec `npm run tauri dev` ou `npm run tauri build`, ne se met pas à jour : seul le workflow de publication signe les mises à jour.
+> [!NOTE]
+> Une version que tu as compilée toi-même, avec `npm run tauri dev` ou `npm run tauri build`, ne se met pas à jour : seul le workflow de publication signe les mises à jour.
 
 ## Désinstaller
 

@@ -65,7 +65,7 @@ Un changement visible pour les utilisateurs met à jour le README en anglais et 
 
 ## Ces pages
 
-Cette documentation est dans `site/docs/`, un fichier Markdown par page et par langue. Chaque page a un lien en bas pour la modifier sur GitHub.
+Cette documentation est dans `site/docs/`, un fichier Markdown par page et par langue. Chaque page a un lien en bas pour la modifier sur GitHub. Une remarque ou un avertissement est une citation dont la première ligne est `[!NOTE]` ou `[!WARNING]`, comme sur GitHub.
 
 ## Discuter
 

@@ -28,7 +28,10 @@ If Rustart itself was stopped halfway, its next start reopens the programs it ha
 
 ## Quitting the game
 
-From Rustart, **Quit the game** asks the game to close. If it is still running a few seconds later, Rustart closes it.
+From Rustart, **Quit the game** asks the game to close.
+
+> [!WARNING]
+> If the game is still running a few seconds later, Rustart closes it: save your game before you quit it from Rustart.
 
 ## Playtime
 

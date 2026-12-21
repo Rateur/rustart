@@ -15,7 +15,8 @@ Un installateur signé est prévu pour la version 1.0. D’ici là, deux avertis
 1. **Ton navigateur** peut bloquer l’installateur comme rarement téléchargé. Garde-le depuis la liste des téléchargements du navigateur.
 2. **Windows** prévient d’un éditeur inconnu. Clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 
-Les mises à jour de Rustart, elles, sont vérifiées avec sa signature avant de s’installer : voir [Réglages](../settings/#mises-a-jour).
+> [!NOTE]
+> Les mises à jour de Rustart, elles, sont vérifiées avec sa signature avant de s’installer : voir [Réglages](../settings/#mises-a-jour).
 
 ## Installer
 

@@ -15,7 +15,8 @@ A signed installer is planned for version 1.0. Until then, two warnings may show
 1. **Your browser** may hold the installer as rarely downloaded. Keep it from the browser’s downloads list.
 2. **Windows** warns about an unknown publisher. Click **More info**, then **Run anyway**.
 
-Rustart’s own updates are checked against its signature before they install: see [Settings](../settings/#updates).
+> [!NOTE]
+> Rustart’s own updates are checked against its signature before they install: see [Settings](../settings/#updates).
 
 ## Install
 

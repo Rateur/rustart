@@ -27,7 +27,8 @@ Starting with Windows is off until you turn it on: **Settings**, **Start with Wi
 
 With **Automatic updates** on, Rustart asks GitHub for a newer version once as it starts, and installs it. **Check for an update**, in the settings, asks at once. If GitHub can’t be reached, Rustart says so and keeps running.
 
-A build you made yourself, with `npm run tauri dev` or `npm run tauri build`, doesn’t update itself: only the release workflow signs updates.
+> [!NOTE]
+> A build you made yourself, with `npm run tauri dev` or `npm run tauri build`, doesn’t update itself: only the release workflow signs updates.
 
 ## Uninstalling
 

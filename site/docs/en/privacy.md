@@ -8,7 +8,8 @@ Rustart collects nothing: no account, no telemetry, no analytics, no crash repor
 
 The files each store keeps about the games it installed: Steam’s library folders and manifests, Epic’s manifests and catalogue cache, a copy of GOG Galaxy’s database, each Xbox game’s config, and the profiles table of a copy of Modrinth’s database. Both copies are deleted once read.
 
-Rustart never reads a store’s login, tokens or cookies, and never touches a game’s process or memory.
+> [!NOTE]
+> Rustart never reads a store’s login, tokens or cookies, and never touches a game’s process or memory.
 
 ## What it asks the network for
 
@@ -24,4 +25,4 @@ Your settings, your favourites, the hidden games with an Argon2 hash of their pa
 
 ## This website
 
-This website sets no cookies, keeps nothing in your browser and runs no analytics. Its host, GitHub, logs visitors’ IP addresses for security: see the [legal notice](/legal/).
+This website sets no cookies, keeps nothing in your browser and runs no analytics. Its host, GitHub, logs visitors’ IP addresses for security: see the [legal notice](../legal/).

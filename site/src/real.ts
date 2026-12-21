@@ -8,5 +8,6 @@ export { Switch } from '@/components/liquid-glass/controls/Switch'
 export { GlassActionButton } from '@/components/liquid-glass/glass-action-button'
 export { GlassButton } from '@/components/liquid-glass/glass-button'
 export { GlassCard } from '@/components/liquid-glass/glass-card'
+export { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
 
 setGlassTempo('quick')

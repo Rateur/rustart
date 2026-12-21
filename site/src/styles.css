@@ -14,15 +14,17 @@
   --color-cream: #f4f1ea;
   --color-soft: #b9b4aa;
   --color-step: #15151b;
-  /* One curve for what settles: quick out, long soft landing. */
-  --ease-settle: cubic-bezier(.2, .8, .2, 1);
+  /* One curve for what settles, the app's own (src/styles.css): quick out, long soft landing. */
+  --ease-glide: cubic-bezier(.2, .8, .2, 1);
 }
 
-/* Until Hubot Sans arrives, Windows' own face scaled to its widths (measured: titles 8 %, text 3 % wider): the lines
-   break almost where they will, so the page moves by a line at most when it swaps in, under the opening's cover. */
+/* Until Hubot Sans arrives, Windows' own face scaled to its widths (measured: text 3 %, bold titles 8 %, the 800 / 112
+   titles 12 % wider than Segoe UI Black): the lines break almost where they will, so the page moves by a line at most
+   when it swaps in. */
 @font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI'), local('Arial'); font-weight: 100 500; size-adjust: 103%; }
 @font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Semibold'), local('Arial Bold'); font-weight: 501 650; size-adjust: 103%; }
-@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Bold'), local('Arial Bold'); font-weight: 651 1000; size-adjust: 108%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Bold'), local('Arial Bold'); font-weight: 651 750; size-adjust: 108%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Black'), local('Arial Black'); font-weight: 751 1000; size-adjust: 112%; }
 
 :root { color-scheme: dark; --margin: clamp(20px, 3vw, 44px); }
 html { scroll-behavior: smooth; }
@@ -30,8 +32,11 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
 ::selection { background: var(--color-cream); color: var(--color-ink); }
 /* In the base layer, so the classes on an element (and the glass buttons' own focus ring) still win. */
 @layer base {
-  /* Titles a little wide, as the wordmark (weight 800, width 112); text at the family's plain width. */
-  h1, h2, .display { font-family: var(--font-display); font-stretch: 106%; letter-spacing: normal; text-wrap: balance; }
+  h1, h2, .display { font-family: var(--font-display); letter-spacing: normal; text-wrap: balance; }
+  /* The titles in the wordmark's own cut, weight 800 and width 112 (docs/brand.md); the smaller titles a little wide;
+     the text at the family's plain width and a light weight. */
+  h1, h2 { font-weight: 800; font-stretch: 112%; }
+  .display { font-stretch: 106%; }
   strong, b, h3, h4, dt, summary, button, label { font-weight: 600; }
   :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
@@ -47,7 +52,7 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
    element, so `lg:hidden` still wins. */
 
 /* The main action, one look everywhere: one fill, fully round, pressed in when pressed. */
-.button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; background: var(--color-cream); color: var(--color-ink); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color .15s, scale .15s var(--ease-settle); }
+.button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; background: var(--color-cream); color: var(--color-ink); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color .15s, scale .15s var(--ease-glide); }
 .button svg { width: 18px; height: 18px; }
 .button:hover { background: #fff; }
 .button:active { scale: .97; }
@@ -60,24 +65,71 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
 .skip { position: fixed; top: 12px; left: var(--margin); z-index: 60; border-radius: 999px; background: var(--color-cream); color: var(--color-ink); padding: 12px 20px; font-weight: 600; text-decoration: none; translate: 0 -200%; }
 .skip:focus-visible { translate: 0; outline-color: var(--color-cream); }
 
-/* The phone's menu: a round button of the same frosted ink, its bars turning into a cross, and a sheet of it that
-   scrolls on its own over the locked page (index.html). */
-.menu-button { place-items: center; width: 44px; height: 44px; flex: none; border-radius: 999px; border: 1px solid rgb(255 255 255 / .15); background: rgb(255 255 255 / .1); backdrop-filter: blur(12px); cursor: pointer; }
-.menu-button:hover { background: rgb(255 255 255 / .16); }
-.menu-icon { width: 22px; height: 22px; }
-.menu-icon path { transition: translate .25s var(--ease-settle), rotate .25s var(--ease-settle), opacity .15s; transform-origin: 12px 12px; }
-[aria-expanded='true'] .menu-icon path:nth-child(1) { translate: 0 5.5px; rotate: 45deg; }
-[aria-expanded='true'] .menu-icon path:nth-child(2) { opacity: 0; }
-[aria-expanded='true'] .menu-icon path:nth-child(3) { translate: 0 -5.5px; rotate: -45deg; }
+/* The phone's menu (frame.tsx). Before the glass: the glass button's own fallback, its bars turning into a cross,
+   and a frosted sheet that scrolls on its own over the locked page (index.html). With the glass: the library's
+   popover, over its button, the same rows inside. */
+.menu-icon { display: grid; }
+.menu-icon svg, .menu-glyph { width: 20px !important; height: 20px !important; }
+.menu-icon svg { grid-area: 1 / 1; transition: opacity .18s, rotate .3s var(--ease-glide), scale .3s var(--ease-glide); }
+.menu-icon svg + svg, [aria-expanded='true'] .menu-icon svg:first-child { opacity: 0; rotate: -90deg; scale: .6; }
+[aria-expanded='true'] .menu-icon svg:first-child { rotate: 90deg; }
+[aria-expanded='true'] .menu-icon svg + svg { opacity: 1; rotate: 0deg; scale: 1; }
+/* Its corners have the button's radius: the cross sits in its corner, where the button was, and the two curves run
+   together. Its rows start below the cross, and scroll on their own when the screen is short. */
+.menu-glass { width: min(22rem, calc(100vw - 2 * var(--margin))); border-radius: 20px; padding: 8px; }
+.menu-rows { margin-top: 32px; max-height: calc(100svh - 76px - 56px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
 .menu-scrim { position: fixed; inset: 76px 0 0; z-index: 29; background: rgb(11 11 15 / .5); padding: 8px var(--margin) max(16px, env(safe-area-inset-bottom)); }
 .menu-scrim[hidden] { display: none; }
-.menu-sheet { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px; border: 1px solid rgb(255 255 255 / .14); background: rgb(21 21 27 / .78); backdrop-filter: blur(24px) saturate(1.4); padding: 8px; animation: sheet-in .25s var(--ease-settle); }
+.menu-sheet { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px; border: 1px solid rgb(255 255 255 / .14); background: rgb(21 21 27 / .78); backdrop-filter: blur(24px) saturate(1.4); padding: 8px; animation: sheet-in .25s var(--ease-glide); }
 @keyframes sheet-in { from { opacity: 0; translate: 0 -8px; } }
-.menu-link { display: flex; min-height: 52px; align-items: center; gap: 10px; border-radius: 16px; padding: 0 16px; font-size: 19px; font-weight: 600; text-decoration: none; }
+.menu-link { display: flex; color: inherit; min-height: 52px; align-items: center; gap: 10px; border-radius: 16px; padding: 0 16px; font-size: 19px; font-weight: 600; text-decoration: none; }
 .menu-link svg { width: 20px; height: 20px; }
 .menu-link:hover, .menu-link[aria-current] { background: rgb(255 255 255 / .08); }
 .menu-more { margin-top: 6px; border-top: 1px solid rgb(255 255 255 / .1); padding-top: 6px; }
 .menu-more .menu-link { font-size: 17px; font-weight: 500; color: var(--color-soft); }
+.menu-glass .menu-more .menu-link { color: inherit; opacity: .78; }
+
+/* The download button (frame.tsx, DownloadButton). Still until pointed at, when its arrow dips 2 px. Pressed (index.html
+   sets `data-started`), in one move of about 600 ms: the arrow drops into its tray and fades as a check draws itself
+   in; the label crossfades to say the download started, in the same place, so the button keeps its width; the next
+   steps unfold under it. */
+.download-glyph path { transition: translate .15s var(--ease-glide); }
+[data-download]:is(:hover, :focus-visible):not([data-started]) .glyph-arrow { translate: 0 2px; }
+.glyph-check { stroke-dasharray: 1; stroke-dashoffset: 1; }
+[data-started] .glyph-arrow { translate: 0 6px; opacity: 0; transition: translate .26s var(--ease-glide), opacity .14s linear .12s; }
+[data-started] .glyph-check { stroke-dashoffset: 0; transition: stroke-dashoffset .34s var(--ease-glide) .22s; }
+.download-label { display: grid; }
+.download-label > * { grid-area: 1 / 1; transition: opacity .2s linear; }
+.download-label > :last-child, [data-started] .download-label > :first-child { opacity: 0; }
+[data-started] .download-label > :last-child { opacity: 1; transition-delay: .16s; }
+/* Height from nothing (Chromium; elsewhere, the fade alone), the row's gap taken back so nothing jumps as it starts.
+   It never moves the page: the steps grow down. */
+.download-steps { display: flow-root; margin-top: -12px; interpolate-size: allow-keywords; overflow: clip; transition: height .42s var(--ease-glide) .18s, opacity .3s linear .26s; }
+.download-steps > :first-child { margin-top: 18px; }
+@starting-style { .download-steps { height: 0; opacity: 0; } }
+
+/* The docs' search (DocsPage.tsx, search.tsx): a field-like button, and the panel it opens at the top of the screen
+   over the dimmed page. */
+.search-button { display: flex; align-items: center; gap: 10px; min-height: 48px; border-radius: 14px; border: 1px solid rgb(255 255 255 / .1); background: var(--color-step); padding: 0 14px; color: var(--color-soft); font-size: 16px; text-align: left; cursor: pointer; transition: border-color .15s, color .15s; }
+.search-button:hover { border-color: rgb(255 255 255 / .22); color: var(--color-cream); }
+.search-button kbd, .search-close kbd { border-radius: 6px; border: 1px solid rgb(255 255 255 / .14); padding: 1px 6px; font: 600 12px/1.5 var(--font-sans); }
+.search { width: min(40rem, calc(100vw - 2 * var(--margin))); max-width: none; max-height: min(36rem, calc(100svh - 24px)); margin: max(12px, 10svh) auto auto; overflow: hidden; border-radius: 24px; border: 1px solid rgb(255 255 255 / .14); background: rgb(21 21 27 / .94); padding: 0; color: var(--color-cream); box-shadow: 0 32px 80px -16px rgb(0 0 0 / .7); opacity: 1; translate: 0; transition: opacity .2s, translate .3s var(--ease-glide), display .3s allow-discrete, overlay .3s allow-discrete; }
+.search:not([open]) { opacity: 0; translate: 0 -8px; }
+@starting-style { .search[open] { opacity: 0; translate: 0 -8px; } }
+.search::backdrop { background: rgb(11 11 15 / .6); backdrop-filter: blur(4px); }
+html:has(.search[open]) { overflow: hidden; }
+.search-panel { display: flex; max-height: inherit; flex-direction: column; }
+.search-close { display: grid; place-items: center; min-width: 44px; height: 44px; border-radius: 12px; color: var(--color-soft); cursor: pointer; }
+.search-close:hover { color: var(--color-cream); }
+.search-found { overflow-y: auto; overscroll-behavior: contain; padding: 8px; }
+.search-found:empty { display: none; }
+.search-row { display: block; border-radius: 14px; padding: 12px 14px; text-decoration: none; }
+.search-row[aria-selected='true'] { background: rgb(255 255 255 / .08); }
+.search-go { visibility: hidden; flex: none; border-radius: 6px; background: var(--color-cream); padding: 1px 8px; color: var(--color-ink); font-size: 12px; font-weight: 600; }
+.search-row[aria-selected='true'] .search-go { visibility: visible; }
+/* A keyboard's hint: no use to a finger. */
+@media (width < 64rem) { .search-go { display: none; } }
+.search-row mark { border-radius: 4px; background: rgb(244 241 234 / .16); padding: 0 2px; color: var(--color-cream); }
 /* The page behind the open menu stays where it is. */
 .menu-open { overflow: hidden; }
 
@@ -87,7 +139,7 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
 
 /* Links that read as words until pointed at. */
 .link-quiet { text-decoration: none; transition: color .15s; }
-.link-quiet:hover, .link-quiet[aria-current='page'] { color: var(--color-cream); text-decoration: underline; }
+.link-quiet:hover, .link-quiet[aria-current] { color: var(--color-cream); text-decoration: underline; }
 
 /* The launcher's own card focus (src/styles.css), inside the preview. */
 .card:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
@@ -96,31 +148,28 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
 
 /* A new step, a new detail: it settles in place. */
 @keyframes step-in { from { opacity: 0; translate: 0 8px; } }
-.step-in { animation: step-in .32s var(--ease-settle) both; }
+.step-in { animation: step-in .32s var(--ease-glide) both; }
 .step-in + .step-in { animation-delay: 50ms; }
 /* A store's stack comes forward, pane by pane, front last. */
 @keyframes pane-forward { from { opacity: 0; translate: -18px -14px; } }
-.stack-in img { animation: pane-forward .42s var(--ease-settle) both; }
+.stack-in img { animation: pane-forward .42s var(--ease-glide) both; }
 .stack-in img:nth-child(2) { animation-delay: 50ms; }
 .stack-in img:nth-child(3) { animation-delay: 100ms; }
 
-/* The download band: the field and the word swap colours at once, and the arrow leans towards where it goes. */
-.download:hover, .download:focus-visible { background: var(--color-ink); color: var(--color-cream); }
-.download:hover svg, .download:focus-visible svg { translate: 3px -3px; }
-.download:focus-visible { outline-offset: -6px; }
 
 /* The documentation's sidebar and tiles. */
 .side-link { display: block; border-radius: 12px; padding: 6px 12px; color: var(--color-soft); text-decoration: none; transition: color .15s, background-color .15s; }
 .side-link:hover { color: var(--color-cream); background: var(--color-step); }
 .side-link.is-current { color: var(--color-ink); background: var(--color-cream); }
-.tile { transition: background-color .2s, scale .2s var(--ease-settle); }
+.side-link[aria-current='true'] { color: var(--color-cream); }
+.tile { transition: background-color .2s, scale .2s var(--ease-glide); }
 .tile:hover { background: #1d1d25; }
 .tile:active { scale: .99; }
 
 /* The documentation's text, from Markdown (src/docs.ts). */
 .prose { max-width: 46rem; }
 .prose > * + * { margin-top: 1em; }
-.prose h2 { margin-top: 2.4em; font-size: clamp(26px, 2.2vw, 32px); line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; }
+.prose h2 { margin-top: 2.4em; font-size: clamp(26px, 2.2vw, 32px); line-height: 1.1; letter-spacing: -0.01em; }
 .prose h3 { margin-top: 2em; font-family: var(--font-display); font-size: 21px; line-height: 1.2; font-weight: 700; letter-spacing: -0.015em; }
 .prose h2 + *, .prose h3 + * { margin-top: .6em; }
 .prose :is(h2, h3) a { text-decoration: none; }
@@ -136,13 +185,24 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
 .prose pre { overflow-x: auto; border-radius: 16px; background: var(--color-step); padding: 16px 20px; }
 .prose pre code { background: none; padding: 0; font-size: 15px; line-height: 1.7; }
 .prose blockquote { border-radius: 16px; background: var(--color-step); padding: 16px 20px; }
+/* A note or a warning (docs.ts): a card of its own, named, its icon in front of its name. */
+.prose .callout { border-radius: 16px; border: 1px solid rgb(255 255 255 / .1); background: var(--color-step); padding: 16px 20px; }
+.prose .callout[data-kind='warning'] { border-color: rgb(244 241 234 / .45); }
+.callout-title { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+.callout-title svg { width: 20px; height: 20px; flex: none; }
+.prose .callout > * + * { margin-top: .5em; }
+/* Its copy button in the corner, for a pointer that comes near or a keyboard that reaches it. */
+.prose .code { position: relative; }
+.prose .code pre { padding-right: 84px; }
+.prose .code button { position: absolute; top: 10px; right: 10px; border-radius: 8px; background: rgb(255 255 255 / .08); padding: 4px 10px; color: var(--color-soft); font-size: 13px; cursor: pointer; transition: background-color .15s, color .15s; }
+.prose .code button:hover { background: rgb(255 255 255 / .14); color: var(--color-cream); }
 .prose .table { overflow-x: auto; }
 .prose table { width: 100%; border-collapse: collapse; font-size: 16px; }
 .prose th { text-align: left; font-weight: 650; }
 .prose :is(th, td) { padding: 10px 16px 10px 0; vertical-align: top; border-bottom: 1px solid #2a2a33; }
 
 /* Entrances: the parts of a section rise in order as it arrives. Hidden only once the script says it will show them. */
-[data-rise] { transition: opacity .6s var(--ease-settle), translate .6s var(--ease-settle); transition-delay: calc(var(--i, 0) * 80ms); }
+[data-rise] { transition: opacity .6s var(--ease-glide), translate .6s var(--ease-glide); transition-delay: calc(var(--i, 0) * 80ms); }
 [data-rise].below { opacity: 0; translate: 0 24px; }
 
 /* The name at the foot settles as it arrives, on the scroll itself where the browser can. */
@@ -154,6 +214,8 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .hero, .settle, .step-in, .stack-in img { animation: none; }
-  .card, .card *, .tile, .download svg, .menu-icon path { transition: none !important; }
+  /* At once: the menu's icons, the download button's icon and label, its steps (no unfolding). */
+  .card, .card *, .tile, .menu-icon svg, [data-cta] *, .download-steps { transition: none !important; }
   .menu-sheet { animation: none; }
+  .search { translate: none !important; }
 }
