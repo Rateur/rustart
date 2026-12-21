@@ -7,12 +7,11 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { createServer, defineConfig, type Plugin, type Rolldown, type ViteDevServer } from 'vite'
 
-import { glassShaders } from '../vite.glass'
+import { glassShaders } from '../vite.glass.ts'
 import type { Page } from './src/pages'
 
 // The launcher's own code, read in place: the site draws with the app's glass and components.
 const app = fileURLToPath(new URL('../src', import.meta.url))
-const SITE = 'https://rustart.rateur.fr'
 
 const resolve = {
   alias: { '@': app },
@@ -60,19 +59,6 @@ function fill(template: string, page: Page) {
 
 const file = (path: string) => (path.endsWith('/') ? `${path}index.html` : path).slice(1)
 
-/** Where each page is, in each language, for search engines. */
-const sitemap = (pages: Page[]) => {
-  const urls = pages
-    .filter((page) => page.head.includes('rel="canonical"'))
-    .map((page) => {
-      const alternates = [...page.head.matchAll(/<link rel="alternate" hreflang="([\w-]+)" href="([^"]+)">/g)]
-        .map(([, lang, href]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`)
-        .join('')
-      return `<url><loc>${SITE}${page.path}</loc>${alternates}</url>`
-    })
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`
-}
-
 /**
  * Every page is drawn to HTML from src/pages.tsx: in the build, each into its own file, with the sitemap, llms.txt
  * and the pages of the addresses that moved; in dev, the page asked for. Only the home page keeps the opening, and
@@ -112,7 +98,7 @@ function site(): Plugin {
         }
         for (const page of pages) write(page.path, fill(templates[page.kind], page))
         for (const { path, html } of site.moved()) write(path, html)
-        writeFileSync(`${dir}/sitemap.xml`, sitemap(pages))
+        writeFileSync(`${dir}/sitemap.xml`, site.sitemap(pages))
         writeFileSync(`${dir}/llms.txt`, site.llms())
       } finally {
         await server.close()

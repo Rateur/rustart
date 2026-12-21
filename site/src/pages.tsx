@@ -119,6 +119,19 @@ export function moved() {
   })
 }
 
+/** Where each page is, in each language, for search engines. */
+export function sitemap(pages: Page[]) {
+  const urls = pages
+    .filter((page) => page.head.includes('rel="canonical"'))
+    .map((page) => {
+      const alternates = [...page.head.matchAll(/<link rel="alternate" hreflang="([\w-]+)" href="([^"]+)">/g)]
+        .map(([, lang, href]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`)
+        .join('')
+      return `<url><loc>${SITE}${page.path}</loc>${alternates}</url>`
+    })
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`
+}
+
 /** The site in a few lines for language models (llmstxt.org): what Rustart is, where to get it, the docs. */
 export function llms() {
   const t = copies.en

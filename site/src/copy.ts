@@ -5,7 +5,9 @@ import { createContext, useContext } from 'react'
 
 export const SITE = 'https://rustart.rateur.fr'
 export const REPO = 'https://github.com/Rateur/rustart'
-export const DOWNLOAD = `${REPO}/releases/latest/download/Rustart-setup.exe`
+/** The installer each release carries, under the same name every time. */
+export const INSTALLER = 'Rustart-setup.exe'
+export const DOWNLOAD = `${REPO}/releases/latest/download/${INSTALLER}`
 export const RELEASES = `${REPO}/releases`
 export const ISSUES = `${REPO}/issues`
 export const DISCUSSIONS = `${REPO}/discussions`
@@ -66,7 +68,7 @@ const en = {
     label: 'Download started',
     title: 'Next steps',
     steps: [
-      ['Open ', 'Rustart-setup.exe', ' from your browser’s downloads.'],
+      ['Open ', INSTALLER, ' from your browser’s downloads.'],
       ['If your browser holds it as rarely downloaded, choose ', 'Keep', '.'],
       ['If Windows protects your PC, click ', 'More info', ', then ', 'Run anyway', '.'],
     ],
@@ -216,7 +218,7 @@ const en = {
 
   ways: {
     title: 'Install Rustart',
-    sentence: 'Rustart-setup.exe, the latest version, for Windows 10 and 11. It installs for your account only, with no admin rights.',
+    sentence: `${INSTALLER}, the latest version, for Windows 10 and 11. It installs for your account only, with no admin rights.`,
     others: 'Other ways to get it',
     releases: { title: 'Every version', text: 'Each release with its changes, on GitHub.', link: 'Releases page' },
     source: { title: 'Build it yourself', text: 'With Node.js 24, Rust and the Microsoft C++ Build Tools:' },
@@ -296,7 +298,7 @@ const fr: Copy = {
     label: 'Téléchargement lancé',
     title: 'Et ensuite',
     steps: [
-      ['Ouvre ', 'Rustart-setup.exe', ' depuis les téléchargements de ton navigateur.'],
+      ['Ouvre ', INSTALLER, ' depuis les téléchargements de ton navigateur.'],
       ['Si ton navigateur le bloque comme rarement téléchargé, choisis ', 'Conserver', '.'],
       ['Si Windows a protégé ton ordinateur, clique sur ', 'Informations complémentaires', ', puis ', 'Exécuter quand même', '.'],
     ],
@@ -446,7 +448,7 @@ const fr: Copy = {
 
   ways: {
     title: 'Installer Rustart',
-    sentence: 'Rustart-setup.exe, la dernière version, pour Windows 10 et 11. Il s’installe pour ton compte seulement, sans droits d’administrateur.',
+    sentence: `${INSTALLER}, la dernière version, pour Windows 10 et 11. Il s’installe pour ton compte seulement, sans droits d’administrateur.`,
     others: 'Les autres façons de l’avoir',
     releases: { title: 'Toutes les versions', text: 'Chaque version avec ses changements, sur GitHub.', link: 'Page des versions' },
     source: { title: 'Le compiler toi-même', text: 'Avec Node.js 24, Rust et les Microsoft C++ Build Tools :' },

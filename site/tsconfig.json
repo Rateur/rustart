@@ -1,7 +1,8 @@
 {
   "compilerOptions": {
     "target": "ES2023", "lib": ["ES2023", "DOM", "DOM.Iterable"], "module": "ESNext", "moduleResolution": "bundler",
-    "jsx": "react-jsx", "strict": true, "skipLibCheck": true, "noEmit": true, "types": ["vite/client"],
+    "jsx": "react-jsx", "strict": true, "skipLibCheck": true, "noEmit": true, "allowImportingTsExtensions": true,
+    "types": ["vite/client", "node"],
     "paths": {
       "@/*": ["../src/*"],
       // The app's files are outside this folder: their packages resolve to this folder's copies.
@@ -12,5 +13,7 @@
       "@ui-sdk/*": ["./node_modules/@ui-sdk/*"]
     }
   },
-  "include": ["src"]
+  // The build's own config is checked too; Node's types come from the app's packages (the root's `npm ci`), as the
+  // glass's dependencies do.
+  "include": ["src", "vite.config.ts"]
 }
