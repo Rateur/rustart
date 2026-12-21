@@ -1,0 +1,27 @@
+name: Feature idea
+description: Something Rustart could do.
+labels: ["enhancement", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Check the [roadmap](https://github.com/Rateur/rustart#roadmap) and the open issues first. Ideas outside the roadmap are decided case by case, so please don't start a pull request before I reply.
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you use it for?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should Rustart show or do?
+      description: A sketch or a screenshot from another launcher helps.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rustart stays free, local and fair to games
+      options:
+        - label: This works without a paid API, a server, or reading a store's login, tokens or cookies.
+          required: true
+        - label: It doesn't touch a game's process or files (anti-cheat), and I understand the answer may be no.
+          required: true

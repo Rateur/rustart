@@ -1,0 +1,79 @@
+# Contributing
+
+<!-- The French version is docs/readme/CONTRIBUTING.fr.md: update both. -->
+
+Thanks for helping. Rustart has one maintainer, so here is what gets merged.
+
+## Before you start
+
+- Typos, broken links and small bug fixes can go straight to a pull request.
+- Anything bigger needs an issue first, and a yes on it. An issue open for a pull request gets the `help wanted` label. A large pull request without one will be closed.
+- Until 1.0, Rustart builds what's on the [roadmap](https://github.com/Rateur/rustart#roadmap). Ideas outside it are welcome in an issue, and decided case by case.
+- To take an issue, say so in a comment and I'll assign it to you. One person per issue.
+- One change per pull request, with no reformatting or renames on the side.
+
+## Branches
+
+`main` is what users get. It only changes when `dev` is merged for a release.
+
+`dev` is where work lands. Open your pull request against `dev`, from a branch named after what it does: `feat/playtime`, `fix/epic-launch-url`, `docs/settings`, `refactor/process-watch`, `chore/release-0.2.0`.
+
+Pull requests into `dev` are squash-merged, so the PR title becomes the commit message. Write it as a [Conventional Commit](https://www.conventionalcommits.org): `feat: read playtime from Steam`, `fix: keep the controller focus after a game ends`.
+
+## Setup
+
+You need Windows 10 or 11 with Node.js 24, Rust and the Microsoft C++ Build Tools. From a terminal:
+
+```bash
+winget install OpenJS.NodeJS.LTS
+winget install Rustlang.Rustup
+winget install Microsoft.VisualStudio.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+The exact Rust and Node versions are pinned in `rust-toolchain.toml` and `.node-version`; Rust installs the right one on the first build. Then, in the repository:
+
+```bash
+npm install
+npm run tauri dev
+```
+
+Rustart opens fullscreen with the games installed on your PC. Alt+F4 closes it. Changes to the interface reload instantly; changes to Rust restart the app.
+
+## How the code is laid out
+
+- `src/App.tsx` draws the screens: home, library, the game being played.
+- `src/navigation.ts` moves the focus with a controller or the arrow keys.
+- `src/backend.ts` is the only file that talks to Rust: the commands and the `art://` images.
+- `src/components/liquid-glass/` is [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT), copied as is. Don't edit it: update it from upstream.
+- `src-tauri/src/lib.rs` starts the app and lists the commands the page can call.
+- `src-tauri/src/games.rs` reads the games each store installed, from the store's own files on disk.
+- `src-tauri/src/art.rs` finds each game's artwork, downloads the sharper version once, serves it at the size the screen needs and picks the interface colours from it.
+- `src-tauri/src/hidden.rs` keeps the hidden games and the hash of their password.
+
+## What I look at in review
+
+- It does one thing, with tests for the logic.
+- It fails quietly. A store that isn't installed, a file that moved or a call that fails leaves that store out; the app keeps running. No `unwrap()` on anything read from disk or from Windows.
+- It's fair to games and stores. Rustart launches a game through its store, never by its `.exe`. It never reads a store's login, tokens or cookies, never touches a game's process or memory (anti-cheat), and never changes the power plan or the CPU's settings.
+- It costs little: no timer or animation running when nothing changes, and memory checked against the numbers in the README.
+- It keeps your PC private. No telemetry, analytics or crash reports. The network is only used for artwork, from the stores' own servers.
+- It adds no dependency, network request or Tauri permission (`src-tauri/capabilities/`) unless the issue agreed on it.
+- The UI works with a controller, with reduced motion, and keeps AA contrast.
+- It reads like the code around it. Rust: `snake_case`, `CamelCase` for types, `UPPER_CASE` for constants. TypeScript: `camelCase`, `PascalCase` for components and types. Comments are short and say why, not what. A new Rust file opens with a `//!` comment that says what it does.
+- It leaves no debt behind: no dead code and no `TODO`. A known limit gets a `// shortcut: <the limit>, <when to upgrade>` comment.
+- A change users can see updates the README, in English and French. If you don't write French, say so and I'll add it.
+
+## Before you push
+
+Run what CI runs:
+
+```bash
+npm run check && npm test && npm run build
+cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+`cargo test -- --ignored --nocapture` also lists the games of your own PC with the size of their artwork: a quick way to check a store you changed.
+
+## AI tools
+
+Code written with AI is welcome when you've run it and understand every line. [AGENTS.md](../AGENTS.md) has the short version of these rules for coding agents.
