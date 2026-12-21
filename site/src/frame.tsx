@@ -100,13 +100,15 @@ function PhoneMenu({ links, alternate }: { links: NavLink[]; alternate: string }
   const [open, setOpen] = useState(false)
   useEffect(() => {
     if (!glass) return
-    // The sheet in CSS may be open as the glass comes: the popover carries on from it.
+    // The sheet in CSS may be open as the glass comes: the popover carries on from it, and the page is no longer held
+    // by index.html's script but by the popover.
     const html = document.documentElement
     if (html.classList.contains('menu-open')) {
       html.classList.remove('menu-open')
+      for (const part of document.getElementById('root')!.children) (part as HTMLElement).inert = false
       setOpen(true)
     }
-    // Wide enough for the header's own links: the sheet has no place any more.
+    // Wide enough for the header's own links: the sheet has no place any more. Tailwind's `lg` (64rem): keep them equal.
     const wide = matchMedia('(min-width: 1024px)')
     const close = () => wide.matches && setOpen(false)
     wide.addEventListener('change', close)

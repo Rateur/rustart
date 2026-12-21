@@ -1,7 +1,7 @@
 // The launcher, working, at the size of a window in the page: its home with the shelf, its library, a game being
 // played. Same glass, same tabs, same layout as src/screens/, measured on this box (cqw) instead of the screen.
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { Ambient } from '@/components/Ambient'
 
@@ -11,7 +11,25 @@ import { GlassActionButton, GlassButton, Tabs } from './glass'
 
 type View = 'home' | 'library' | 'playing'
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+/** Resolves after `ms`; never once `life` has ended, its timer cleared: what was to follow never comes. */
+const wait = (ms: number, life: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (life.aborted) return
+    const timer = setTimeout(resolve, ms)
+    life.addEventListener('abort', () => clearTimeout(timer), { once: true })
+  })
+
+/** The life of a screen, for its waits: it ends when the screen goes (another tab, the page left) or `key` changes.
+ * Read it as an action starts, so a later life never carries an earlier action on. */
+function useLife(key?: unknown) {
+  const life = useRef(new AbortController())
+  useEffect(() => {
+    const now = new AbortController()
+    life.current = now
+    return () => now.abort()
+  }, [key])
+  return () => life.current.signal
+}
 // The programs the preview pretends to close, as ticked in the app's list.
 export const CLOSED = ['Wallpaper Engine', 'Discord']
 
@@ -91,15 +109,18 @@ function Home({ game, step, onStep, onPick, onPlaying }: HomeProps) {
   const ui = useCopy().ui
   const recent = games.filter((one) => one.last)
   const shelf = recent.includes(game) ? recent : [game, ...recent.slice(0, 6)]
+  // Another game picked, or another tab, and the launch under way stops where it is.
+  const life = useLife(game)
   const play = async () => {
+    const signal = life()
     for (const name of CLOSED) {
       onStep(ui.closing(name))
-      await wait(450)
+      await wait(450, signal)
     }
     onStep(ui.opening(game.store))
-    await wait(650)
+    await wait(650, signal)
     // The success shows a moment, then the game "has the screen".
-    setTimeout(onPlaying, 700)
+    void wait(700, signal).then(onPlaying)
   }
   return (
     <div className={`absolute inset-0 flex flex-col justify-end gap-[clamp(20px,3.4cqw,44px)] ${pad} pb-[clamp(16px,3cqw,40px)]`}>
@@ -174,6 +195,7 @@ function Playing({ game, onEnd }: { game: Game; onEnd: (minutes: number) => void
   const ui = useCopy().ui
   const [seconds, setSeconds] = useState(0)
   const [quitting, setQuitting] = useState(false)
+  const life = useLife()
   useEffect(() => {
     const timer = setInterval(() => setSeconds((now) => now + 1), 1000)
     return () => clearInterval(timer)
@@ -188,7 +210,7 @@ function Playing({ game, onEnd }: { game: Game; onEnd: (minutes: number) => void
         disabled={quitting}
         onClick={() => {
           setQuitting(true)
-          setTimeout(() => onEnd(Math.max(1, Math.round(seconds / 60))), 600)
+          void wait(600, life()).then(() => onEnd(Math.max(1, Math.round(seconds / 60))))
         }}
       >
         {quitting ? ui.quitting : ui.quit}

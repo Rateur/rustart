@@ -135,18 +135,22 @@
 </script>
 <!--/intro-->
 <script>
-  // The phone's menu (frame.tsx), on every page, the static ones too. Opening it locks the page behind, moves the
-  // focus into it, and Escape, a link, a tap outside or the button close it and give the focus back. Listened to
-  // from the document, so it keeps working once React has taken the page over.
+  // The phone's menu (frame.tsx), on every page, the static ones too. Opening it locks the page behind and puts it out
+  // of reach (inert: Tab stays in the sheet), moves the focus into it, and Escape, a link, a tap outside or the button
+  // close it and give the focus back. Listened to from the document, so it keeps working once React has taken the
+  // page over.
   (() => {
     const html = document.documentElement
     const button = () => document.querySelector('[data-menu-button]')
     const sheet = () => document.getElementById('menu')
     const isOpen = () => button()?.getAttribute('aria-expanded') === 'true'
+    // The page's parts but the header holding the button, and the sheet itself.
+    const behind = () => [...document.getElementById('root').children].filter((part) => part !== sheet() && !part.contains(button()))
     const set = (open, focusBack) => {
       button().setAttribute('aria-expanded', String(open))
       sheet().hidden = !open
       html.classList.toggle('menu-open', open)
+      for (const part of behind()) part.inert = open
       if (open) sheet().querySelector('a').focus()
       else if (focusBack) button().focus()
     }
@@ -157,7 +161,7 @@
       if (event.target.closest('#menu a') || event.target === sheet()) set(false, false)
     })
     addEventListener('keydown', (event) => event.key === 'Escape' && isOpen() && set(false, true))
-    // Wide enough for the header's own links: the sheet has no place any more.
+    // Wide enough for the header's own links: the sheet has no place any more. Tailwind's `lg` (64rem): keep them equal.
     matchMedia('(min-width: 1024px)').addEventListener('change', (wide) => wide.matches && isOpen() && set(false, false))
   })()
   // The download button (frame.tsx): its link downloads as any link does, and is never held. Pressed, the button turns

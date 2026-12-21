@@ -58,21 +58,25 @@ export function GlassButton({ asChild, children, icon, iconPosition = 'end', mat
   )
 }
 
+/** As the glass's: pressed, it says it is working, then its success, and stays there; a failure lets it be pressed again. */
 export function GlassActionButton(props: GlassActionButtonProps) {
   const glass = useRealGlass()
-  const [pending, setPending] = useState(false)
+  const [state, setState] = useState<'idle' | 'pending' | 'success'>('idle')
   if (glass) return <glass.GlassActionButton {...props} />
   const run = async () => {
-    setPending(true)
+    setState('pending')
     try {
       await props.onAction()
-    } finally {
-      setPending(false)
+      setState('success')
+    } catch (error) {
+      setState('idle')
+      props.onActionError?.(error)
     }
   }
+  const label = { idle: props.children, pending: props.pendingLabel ?? props.children, success: props.successLabel ?? props.children }[state]
   return (
-    <button type="button" disabled={pending} onClick={run} className={`${base} ${sizes[props.size ?? 'md']} ${looks[props.material ?? 'clear']} ${props.className ?? ''}`}>
-      {pending ? (props.pendingLabel ?? props.children) : props.children}
+    <button type="button" disabled={state !== 'idle'} onClick={run} className={`${base} ${sizes[props.size ?? 'md']} ${looks[props.material ?? 'clear']} ${props.className ?? ''}`}>
+      {label}
       {props.icon}
     </button>
   )
