@@ -31,14 +31,16 @@ export function move(direction: Direction) {
   // The same area first: otherwise the floating bar would come before the covers below it.
   const zone = active.closest('main')
   const next = pick(others.filter((el) => el.closest('main') === zone)) ?? pick(others)
-  next?.focus()
-  next?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' })
+  // Nothing more to focus that way: the page scrolls instead, so what has no button (a changelog) can still be read.
+  if (!next) return zone?.scrollBy({ top: { up: -0.6, down: 0.6, left: 0, right: 0 }[direction] * zone.clientHeight, behavior: 'smooth' })
+  next.focus()
+  next.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' })
 }
 
 const ARROWS: Record<string, Direction> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
 
 /** Arrow keys and controllers (standard layout: DualShock 4, DualSense, Xbox). */
-export function useNavigation(actions: { onTab: () => void; onBack: () => void }) {
+export function useNavigation(actions: { onTab: () => void; onBack: () => void; onMenu: () => void }) {
   const latest = useRef(actions)
   useEffect(() => { latest.current = actions })
   const [pad, setPad] = useState(false)
@@ -53,8 +55,10 @@ export function useNavigation(actions: { onTab: () => void; onBack: () => void }
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const direction = ARROWS[event.key]
       const el = event.target as HTMLElement
+      // Escape goes back, as the controller's B does; an open dialog keeps it to close itself, a text field to clear itself.
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('[role=dialog]') && !el.matches('input')) return latest.current.onBack()
+      const direction = ARROWS[event.key]
       const own = el.closest('[role=listbox], [role=combobox][aria-expanded=true]') || (el.matches('input, [role=radio]') && (direction === 'left' || direction === 'right'))
       if (!direction || event.defaultPrevented || own) return
       event.preventDefault()
@@ -84,6 +88,7 @@ export function useNavigation(actions: { onTab: () => void; onBack: () => void }
       if (arrow) list ? key(arrow) : move(ARROWS[arrow])
       else if (action === 'ok') list ? key('Enter') : active?.click()
       else if (action === 'tab') latest.current.onTab()
+      else if (action === 'menu') latest.current.onMenu()
       else if (action === 'back') list || document.querySelector('[role=dialog]') ? key('Escape') : latest.current.onBack()
     }
     const poll = (now: number) => {
@@ -96,7 +101,7 @@ export function useNavigation(actions: { onTab: () => void; onBack: () => void }
       const [x = 0, y = 0] = gamepad.axes
       const action =
         down(14) || x < -0.6 ? 'left' : down(15) || x > 0.6 ? 'right' : down(12) || y < -0.6 ? 'up' : down(13) || y > 0.6 ? 'down'
-        : down(0) ? 'ok' : down(1) ? 'back' : down(4) || down(5) ? 'tab' : ''
+        : down(0) ? 'ok' : down(1) ? 'back' : down(4) || down(5) ? 'tab' : down(9) ? 'menu' : ''
       // Held, a direction repeats: first after 380 ms, then every 120 ms.
       const again = action === held
       if (again && !(Object.values(ARROWS).includes(action as Direction) && now - since > 380)) return

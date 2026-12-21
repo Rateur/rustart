@@ -8,7 +8,7 @@ const hints = [
 
 export function PadHints() {
   return (
-    <div aria-hidden className="absolute top-7 right-[clamp(20px,5vw,80px)] z-20">
+    <div aria-hidden className="absolute top-7 left-[clamp(20px,5vw,80px)] z-20">
       <GlassCard className="flex h-12 items-center gap-5 rounded-full px-5 text-[15px] font-medium" tint={0.5} blur={8}>
         <span><b className="font-semibold">L1 R1</b> {t.tab}</span>
         {hints.map(({ label, shape }) => (

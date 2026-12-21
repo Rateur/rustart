@@ -1,3 +1,4 @@
+import { getVersion } from '@tauri-apps/api/app'
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 
@@ -16,15 +17,13 @@ export type Game = {
   /** Bytes on disk, when the store says. */
   size: number | null
   hasFolder: boolean
-  deep: string
-  c1: string
-  c2: string
-  s2: string
-  light: string
-}
+} & Palette
 
-/** The user's choices (Rust: `settings::Settings`). */
-export type Settings = { close: string[]; language: 'fr' | 'en' | null }
+/** A game's colours, darkest to lightest, taken from its art (Rust: `art::Palette`). */
+export type Palette = { deep: string; c1: string; c2: string; s2: string; light: string }
+
+/** The user's choices (Rust: `settings::Settings`), as read at start; the setters below keep it current. */
+export type Settings = { close: string[]; language: 'fr' | 'en' | null; favorites: string[]; glass: boolean; autoUpdate: boolean }
 
 export const settings = await invoke<Settings>('settings')
 /** The installed games that aren't hidden, most recently played first: read again whenever asked. */
@@ -48,7 +47,8 @@ export const hasPassword = () => invoke<boolean>('has_password')
 export const unlock = (password: string) => invoke<Game[]>('unlock', { password })
 export const setHidden = (game: Game, hidden: boolean) => invoke('set_hidden', { id: game.id, hidden })
 
-/** `thumb`: the hero art, shrunk for thumbnails. */
+/** `thumb`: the hero art, shrunk for thumbnails. Show it with `crossOrigin="anonymous"`: the glass reads its pixels,
+ * and would otherwise fetch and decode a second copy. */
 export const art = (game: Game, kind: 'hero' | 'thumb' | 'card') => convertFileSrc(`${game.id}/${kind}`, 'art')
 
 /** A program running now, and whether it's closed during games (Rust: `session::Program`). */
@@ -69,3 +69,25 @@ export const quitGame = () => invoke('quit_game')
 export const lastSession = () => invoke<Ended | null>('last_session')
 /** The game ended while the window was still open (it never started, or the user gave up waiting). */
 export const onSessionEnded = (handler: (ended: Ended) => void) => listen<Ended>('session-ended', (event) => handler(event.payload))
+
+export const changePassword = (current: string, next: string) => invoke('change_password', { current, next })
+export const setLanguage = (language: 'fr' | 'en' | null) => invoke('set_language', { language }).then(() => void (settings.language = language))
+export const setGlass = (glass: boolean) => invoke('set_glass', { glass }).then(() => void (settings.glass = glass))
+export const setAutoUpdate = (on: boolean) => invoke('set_auto_update', { on }).then(() => void (settings.autoUpdate = on))
+export const autostart = () => invoke<boolean>('autostart')
+export const setAutostart = (on: boolean) => invoke('set_autostart', { on })
+
+/** A fixed drive with its space and the games on it, biggest first (Rust: `DriveUse`). */
+export type Drive = { letter: string; label: string; free: number; total: number; games: { id: string; name: string; size: number | null }[] }
+export const storage = () => invoke<Drive[]>('storage')
+
+export const quit = () => invoke('quit')
+export const version = () => getVersion()
+/** The newer version on GitHub, or null when Rustart is up to date. */
+export const updateCheck = () => invoke<string | null>('update_check')
+/** Downloads and installs it: Rustart says so (`onUpdateInstalling`), closes and starts again. */
+export const updateInstall = () => invoke('update_install')
+/** Rustart is about to close to install this version, found at start or asked for in the settings. */
+export const onUpdateInstalling = (handler: (version: string) => void) => listen<string>('update-installing', (event) => handler(event.payload))
+export const openLink = (which: 'site' | 'code' | 'releases') => invoke('open_link', { which })
+

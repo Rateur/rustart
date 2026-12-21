@@ -278,9 +278,7 @@ mod tests {
 
     #[test]
     fn shrinks_only_large_images() {
-        let dir = std::env::temp_dir()
-            .join("launcher-jeux")
-            .join("sized-test");
+        let dir = std::env::temp_dir().join("rustart").join("sized-test");
         fs::create_dir_all(&dir).unwrap();
         let (large, small) = (dir.join("large.png"), dir.join("small.png"));
         RgbImage::new(1000, 500).save(&large).unwrap();

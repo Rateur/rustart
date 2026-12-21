@@ -7,16 +7,18 @@ mod meta;
 mod session;
 mod settings;
 mod store;
+mod system;
+mod updates;
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     fs,
     path::PathBuf,
     sync::{LazyLock, Mutex},
     thread,
 };
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Manager, RunEvent,
     http::{Response, header},
@@ -56,6 +58,13 @@ fn hidden_file(app: &AppHandle) -> Result<PathBuf, String> {
         .join("hidden.json"))
 }
 
+/// The ids of the hidden games.
+fn hidden_ids(app: &AppHandle) -> BTreeSet<String> {
+    hidden_file(app)
+        .map(|file| hidden::load(&file).games)
+        .unwrap_or_default()
+}
+
 fn cache(app: &AppHandle) -> Option<PathBuf> {
     let dir = app.path().app_cache_dir().ok()?.join("art");
     fs::create_dir_all(&dir).ok()?;
@@ -77,7 +86,12 @@ fn games(app: AppHandle) -> Vec<Game> {
                         game.hero.local.clone().or_else(|| {
                             art::file(cache?, &format!("{}-hero", game.id), &game.hero)
                         })?;
-                    art::palette_of(&file)
+                    // Read from a 64 px copy kept in the cache: the full art is decoded once, not at each read.
+                    let small = match cache {
+                        Some(cache) => art::sized(cache, file, 64),
+                        None => file,
+                    };
+                    art::palette_of(&small)
                 })
             })
             .collect();
@@ -119,15 +133,13 @@ fn games(app: AppHandle) -> Vec<Game> {
         .map(|game| (game.id.clone(), game))
         .collect();
     *LIST.lock().unwrap() = list.clone();
-    let hidden = hidden_file(&app)
-        .map(|file| hidden::load(&file).games)
-        .unwrap_or_default();
+    let hidden = hidden_ids(&app);
     list.into_iter()
         .filter(|game| !hidden.contains(&game.id))
         .collect()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn has_password(app: AppHandle) -> bool {
     hidden_file(&app).is_ok_and(|file| hidden::load(&file).has_password())
 }
@@ -147,7 +159,7 @@ fn unlock(app: AppHandle, password: String) -> Result<Vec<Game>, String> {
         .collect())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn set_hidden(app: AppHandle, id: String, hidden: bool) -> Result<(), String> {
     hidden::update(&hidden_file(&app)?, |list| {
         if hidden {
@@ -171,7 +183,7 @@ fn play(app: AppHandle, id: String) -> Result<session::Closing, String> {
     session::start(&app, game, &settings::load(&app).close)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn quit_game() {
     session::quit_game();
 }
@@ -197,7 +209,7 @@ fn meta(app: AppHandle) -> HashMap<String, meta::Meta> {
         .unwrap_or_default()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn set_favorite(app: AppHandle, id: String, favorite: bool) -> Result<(), String> {
     settings::update(&app, |settings| {
         if favorite {
@@ -206,10 +218,9 @@ fn set_favorite(app: AppHandle, id: String, favorite: bool) -> Result<(), String
             settings.favorites.remove(&id);
         }
     })
-    .map(drop)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn open_folder(id: String) -> Result<(), String> {
     let folder = GAMES
         .lock()
@@ -220,22 +231,96 @@ fn open_folder(id: String) -> Result<(), String> {
     games::open(&folder.to_string_lossy())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn launchers() -> Vec<launchers::Launcher> {
     launchers::installed()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn open_launcher(id: String) -> Result<(), String> {
     games::open(&launchers::link(&id).ok_or("unknown-launcher")?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
+fn change_password(app: AppHandle, current: String, next: String) -> Result<(), String> {
+    hidden::update(&hidden_file(&app)?, |hidden| hidden.change(&current, &next))
+}
+
+#[tauri::command(async)]
+fn set_language(app: AppHandle, language: Option<String>) -> Result<(), String> {
+    settings::update(&app, |settings| settings.language = language)
+}
+
+#[tauri::command(async)]
+fn set_glass(app: AppHandle, glass: bool) -> Result<(), String> {
+    settings::update(&app, |settings| settings.glass = glass)
+}
+
+#[tauri::command(async)]
+fn set_auto_update(app: AppHandle, on: bool) -> Result<(), String> {
+    settings::update(&app, |settings| settings.auto_update = on)
+}
+
+#[tauri::command(async)]
+fn autostart(app: AppHandle) -> bool {
+    system::autostart(&app.config().identifier)
+}
+
+#[tauri::command(async)]
+fn set_autostart(app: AppHandle, on: bool) -> Result<(), String> {
+    system::set_autostart(&app.config().identifier, on)
+}
+
+/// The fixed drives with their space and the games on each, biggest first; hidden games stay out of it.
+#[tauri::command(async)]
+fn storage(app: AppHandle) -> Vec<system::DriveUse> {
+    let hidden = hidden_ids(&app);
+    let games: Vec<(system::Stored, PathBuf)> = GAMES
+        .lock()
+        .unwrap()
+        .values()
+        .filter(|game| !hidden.contains(&game.id))
+        .filter_map(|game| {
+            let stored = system::Stored {
+                id: game.id.clone(),
+                name: game.name.clone(),
+                size: game.size,
+            };
+            Some((stored, game.folder.clone()?))
+        })
+        .collect();
+    system::by_drive(system::drives(), &games)
+}
+
+#[tauri::command(async)]
+fn quit(app: AppHandle) {
+    app.exit(0);
+}
+
+/// Rustart's own pages.
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Link {
+    Site,
+    Code,
+    Releases,
+}
+
+#[tauri::command(async)]
+fn open_link(which: Link) -> Result<(), String> {
+    games::open(match which {
+        Link::Site => "https://rustart.rateur.fr",
+        Link::Code => "https://github.com/Rateur/rustart",
+        Link::Releases => "https://github.com/Rateur/rustart/releases",
+    })
+}
+
+#[tauri::command(async)]
 fn settings(app: AppHandle) -> settings::Settings {
     settings::load(&app)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn set_close(app: AppHandle, path: String, close: bool) -> Result<(), String> {
     settings::update(&app, |settings| {
         let path = path.to_lowercase();
@@ -245,7 +330,6 @@ fn set_close(app: AppHandle, path: String, close: bool) -> Result<(), String> {
             settings.close.remove(&path);
         }
     })
-    .map(drop)
 }
 
 /// `art://<id>/hero` (fullscreen), `art://<id>/thumb` (the same as a thumbnail) or `art://<id>/card` (cover).
@@ -295,6 +379,7 @@ fn image(app: &AppHandle, path: &str) -> Option<(Vec<u8>, &'static str)> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .register_asynchronous_uri_scheme_protocol("art", |ctx, request, responder| {
             let (app, path) = (ctx.app_handle().clone(), request.uri().path().to_string());
             thread::spawn(move || {
@@ -324,10 +409,22 @@ pub fn run() {
             set_favorite,
             open_folder,
             launchers,
-            open_launcher
+            open_launcher,
+            change_password,
+            set_language,
+            set_glass,
+            set_auto_update,
+            autostart,
+            set_autostart,
+            storage,
+            quit,
+            open_link,
+            updates::update_check,
+            updates::update_install
         ])
         .setup(|app| {
             session::recover(app.handle());
+            updates::at_launch(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -350,7 +447,7 @@ mod tests {
     #[test]
     #[ignore]
     fn every_game_has_its_images() {
-        let cache = std::env::temp_dir().join("launcher-jeux").join("art-test");
+        let cache = std::env::temp_dir().join("rustart").join("art-test");
         std::fs::create_dir_all(&cache).unwrap();
         let games = crate::games::all();
         assert!(!games.is_empty());

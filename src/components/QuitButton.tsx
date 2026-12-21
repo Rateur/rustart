@@ -1,0 +1,25 @@
+import { PowerIcon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+
+import { quit } from '@/backend'
+import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
+import { t } from '@/i18n'
+
+/** The power button: it closes Rustart, and says so before it does. The controller's Menu button, or Back on the home
+ * screen, opens it too. */
+export function QuitButton({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return (
+    <GlassPopover open={open} onOpenChange={onOpenChange}>
+      <GlassPopoverTrigger data-glass-fill="" aria-label={t.quitRustart} className="w-12 bg-(--glass-tint)! px-0!">
+        <HugeiconsIcon icon={PowerIcon} className="size-5!" />
+      </GlassPopoverTrigger>
+      <GlassPopoverContent align="end" className="w-[21rem] rounded-[30px] p-5">
+        <GlassPopoverTitle className="text-lg">{t.quitRustart}</GlassPopoverTitle>
+        <GlassPopoverDescription>{t.quitDescription}</GlassPopoverDescription>
+        <GlassPopoverClose variant="solid" className="mt-4" onClick={quit}>
+          {t.quit}
+        </GlassPopoverClose>
+      </GlassPopoverContent>
+    </GlassPopover>
+  )
+}
