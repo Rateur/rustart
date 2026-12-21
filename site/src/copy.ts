@@ -3,6 +3,8 @@
 
 import { createContext, useContext } from 'react'
 
+import { frenchCopy } from './french'
+
 export const SITE = 'https://rustart.rateur.fr'
 export const REPO = 'https://github.com/Rateur/rustart'
 /** The installer each release carries, under the same name every time. */
@@ -477,7 +479,8 @@ const fr: Copy = {
   },
 }
 
-export const copies: Record<Lang, Copy> = { en, fr }
+// French gets its no-break spaces here, once, for every page and every string (french.ts).
+export const copies: Record<Lang, Copy> = { en, fr: frenchCopy(fr) }
 
 export const CopyContext = createContext<Copy>(en)
 export const useCopy = () => useContext(CopyContext)

@@ -4,6 +4,7 @@
 import { Marked, type Tokens } from 'marked'
 
 import { copies, type Lang } from './copy'
+import { frenchMarkdown } from './french'
 
 export const DOCS = [
   { slug: 'getting-started', group: 'start' },
@@ -95,8 +96,9 @@ export type Updated = (file: string) => string | undefined
 export function docs(lang: Lang, updated: Updated = () => undefined): Doc[] {
   return DOCS.map(({ slug, group }) => {
     const file = `site/docs/${lang}/${slug}.md`
-    const source = sources[`../docs/${lang}/${slug}.md`]
-    if (source === undefined) throw new Error(`${file} is missing`)
+    const raw = sources[`../docs/${lang}/${slug}.md`]
+    if (raw === undefined) throw new Error(`${file} is missing`)
+    const source = lang === 'fr' ? frenchMarkdown(raw) : raw
     const { title, description, body } = split(source, file)
     return { slug, group, title, description, file, updated: updated(file), ...render(body, lang) }
   })
