@@ -1,11 +1,13 @@
 // The opening: the logo's panes come together (index.html), then the front pane becomes a window onto the
 // launcher and opens to the whole screen. It lasts as long as the loading, and never less than the logo needs.
 
+import { reducedMotion } from './motion'
+
 const ASSEMBLED = 650 // ms: the panes and the play triangle are in place (index.html's delays and durations)
 const OPEN = 750 // ms: the window grows to the screen
 const PANE_RADIUS = 108 / 476 // corner radius over width, from the logo's construction
+const PATIENCE = 2500 // ms: the longest the logo waits for the launcher's art before it opens anyway
 
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Opens the launcher through the logo. Call once, after the first render. */
@@ -20,7 +22,7 @@ export async function reveal() {
     addEventListener('pointerdown', resolve, { once: true })
   })
   const hero = document.querySelector<HTMLImageElement>('img.hero')
-  await Promise.race([Promise.all([wait(ASSEMBLED - performance.now()), hero?.decode().catch(() => {})]), skip, wait(2500)])
+  await Promise.race([Promise.all([wait(ASSEMBLED - performance.now()), hero?.decode().catch(() => {})]), skip, wait(PATIENCE)])
 
   const done = () => {
     root.style.clipPath = 'none'
@@ -29,7 +31,7 @@ export async function reveal() {
     // The glass reads the page: let it look again now the launcher is uncovered.
     dispatchEvent(new Event('resize'))
   }
-  if (reduced()) {
+  if (reducedMotion()) {
     root.style.clipPath = 'none'
     await intro.animate({ opacity: [1, 0] }, { duration: 150, fill: 'forwards' }).finished
     return done()
