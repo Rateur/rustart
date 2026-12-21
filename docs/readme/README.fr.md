@@ -70,7 +70,7 @@ Les idées hors de cette liste sont les bienvenues dans les [Discussions](https:
 
 Rustart est une appli [Tauri 2](https://v2.tauri.app). Un cœur en Rust lit les fichiers de chaque launcher, suit le jeu en cours par son dossier, ferme et rouvre les programmes, et sert les illustrations à la taille dont l'écran a besoin. Une interface en [React 19](https://react.dev) et TypeScript dessine les écrans dans WebView2, le moteur de navigateur déjà intégré à Windows : Rustart n'embarque pas de navigateur à lui. Le verre est [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass), dessiné en WebGL ; les réglages peuvent le couper.
 
-Pendant qu'un jeu tourne, Rustart ferme sa fenêtre et attend dans la zone de notification, sans interface en mémoire, puis se rouvre quand le jeu se termine.
+Il reste léger. Mesuré sur la version 0.1.0, sur un PC portable sous Windows 11 avec une trentaine de jeux, après un passage par chaque écran : Rustart et ses processus WebView2 utilisent 196 Mo de mémoire avec le verre liquide et 163 Mo sans (colonne Mémoire du Gestionnaire des tâches), et le verre prend environ 75 Mo de mémoire vidéo. Pendant qu'un jeu tourne, Rustart ferme sa fenêtre et attend dans la zone de notification, puis se rouvre quand le jeu se termine.
 
 ## Vie privée
 
