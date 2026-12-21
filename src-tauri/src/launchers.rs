@@ -243,14 +243,12 @@ pub fn icon(id: &str) -> Option<Vec<u8>> {
             return None;
         }
         // Windows gives blue-green-red with the alpha premultiplied; PNG wants red-green-blue, straight.
-        for pixel in pixels.chunks_exact_mut(4) {
+        for pixel in pixels.as_chunks_mut::<4>().0 {
             let alpha = pixel[3] as u32;
             let straight = |channel: u8| {
-                if alpha == 0 {
-                    0
-                } else {
-                    (channel as u32 * 255 / alpha).min(255) as u8
-                }
+                (channel as u32 * 255)
+                    .checked_div(alpha)
+                    .map_or(0, |value| value.min(255) as u8)
             };
             let (blue, green, red) = (pixel[0], pixel[1], pixel[2]);
             pixel[0] = straight(red);
