@@ -5,9 +5,9 @@ import { useState } from 'react'
 import { art, launch, openFolder, type Game, type Program } from '@/backend'
 import { GlassActionButton, GlassButton } from '@/components/liquid-glass'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
-import { toast } from '@/components/liquid-glass/glass-toast'
 import { Toggle } from '@/components/Toggle'
-import { duration, lastPlayed, message, size, t } from '@/i18n'
+import { duration, lastPlayed, size, t } from '@/i18n'
+import { notify, report } from '@/notify'
 
 type HomeProps = {
   game: Game
@@ -57,14 +57,11 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
                 successLabel={t.started}
                 onAction={async () => {
                   const refused = await launch(game).catch((error) => {
-                    toast.error(message(error))
+                    report(error)
                     throw error
                   })
                   setStep(t.openingWith(game.store))
-                  if (refused.length) {
-                    const { title, description } = t.stillOpen(refused)
-                    toast.info(title, { description })
-                  }
+                  if (refused.length) notify('info', t.stillOpen(refused))
                 }}
                 sweep={{ from: 'center', colors: [game.deep, game.c1, game.s2, game.light], change: onPlaying }}
               >
@@ -95,7 +92,7 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
                   material="tinted"
                   className="bg-(--glass-tint) text-[17px]"
                   icon={<HugeiconsIcon icon={FolderOpenIcon} />}
-                  onClick={() => openFolder(game).catch((error) => toast.error(message(error)))}
+                  onClick={() => openFolder(game).catch(report)}
                 >
                   {t.openFolder}
                 </GlassButton>
@@ -108,10 +105,7 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
               material="tinted"
               className="bg-white text-[17px] text-black"
               icon={<HugeiconsIcon icon={CloudDownloadIcon} />}
-              onClick={() => {
-                const { title, description } = t.installHint(game.store, game.name)
-                toast.info(title, { description })
-              }}
+              onClick={() => notify('info', t.installHint(game.store, game.name))}
             >
               {t.installWith(game.store)}
             </GlassButton>

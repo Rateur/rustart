@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 
 import { art, launcherIcon, launchers as loadLaunchers, openLauncher, type Game, type Launcher, type Palette } from '@/backend'
 import { GlassButton, GlassCard } from '@/components/liquid-glass'
-import { toast } from '@/components/liquid-glass/glass-toast'
 import { Screen } from '@/components/Screen'
-import { message, t } from '@/i18n'
+import { t } from '@/i18n'
+import { report } from '@/notify'
 
 /** The stores installed on this PC: open one, install a game there, and it shows up in the library on its own. */
 export function Launchers({ colors, games, onGame }: { colors: Palette; games: Game[]; onGame: (game: Game) => void }) {
@@ -56,7 +56,7 @@ function Tile({ launcher, count, banner, first, onGame }: TileProps) {
           size="md"
           material="tinted"
           className="bg-white text-black"
-          onClick={() => openLauncher(launcher).catch((error) => toast.error(message(error)))}
+          onClick={() => openLauncher(launcher).catch(report)}
         >
           {t.open}
         </GlassButton>

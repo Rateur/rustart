@@ -9,7 +9,8 @@ import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { toast } from '@/components/liquid-glass/glass-toast'
 import { Screen } from '@/components/Screen'
 import { Toggle } from '@/components/Toggle'
-import { language, message, size, t } from '@/i18n'
+import { language, size, t } from '@/i18n'
+import { report } from '@/notify'
 
 /** Rustart's settings: what it does on its own, how it looks, and what it is. */
 export function Settings({ colors }: { colors: Palette }) {
@@ -49,12 +50,26 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   )
 }
 
+/** An on/off setting saved as it flips: the switch moves at once and goes back if saving fails. The third value sets
+ * it without saving, for a state read from Windows. */
+function useToggle(initial: boolean, save: (on: boolean) => Promise<unknown>) {
+  const [on, setOn] = useState(initial)
+  const toggle = (next: boolean) => {
+    setOn(next)
+    save(next).catch((error) => {
+      setOn(!next)
+      report(error)
+    })
+  }
+  return [on, toggle, setOn] as const
+}
+
 /** A setting that takes effect once the page is drawn again: saved, then reloaded. */
 const saveAndReload = (save: Promise<unknown>) =>
-  save.then(() => location.reload()).catch((error) => toast.error(message(error)))
+  save.then(() => location.reload()).catch(report)
 
 function General() {
-  const [startup, setStartup] = useState(false)
+  const [startup, toggleStartup, setStartup] = useToggle(false, setAutostart)
   useEffect(() => void autostart().then(setStartup), [])
   return (
     <Section title={t.general}>
@@ -68,17 +83,7 @@ function General() {
         />
       </Row>
       <Row label={t.startWithWindows} hint={t.startWithWindowsHint}>
-        <Toggle
-          label={t.startWithWindows}
-          checked={startup}
-          onChange={(on) => {
-            setStartup(on)
-            setAutostart(on).catch((error) => {
-              setStartup(!on)
-              toast.error(message(error))
-            })
-          }}
-        />
+        <Toggle label={t.startWithWindows} checked={startup} onChange={toggleStartup} />
       </Row>
       <Row label={t.glassSetting} hint={t.glassHint}>
         <Toggle label={t.glassSetting} checked={settings.glass} onChange={(on) => saveAndReload(setGlass(on))} />
@@ -102,7 +107,7 @@ function Password() {
       setHas(true)
       toast.success(t.passwordChanged)
     } catch (error) {
-      toast.error(message(error))
+      report(error)
     }
   }
   return (
@@ -173,7 +178,7 @@ function versions(markdown: string) {
 
 function Updates() {
   const [current, setCurrent] = useState('')
-  const [auto, setAuto] = useState(settings.autoUpdate)
+  const [auto, toggleAuto] = useToggle(settings.autoUpdate, setAutoUpdate)
   // The newer version found by "Check": the same button then installs it.
   const [found, setFound] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -193,23 +198,13 @@ function Updates() {
   const install = async () => {
     setBusy(true)
     // On success Rustart closes and its installer starts it again: only a failure comes back here.
-    await updateInstall().catch((error) => toast.error(message(error)))
+    await updateInstall().catch(report)
     setBusy(false)
   }
   return (
     <Section title={t.updates}>
       <Row label={t.autoUpdate} hint={t.autoUpdateHint}>
-        <Toggle
-          label={t.autoUpdate}
-          checked={auto}
-          onChange={(on) => {
-            setAuto(on)
-            setAutoUpdate(on).catch((error) => {
-              setAuto(!on)
-              toast.error(message(error))
-            })
-          }}
-        />
+        <Toggle label={t.autoUpdate} checked={auto} onChange={toggleAuto} />
       </Row>
       <Row label={t.version(current)}>
         <GlassButton size="md" disabled={busy} onClick={found ? install : check}>
@@ -244,7 +239,7 @@ function About() {
       <p className="text-[15px] text-white/85">{t.license}</p>
       <div className="flex flex-wrap gap-3">
         {links.map(([which, label]) => (
-          <GlassButton key={which} size="md" onClick={() => openLink(which).catch((error) => toast.error(message(error)))}>
+          <GlassButton key={which} size="md" onClick={() => openLink(which).catch(report)}>
             {label}
           </GlassButton>
         ))}

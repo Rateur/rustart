@@ -12,6 +12,7 @@ import { Tabs } from '@/components/Tabs'
 import { t } from '@/i18n'
 import { refreshGlass, setTint } from '@/glass'
 import { useNavigation } from '@/navigation'
+import { notify } from '@/notify'
 import { Home, NoGames } from '@/screens/Home'
 import { Launchers } from '@/screens/Launchers'
 import { Library } from '@/screens/Library'
@@ -78,15 +79,13 @@ export default function App() {
     setGames(rest)
     setUnlocked((now) => now && [...now, picked].sort(newest))
     setGame(rest[0])
-    const { title, description } = t.hidden(picked.name)
-    toast.success(title, { description })
+    notify('success', t.hidden(picked.name))
   }
   const show = async (picked: Game) => {
     await setHidden(picked, false)
     setUnlocked((now) => now && now.filter((one) => one.id !== picked.id))
     setGames((now) => [...now, picked].sort(newest))
-    const { title, description } = t.shown(picked.name)
-    toast.success(title, { description })
+    notify('success', t.shown(picked.name))
   }
   const favorite = async (picked: Game, value: boolean) => {
     await setFavorite(picked, value)
@@ -123,13 +122,8 @@ export default function App() {
     const report = (ended: Ended | null) => {
       if (!ended) return
       setView('home')
-      if (ended.started) {
-        const { title, description } = t.sessionEnded(ended.game, ended.minutes, ended.reopened)
-        toast.success(title, { description })
-      } else {
-        const { title, description } = t.neverStarted(ended.game, ended.reopened)
-        toast.info(title, { description })
-      }
+      if (ended.started) notify('success', t.sessionEnded(ended.game, ended.minutes, ended.reopened))
+      else notify('info', t.neverStarted(ended.game, ended.reopened))
     }
     lastSession().then(report)
     refreshPrograms()
