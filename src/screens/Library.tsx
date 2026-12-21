@@ -12,12 +12,16 @@ import { Screen } from '@/components/Screen'
 import { refreshGlass } from '@/glass'
 import { genre, t } from '@/i18n'
 import { report } from '@/notify'
+import { newest } from '@/useLibrary'
 
 type Filter = 'all' | 'favorites' | 'hidden'
 
+/** What the store and genre selects hold for "no filter": a value no store or genre has. */
+const ALL = '*'
+
 /** The orders the library can take. Each one names its direction, so the list says what it does. */
 const SORTS = {
-  recent: (a: Game, b: Game) => b.lastPlayed - a.lastPlayed,
+  recent: newest,
   forgotten: (a: Game, b: Game) => a.lastPlayed - b.lastPlayed,
   'name-az': (a: Game, b: Game) => a.name.localeCompare(b.name, t.locale),
   'name-za': (a: Game, b: Game) => b.name.localeCompare(a.name, t.locale),
@@ -30,14 +34,15 @@ type LibraryProps = { colors: Palette; games: Game[]; unlocked: Game[] | null; o
 
 export function Library({ colors, games: visible, unlocked, onUnlock, onOpen }: LibraryProps) {
   const [filter, setFilter] = useState<Filter>('all')
-  const [store, setStore] = useState<string | null>('all')
-  const [kind, setKind] = useState<string | null>('all')
+  const [store, setStore] = useState(ALL)
+  const [kind, setKind] = useState(ALL)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<Sort>('recent')
   // Other covers now lie under the bar's glass.
   useEffect(refreshGlass, [filter, store, kind, query, sort])
   const [asking, setAsking] = useState<'create' | 'enter' | null>(null)
-  // Opening the library again locks the hidden games: the password is asked again.
+  // Runs once, as the library opens: it locks the hidden games again, so their password is asked at each opening.
+  // They stay open while the user is elsewhere: a hidden game opened from here still shows on Home.
   useEffect(() => onUnlock(null), [onUnlock])
   const source = filter === 'hidden' ? (unlocked ?? []) : visible
   const stores = [...new Set(source.map((game) => game.store))]
@@ -45,8 +50,8 @@ export function Library({ colors, games: visible, unlocked, onUnlock, onOpen }: 
   const games = source.filter(
     (game) =>
       (filter !== 'favorites' || game.favorite) &&
-      (store === 'all' || game.store === store) &&
-      (kind === 'all' || game.genres.includes(kind!)) &&
+      (store === ALL || game.store === store) &&
+      (kind === ALL || game.genres.includes(kind)) &&
       game.name.toLowerCase().includes(query.trim().toLowerCase()),
   )
   // Ties, such as games never played, by name.
@@ -91,16 +96,16 @@ export function Library({ colors, games: visible, unlocked, onUnlock, onOpen }: 
           className="w-56"
           label={<span className="sr-only">{t.store}</span>}
           value={store}
-          onValueChange={setStore}
-          options={[{ value: 'all', label: t.allStores }, ...stores.map((name) => ({ value: name, label: name }))]}
+          onValueChange={(next) => setStore(next ?? ALL)}
+          options={[{ value: ALL, label: t.allStores }, ...stores.map((name) => ({ value: name, label: name }))]}
         />
         {kinds.length > 0 && (
           <GlassSelect
             className="w-52"
             label={<span className="sr-only">{t.genre}</span>}
             value={kind}
-            onValueChange={setKind}
-            options={[{ value: 'all', label: t.allGenres }, ...kinds.map((key) => ({ value: key, label: genre(key) }))]}
+            onValueChange={(next) => setKind(next ?? ALL)}
+            options={[{ value: ALL, label: t.allGenres }, ...kinds.map((key) => ({ value: key, label: genre(key) }))]}
           />
         )}
         <GlassSelect

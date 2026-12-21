@@ -9,6 +9,9 @@ import { Toggle } from '@/components/Toggle'
 import { duration, lastPlayed, size, t } from '@/i18n'
 import { notify, report } from '@/notify'
 
+/** How many games the shelf holds, the one shown included. */
+const SHELF = 7
+
 type HomeProps = {
   game: Game
   games: Game[]
@@ -27,9 +30,9 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
   const [step, setStep] = useState('')
   const toClose = programs.filter((program) => program.close)
   // Favourites first, then the most recently played.
-  const recent = [...games.filter((one) => one.favorite), ...games.filter((one) => one.lastPlayed && !one.favorite)].slice(0, 7)
+  const recent = [...games.filter((one) => one.favorite), ...games.filter((one) => one.lastPlayed && !one.favorite)].slice(0, SHELF)
   const current = (one: Game) => one.id === game.id
-  const shelf = recent.some(current) ? recent : [game, ...recent.slice(0, 6)]
+  const shelf = recent.some(current) ? recent : [game, ...recent.slice(0, SHELF - 1)]
   const when = lastPlayed(game.lastPlayed)
   const facts = [
     !game.installed ? t.notInstalled(game.store) : when ? t.played(game.store, when) : game.store,
