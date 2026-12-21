@@ -35,7 +35,8 @@ function head(lang: Lang, path: string, meta: Meta) {
   const tags = [
     `<title>${escape(meta.title)}</title>`,
     `<meta name="description" content="${escape(meta.description)}">`,
-    meta.missing ? '' : `<link rel="canonical" href="${SITE}${path}">`,
+    // The missing page answers 200 at its own address, /404.html: only its 404 elsewhere keeps it out of search engines.
+    meta.missing ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}${path}">`,
     ...(meta.paths ? [...LANGS.map((one) => `<link rel="alternate" hreflang="${one}" href="${SITE}${meta.paths![one]}">`), `<link rel="alternate" hreflang="x-default" href="${SITE}${meta.paths.en}">`] : []),
     `<meta property="og:type" content="${meta.article ? 'article' : 'website'}">`,
     '<meta property="og:site_name" content="Rustart">',

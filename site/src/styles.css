@@ -236,6 +236,8 @@ html:has(.search[open]) { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  /* The glass's own reduced motion swaps a spinner's turn for an endless breathing (glass-layer.tsx): still, here. */
+  [data-glass-spin] { animation: none !important; }
   .hero, .settle, .step-in, .stack-in img { animation: none; }
   /* At once: the menu's icons, the download button's icon and label, its steps (no unfolding). */
   .card, .card *, .tile, .menu-icon svg, [data-cta] *, .download-steps { transition: none !important; }

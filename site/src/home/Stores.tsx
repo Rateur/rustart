@@ -66,9 +66,10 @@ export function Stores() {
                 <span className="display flex items-center gap-[0.22em] text-[clamp(34px,6.6vw,108px)] leading-[1.02] font-extrabold tracking-[-0.045em] [font-stretch:112%] lg:whitespace-nowrap">
                   <Logo name={store.logo} className="size-[0.66em] shrink-0" />
                   {store.name}
-                </span>
+                </span>{' '}
+                {/* One string, and a space before it: the button reads "Steam Reads libraryfolders.vdf…". */}
                 <span className={`mt-1 block text-small text-soft transition-colors duration-200 lg:mt-0 ${store === active ? '' : 'lg:text-soft/75'}`}>
-                  {s.reads} {s.list[store.key]}
+                  {`${s.reads} ${s.list[store.key]}`}
                 </span>
               </button>
               <Stack of={of(store.store)} className="w-[clamp(72px,22vw,120px)] lg:hidden" />
