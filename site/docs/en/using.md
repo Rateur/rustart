@@ -1,6 +1,6 @@
 ---
 title: Using Rustart
-description: The controls, the home screen, the library, the Launchers tab, and how to quit.
+description: The controller, keyboard and mouse controls, the home screen, the library and its hidden games, the Launchers tab, and how to quit Rustart.
 ---
 Rustart is made for a controller from the couch, and works as well with a keyboard and a mouse.
 

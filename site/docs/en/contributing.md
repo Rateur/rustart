@@ -1,6 +1,6 @@
 ---
 title: Contributing
-description: Set up Rustart on your PC, find your way in the code, and get a change merged.
+description: Set up Rustart on your PC with Node.js, Rust and the C++ Build Tools, find your way in the code, and get a change merged.
 ---
 Rustart has one maintainer, and welcomes help. The full rules are in the repository’s [contributing guide](https://github.com/Rateur/rustart/blob/main/.github/CONTRIBUTING.md); here is the short version.
 

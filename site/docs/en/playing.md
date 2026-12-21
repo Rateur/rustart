@@ -1,6 +1,6 @@
 ---
 title: Playing
-description: What Rustart does between the moment you press Play and the moment the game ends.
+description: What Rustart does from the moment you press Play to the moment the game ends: the programs it closes, the store that starts the game, and your playtime.
 ---
 When you press **Play**, Rustart takes care of what runs around the game, then steps aside so the game has your PC to itself.
 

@@ -1,6 +1,6 @@
 ---
 title: Legal notice
-description: Who publishes rustart.rateur.fr, who hosts it, and what it does with your data: nothing.
+description: Who publishes rustart.rateur.fr, who hosts it, and what it does with your data: nothing. No cookies, no analytics, nothing loaded from elsewhere.
 ---
 ## Publisher
 

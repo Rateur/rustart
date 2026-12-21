@@ -1,6 +1,6 @@
 ---
 title: Réglages
-description: Chaque réglage, ce qu’il fait, et ce qu’il coûte.
+description: Chaque réglage et ce qu’il coûte : la langue, le démarrage avec Windows, le verre liquide, le mot de passe des jeux masqués, le stockage et les mises à jour.
 ---
 Les réglages s’ouvrent depuis l’engrenage en haut de l’écran.
 

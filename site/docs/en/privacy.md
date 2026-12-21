@@ -1,6 +1,6 @@
 ---
 title: Privacy
-description: What Rustart reads, what it asks the network for, and what it keeps. It collects nothing.
+description: What Rustart reads on your PC, what it asks the network for, and what it keeps. It collects nothing: no account, no telemetry, no analytics.
 ---
 Rustart collects nothing: no account, no telemetry, no analytics, no crash reports.
 

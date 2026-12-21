@@ -1,6 +1,6 @@
 ---
 title: Mentions légales
-description: Qui publie rustart.rateur.fr, qui l’héberge, et ce qu’il fait de tes données : rien.
+description: Qui publie rustart.rateur.fr, qui l’héberge, et ce qu’il fait de tes données : rien. Pas de cookies, pas de mesure d’audience, rien chargé d’ailleurs.
 ---
 ## Éditeur
 

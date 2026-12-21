@@ -1,6 +1,6 @@
 ---
 title: Utiliser Rustart
-description: Les commandes, l’accueil, la bibliothèque, l’onglet Launchers, et comment quitter.
+description: Les commandes à la manette, au clavier et à la souris, l’accueil, la bibliothèque et ses jeux masqués, l’onglet Launchers, et comment quitter Rustart.
 ---
 Rustart est fait pour une manette depuis le canapé, et marche aussi bien au clavier et à la souris.
 

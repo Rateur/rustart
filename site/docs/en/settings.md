@@ -1,6 +1,6 @@
 ---
 title: Settings
-description: Every setting, what it does, and what it costs.
+description: Every setting, what it does and what it costs: the language, starting with Windows, the liquid glass, the hidden games’ password, storage and updates.
 ---
 The settings open from the gear at the top of the screen.
 

@@ -1,6 +1,6 @@
 ---
 title: Vie privée
-description: Ce que Rustart lit, ce qu’il demande au réseau, et ce qu’il garde. Il ne collecte rien.
+description: Ce que Rustart lit sur ton PC, ce qu’il demande au réseau, et ce qu’il garde. Il ne collecte rien : ni compte, ni télémétrie, ni mesure d’audience.
 ---
 Rustart ne collecte rien : pas de compte, pas de télémétrie, pas de statistiques, pas de rapports de plantage.
 

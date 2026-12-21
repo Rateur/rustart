@@ -1,6 +1,6 @@
 ---
 title: Jouer
-description: Ce que fait Rustart entre le moment où tu appuies sur Jouer et celui où le jeu se termine.
+description: Ce que fait Rustart du moment où tu appuies sur Jouer à la fin du jeu : les programmes qu’il ferme, le launcher qui lance le jeu, et ton temps de jeu.
 ---
 Quand tu appuies sur **Jouer**, Rustart s’occupe de ce qui tourne autour du jeu, puis s’efface pour laisser ton PC au jeu.
 

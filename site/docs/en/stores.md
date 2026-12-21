@@ -1,6 +1,6 @@
 ---
 title: Supported stores
-description: The stores whose games Rustart reads, what it reads for each, and what isn’t supported yet.
+description: The stores whose games Rustart reads, Steam, Epic Games, GOG Galaxy, Xbox and Modrinth, what it reads for each, and what isn’t supported yet.
 ---
 Rustart reads the games each store installed from the store’s own files on your PC. It needs no account and no login, and never reads a store’s login, tokens or cookies.
 
