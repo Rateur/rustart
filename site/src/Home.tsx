@@ -424,18 +424,15 @@ function Get() {
   const h3 = 'font-semibold'
   return (
     <section id="download" aria-labelledby="download-title" className="mt-[clamp(120px,14vw,220px)] bg-cream text-ink">
-      {/* The word spans the band; the button is the hero's own (frame.tsx). */}
-      <div className="@container px-(--margin) pt-[clamp(20px,2.4vw,32px)] pb-[clamp(12px,1.6vw,24px)]">
-        {/* On the hero's grid: the button stands in the same column as the one at the top. */}
-        <div className="grid gap-6 lg:grid-cols-12 lg:gap-x-10">
-          <p className="max-w-[46ch] lg:col-span-6">{g.sentence}</p>
-          <div className="lg:col-span-5 lg:col-start-8">
-            <DownloadButton dark heading="h3" />
-          </div>
+      {/* On the hero's grid: the button, the hero's own (frame.tsx), stands in the same column as the one at the top. */}
+      <div className="grid gap-6 px-(--margin) pt-[clamp(56px,7vw,112px)] lg:grid-cols-12 lg:gap-x-10">
+        <div className="lg:col-span-6">
+          <h2 id="download-title" className={h2}>{g.title}</h2>
+          <p className="mt-4 max-w-[46ch]">{g.sentence}</p>
         </div>
-        <h2 id="download-title" className="display mt-[clamp(56px,10vw,160px)] leading-[.78] font-extrabold tracking-[-0.05em] whitespace-nowrap [font-stretch:112%]" style={{ fontSize: `calc(100cqw / ${g.fit})` }}>
-          {g.word}
-        </h2>
+        <div className="lg:col-span-5 lg:col-start-8 lg:self-end">
+          <DownloadButton dark heading="h3" />
+        </div>
       </div>
       <div className="px-(--margin) pt-[clamp(48px,6vw,96px)] pb-[clamp(64px,8vw,128px)]">
         <h3 {...rise(0)} className="display text-[24px] leading-[1.15] font-bold tracking-[-0.02em]">{g.others}</h3>

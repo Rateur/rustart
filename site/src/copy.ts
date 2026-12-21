@@ -215,9 +215,7 @@ const en = {
   },
 
   ways: {
-    word: 'Download',
-    // The word's width in em, so it spans the band exactly (Home.tsx).
-    fit: 5.26,
+    title: 'Install Rustart',
     sentence: 'Rustart-setup.exe, the latest version, for Windows 10 and 11. It installs for your account only, with no admin rights.',
     others: 'Other ways to get it',
     releases: { title: 'Every version', text: 'Each release with its changes, on GitHub.', link: 'Releases page' },
@@ -447,8 +445,7 @@ const fr: Copy = {
   },
 
   ways: {
-    word: 'Télécharger',
-    fit: 6.21,
+    title: 'Installer Rustart',
     sentence: 'Rustart-setup.exe, la dernière version, pour Windows 10 et 11. Il s’installe pour ton compte seulement, sans droits d’administrateur.',
     others: 'Les autres façons de l’avoir',
     releases: { title: 'Toutes les versions', text: 'Chaque version avec ses changements, sur GitHub.', link: 'Page des versions' },
