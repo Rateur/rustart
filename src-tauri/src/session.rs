@@ -3,6 +3,9 @@
 //!
 //! Programs are asked to close (`WM_CLOSE`) and never forced: one that refuses, to save its work, stays open. The
 //! game itself is forced only when the user asks Rustart to quit it and it hasn't closed within a few seconds.
+//!
+//! Rustart never reads or writes a game's memory and never injects into it: it only sees which processes run from
+//! the game's folder, and ends them when the user presses Quit the game.
 
 use std::{
     collections::{BTreeSet, HashSet},
