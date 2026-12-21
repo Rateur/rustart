@@ -1,7 +1,6 @@
 // The preview's library: well-known games from each store, with each store's own art (public/art, resized once to
-// WebP), the colours Rustart picks from it (src-tauri/src/art.rs, the same bands), and the page's own: clusters of the
-// art in OKLab, the vivid and plentiful first (ELDEN RING's set by eye, its gold over its teal). Names and art belong
-// to their publishers.
+// WebP) and the colours the app itself takes from that art (src-tauri/src/art.rs, `Palette`), so the preview shows
+// the light the app would. Names and art belong to their publishers.
 
 import type { Copy } from './copy'
 
@@ -17,27 +16,28 @@ export type Game = {
   /** The colours Rustart picks from the art for its own interface: the darkest band, and the one its glass is tinted with. */
   deep: string
   c2: string
-  /** The first screen's light: a deep base, then three vivid colours of the art, dark enough for white text. */
+  /** The light behind a screen, as the app draws it (src/components/Ambient.tsx): a dark base, then three vivid
+   * colours of the art, dark enough for white text. */
   mesh: [string, string, string, string]
 }
 
 // The first seven, played lately, fill the Continue shelf: one store after the other, so the mix shows at once.
 export const games: Game[] = [
-  { id: 'elden-ring', name: 'ELDEN RING', store: 'Steam', installed: true, last: 'today', deep: '#061918', c2: '#0d2d2e', mesh: ['#06120f', '#7a4c08', '#0f3a37', '#3d2b0b'] },
-  { id: 'fortnite', name: 'Fortnite', store: 'Epic Games', installed: true, last: 'today', deep: '#3b026c', c2: '#8816ca', mesh: ['#170d1b', '#782f8e', '#491a81', '#77463e'] },
-  { id: 'cyberpunk-2077', name: 'Cyberpunk 2077', store: 'GOG', installed: true, last: 'yesterday', deep: '#241b10', c2: '#595501', mesh: ['#110811', '#824500', '#5a3b2d', '#3b243a'] },
-  { id: 'forza-horizon-5', name: 'Forza Horizon 5', store: 'Xbox', installed: true, last: 'yesterday', deep: '#2d1810', c2: '#654c3b', mesh: ['#1c1504', '#9b1d26', '#724b2c', '#165a85'] },
-  { id: 'fabulously-optimized', name: 'Fabulously Optimized', store: 'Modrinth', installed: true, last: 'sunday', deep: '#191934', c2: '#21273c', mesh: ['#121130', '#016900', '#292a4b', '#1e5d78'] },
-  { id: 'baldurs-gate-3', name: 'Baldur’s Gate 3', store: 'Steam', installed: true, last: 'dec10', deep: '#111d2d', c2: '#23405d', mesh: ['#121524', '#005c8f', '#1b3b5c', '#664248'] },
-  { id: 'alan-wake-2', name: 'Alan Wake 2', store: 'Epic Games', installed: true, last: 'dec3', deep: '#1e131b', c2: '#39141d', mesh: ['#16151b', '#6c071e', '#90232d', '#42232c'] },
-  { id: 'counter-strike-2', name: 'Counter-Strike 2', store: 'Steam', installed: true, last: '', deep: '#2d1906', c2: '#814907', mesh: ['#0a090b', '#903500', '#342742', '#685037'] },
-  { id: 'the-witcher-3', name: 'The Witcher 3: Wild Hunt', store: 'GOG', installed: true, last: '', deep: '#231a1b', c2: '#485253', mesh: ['#1f1118', '#335f57', '#402332', '#6b474c'] },
-  { id: 'halo-infinite', name: 'Halo Infinite', store: 'Xbox', installed: true, last: '', deep: '#181d1b', c2: '#4a4a4d', mesh: ['#0e1911', '#7a4713', '#475572', '#0f3a31'] },
-  { id: 'rocket-league', name: 'Rocket League', store: 'Epic Games', installed: true, last: '', deep: '#3a1318', c2: '#5b4c57', mesh: ['#150f13', '#9b1e1f', '#425578', '#45252d'] },
-  { id: 'hades-ii', name: 'Hades II', store: 'Steam', installed: true, last: '', deep: '#04080d', c2: '#091417', mesh: ['#040a10', '#1b4843', '#256159', '#0e3242'] },
-  { id: 'disco-elysium', name: 'Disco Elysium', store: 'GOG', installed: true, last: '', deep: '#251a15', c2: '#714a2e', mesh: ['#1d140a', '#744a28', '#4e331f', '#68512a'] },
-  { id: 'clair-obscur', name: 'Clair Obscur: Expedition 33', store: 'Steam', installed: true, last: '', deep: '#141413', c2: '#3f3e37', mesh: ['#171511', '#6a4f39', '#3f2811', '#62533a'] },
-  { id: 'starfield', name: 'Starfield', store: 'Xbox', installed: false, last: '', deep: '#111923', c2: '#353d4a', mesh: ['#0c131e', '#304d62', '#253851', '#685036'] },
+  { id: 'elden-ring', name: 'ELDEN RING', store: 'Steam', installed: true, last: 'today', deep: '#0c2020', c2: '#1d413e', mesh: ['#001210', '#25453f', '#855900', '#7f5c29'] },
+  { id: 'fortnite', name: 'Fortnite', store: 'Epic Games', installed: true, last: 'today', deep: '#3a036b', c2: '#8a16cc', mesh: ['#120918', '#9300c4', '#6300b9', '#624648'] },
+  { id: 'cyberpunk-2077', name: 'Cyberpunk 2077', store: 'GOG', installed: true, last: 'yesterday', deep: '#271916', c2: '#595504', mesh: ['#0e0811', '#6a6700', '#736300', '#69523a'] },
+  { id: 'forza-horizon-5', name: 'Forza Horizon 5', store: 'Xbox', installed: true, last: 'yesterday', deep: '#311711', c2: '#624d3b', mesh: ['#110d03', '#b71826', '#584b2d', '#6c6348'] },
+  { id: 'fabulously-optimized', name: 'Fabulously Optimized', store: 'Modrinth', installed: true, last: 'sunday', deep: '#191933', c2: '#22263c', mesh: ['#0a0a20', '#0b7900', '#236b90', '#467122'] },
+  { id: 'baldurs-gate-3', name: 'Baldur’s Gate 3', store: 'Steam', installed: true, last: 'dec10', deep: '#121d2c', c2: '#294867', mesh: ['#040d1e', '#106a99', '#235077', '#006d90'] },
+  { id: 'alan-wake-2', name: 'Alan Wake 2', store: 'Epic Games', installed: true, last: 'dec3', deep: '#1e151c', c2: '#3a161e', mesh: ['#120b0f', '#7a0a21', '#4e151f', '#58685d'] },
+  { id: 'counter-strike-2', name: 'Counter-Strike 2', store: 'Steam', installed: true, last: '', deep: '#2e1904', c2: '#814906', mesh: ['#000000', '#925000', '#984b00', '#482917'] },
+  { id: 'the-witcher-3', name: 'The Witcher 3: Wild Hunt', store: 'GOG', installed: true, last: '', deep: '#241a1b', c2: '#495252', mesh: ['#130a10', '#546864', '#536866', '#514245'] },
+  { id: 'halo-infinite', name: 'Halo Infinite', store: 'Xbox', installed: true, last: '', deep: '#181d1b', c2: '#4a4d51', mesh: ['#07100b', '#845831', '#785d48', '#585c63'] },
+  { id: 'rocket-league', name: 'Rocket League', store: 'Epic Games', installed: true, last: '', deep: '#220f13', c2: '#5d3a4a', mesh: ['#130a0d', '#8c2a25', '#546380', '#436a78'] },
+  { id: 'hades-ii', name: 'Hades II', store: 'Steam', installed: true, last: '', deep: '#050a0f', c2: '#0a1619', mesh: ['#070e13', '#214440', '#366b66', '#192d2c'] },
+  { id: 'disco-elysium', name: 'Disco Elysium', store: 'GOG', installed: true, last: '', deep: '#261a13', c2: '#704933', mesh: ['#150b04', '#7f5b33', '#7c5842', '#7d5a45'] },
+  { id: 'clair-obscur', name: 'Clair Obscur: Expedition 33', store: 'Steam', installed: true, last: '', deep: '#1e1c17', c2: '#535047', mesh: ['#0e0d0a', '#6c624a', '#6b6250', '#6c6348'] },
+  { id: 'starfield', name: 'Starfield', store: 'Xbox', installed: false, last: '', deep: '#121923', c2: '#363e4b', mesh: ['#070e17', '#93462a', '#364856', '#69644b'] },
 ]
 
 export const art = (game: Game, kind: 'hero' | 'card') => `/art/${game.id}-${kind}.webp`

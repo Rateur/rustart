@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
+import { Ambient } from '@/components/Ambient'
+
 import { CONTRIBUTING, DISCUSSIONS, DOWNLOAD, ISSUES, RELEASES, REPO, useCopy } from './copy'
-import { Ambient } from './Ambient'
 import { ArrowIcon, Button, DownloadIcon, Footer, Header, StarIcon, type Where } from './frame'
 import { art, cardHeight, games, type Game, type Store } from './games'
 import { GlassButton, GlassCard, GlassOn, glassReady, Switch, Tabs } from './glass'
@@ -64,7 +65,7 @@ export function Home({ alternate }: { alternate: string }) {
       <Header where={{ current, alternate }} lifted={lifted} />
       {/* Its light runs up under the header. */}
       <div className="relative isolate -mt-[76px] pt-[76px]">
-        <Ambient game={game} />
+        <Ambient mesh={game.mesh} className="-z-10" />
         <Hero game={game} onGame={setGame} />
       </div>
       <main>

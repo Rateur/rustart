@@ -31,8 +31,8 @@ function entrances() {
   for (const part of parts) watch.observe(part)
 }
 
-/** Tells the opening (index.html) the page is live once React has taken it over and drawn a frame since (the light's
- * shader sizes its canvas then): it may open onto it. */
+/** Tells the opening (index.html) the page is live once React has taken it over and drawn a frame since: it may open
+ * onto it. */
 function Live({ children }: { children: ReactNode }) {
   useEffect(() => void requestAnimationFrame(() => requestAnimationFrame(() => window.rustartLive?.())), [])
   return children

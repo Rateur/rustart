@@ -3,6 +3,8 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 
+import { Ambient } from '@/components/Ambient'
+
 import { useCopy } from './copy'
 import { art, cardHeight, games, type Game } from './games'
 import { GlassActionButton, GlassButton, Tabs } from './glass'
@@ -143,7 +145,8 @@ function Library({ current, onOpen }: { current: Game; onOpen: (game: Game) => v
   const shown = games.filter((game) => filter === 'all' || game.installed)
   return (
     <>
-      <div className={`absolute inset-0 overflow-y-auto ${pad} pt-[clamp(72px,9cqw,112px)] pb-28 [scrollbar-width:none]`} style={{ background: `linear-gradient(${current.c2}, ${current.deep} 70%)` }}>
+      <Ambient mesh={current.mesh} />
+      <div className={`absolute inset-0 overflow-y-auto ${pad} pt-[clamp(72px,9cqw,112px)] pb-28 [scrollbar-width:none]`}>
         <p className="display mb-[clamp(16px,2cqw,28px)] text-[clamp(28px,3.2cqw,44px)] leading-tight font-bold tracking-[-0.03em]">{ui.library}</p>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(clamp(120px,15cqw,210px),1fr))] gap-x-[clamp(12px,1.8cqw,24px)] gap-y-[clamp(16px,2.4cqw,32px)]">
           {shown.map((game) => (
