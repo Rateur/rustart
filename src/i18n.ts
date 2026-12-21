@@ -7,6 +7,7 @@ const en = {
   locale: 'en-GB',
   home: 'Home',
   library: 'Library',
+  launchers: 'Launchers',
   // Home
   play: 'Play',
   preparing: 'Getting ready',
@@ -19,6 +20,11 @@ const en = {
   continuePlaying: 'Continue',
   notInstalled: (store: string) => `${store}, not installed yet`,
   played: (store: string, when: string) => `${store}, played ${when}`,
+  playtime: (time: string) => `${time} of play`,
+  favorite: 'Favourite',
+  addFavorite: 'Add to favourites',
+  removeFavorite: 'Remove from favourites',
+  openFolder: 'Open the game’s folder',
   today: 'today',
   onDate: (date: string) => `on ${date}`,
   stillOpen: (names: string[]) => ({ title: `Still open: ${names.join(', ')}`, description: 'They wouldn’t close, probably to keep your work.' }),
@@ -35,8 +41,32 @@ const en = {
   // Library
   filter: 'Filter',
   all: 'All',
-  installed: 'Installed',
+  favorites: 'Favourites',
   hiddenGames: 'Hidden',
+  genre: 'Genre',
+  allGenres: 'All genres',
+  genres: {
+    action: 'Action',
+    adventure: 'Adventure',
+    rpg: 'RPG',
+    strategy: 'Strategy',
+    simulation: 'Simulation',
+    sports: 'Sports',
+    racing: 'Racing',
+    indie: 'Indie',
+    casual: 'Casual',
+    puzzle: 'Puzzle',
+    platformer: 'Platformer',
+    shooter: 'Shooter',
+    sandbox: 'Sandbox',
+    horror: 'Horror',
+    fighting: 'Fighting',
+    multiplayer: 'Multiplayer',
+  } as Record<string, string>,
+  // Launchers
+  launchersTitle: 'Your launchers',
+  launchersHint: 'Install a game in its launcher: it shows up in your library on its own.',
+  gamesCount: (count: number) => (count ? `${count} game${count > 1 ? 's' : ''} here` : 'No game installed yet'),
   store: 'Launcher',
   allStores: 'All launchers',
   search: 'Search',
@@ -81,6 +111,7 @@ const en = {
     'empty-password': 'The password is empty',
     'already-playing': 'A game is already running',
     'unknown-game': 'This game is no longer installed',
+    'unknown-launcher': 'This launcher is no longer installed',
   } as Record<string, string>,
 }
 
@@ -88,6 +119,7 @@ const fr: typeof en = {
   locale: 'fr-FR',
   home: 'Accueil',
   library: 'Bibliothèque',
+  launchers: 'Launchers',
   play: 'Jouer',
   preparing: 'Préparation',
   started: 'C’est parti',
@@ -99,6 +131,11 @@ const fr: typeof en = {
   continuePlaying: 'Reprendre',
   notInstalled: (store) => `${store}, pas encore installé`,
   played: (store, when) => `${store}, joué ${when}`,
+  playtime: (time) => `${time} de jeu`,
+  favorite: 'Favori',
+  addFavorite: 'Ajouter aux favoris',
+  removeFavorite: 'Retirer des favoris',
+  openFolder: 'Ouvrir le dossier du jeu',
   today: 'aujourd’hui',
   onDate: (date) => `le ${date.replace(/^1 /, '1er ')}`,
   stillOpen: (names) => ({
@@ -115,8 +152,31 @@ const fr: typeof en = {
   shown: (game) => ({ title: 'Jeu affiché', description: `${game} est de retour dans la bibliothèque.` }),
   filter: 'Filtrer',
   all: 'Tous',
-  installed: 'Installés',
+  favorites: 'Favoris',
   hiddenGames: 'Masqués',
+  genre: 'Genre',
+  allGenres: 'Tous les genres',
+  genres: {
+    action: 'Action',
+    adventure: 'Aventure',
+    rpg: 'Jeu de rôle',
+    strategy: 'Stratégie',
+    simulation: 'Simulation',
+    sports: 'Sport',
+    racing: 'Course',
+    indie: 'Indé',
+    casual: 'Grand public',
+    puzzle: 'Réflexion',
+    platformer: 'Plateforme',
+    shooter: 'Tir',
+    sandbox: 'Bac à sable',
+    horror: 'Horreur',
+    fighting: 'Combat',
+    multiplayer: 'Multijoueur',
+  },
+  launchersTitle: 'Tes launchers',
+  launchersHint: 'Installe un jeu dans son launcher : il apparaît tout seul dans ta bibliothèque.',
+  gamesCount: (count) => (count ? `${count} jeu${count > 1 ? 'x' : ''} ici` : 'Aucun jeu installé pour l’instant'),
   store: 'Launcher',
   allStores: 'Tous les launchers',
   search: 'Rechercher',
@@ -157,6 +217,7 @@ const fr: typeof en = {
     'empty-password': 'Le mot de passe est vide',
     'already-playing': 'Un jeu est déjà lancé',
     'unknown-game': 'Ce jeu n’est plus installé',
+    'unknown-launcher': 'Ce launcher n’est plus installé',
   },
 }
 
@@ -179,3 +240,9 @@ export function lastPlayed(seconds: number) {
 /** Memory in the unit people read: “1.2 GB”, “380 MB”. */
 export const memory = (bytes: number) =>
   bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString(t.locale, { maximumFractionDigits: 1 })} ${t.gigabytes}` : `${Math.round(bytes / 1e6)} ${t.megabytes}`
+
+/** A duration of play: “45 min”, “12 h”. */
+export const duration = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60).toLocaleString(t.locale)} h`)
+
+/** A genre key in the interface's words; a genre no store shares stays as the store wrote it. */
+export const genre = (key: string) => t.genres[key] ?? key.charAt(0).toUpperCase() + key.slice(1)

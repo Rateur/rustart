@@ -7,6 +7,15 @@ export type Game = {
   store: string
   installed: boolean
   lastPlayed: number
+  favorite: boolean
+  /** Minutes played: what the store counted, plus what Rustart did. */
+  playtime: number
+  /** Genre keys shared by every store (`action`, `rpg`…). */
+  genres: string[]
+  developer: string | null
+  /** Bytes on disk, when the store says. */
+  size: number | null
+  hasFolder: boolean
   deep: string
   c1: string
   c2: string
@@ -18,8 +27,21 @@ export type Game = {
 export type Settings = { close: string[]; language: 'fr' | 'en' | null }
 
 export const settings = await invoke<Settings>('settings')
-// The installed games that aren't hidden, most recently played first.
-export const library = await invoke<Game[]>('games')
+/** The installed games that aren't hidden, most recently played first: read again whenever asked. */
+export const loadGames = () => invoke<Game[]>('games')
+export const library = await loadGames()
+/** Genres and studios, asking the stores' catalogues for the games that don't have them on disk. */
+export const loadMeta = () => invoke<Record<string, { genres: string[]; developer: string | null }>>('meta')
+
+export const setFavorite = (game: Game, favorite: boolean) => invoke('set_favorite', { id: game.id, favorite })
+export const openFolder = (game: Game) => invoke('open_folder', { id: game.id })
+
+/** A store installed on this PC (Rust: `launchers::Launcher`). */
+export type Launcher = { id: string; name: string }
+export const launchers = () => invoke<Launcher[]>('launchers')
+export const openLauncher = (launcher: Launcher) => invoke('open_launcher', { id: launcher.id })
+/** The store's icon, drawn by Windows as in Explorer. */
+export const launcherIcon = (launcher: Launcher) => convertFileSrc(`launcher-${launcher.id}/icon`, 'art')
 
 export const hasPassword = () => invoke<boolean>('has_password')
 /** The hidden games. Rejects with an error code (`wrong-password`). With no password yet, this one becomes it. */

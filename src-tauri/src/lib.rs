@@ -1,6 +1,9 @@
 mod art;
 mod games;
 mod hidden;
+mod history;
+mod launchers;
+mod meta;
 mod session;
 mod settings;
 mod store;
@@ -34,6 +37,13 @@ struct Game {
     store: &'static str,
     installed: bool,
     last_played: i64,
+    favorite: bool,
+    /// Minutes played: what the store counted, plus what Rustart did.
+    playtime: u64,
+    genres: Vec<String>,
+    developer: Option<String>,
+    size: Option<u64>,
+    has_folder: bool,
     #[serde(flatten)]
     palette: art::Palette,
 }
@@ -76,16 +86,32 @@ fn games(app: AppHandle) -> Vec<Game> {
             .map(|worker| worker.join().ok().flatten().unwrap_or_default())
             .collect()
     });
+    let settings = settings::load(&app);
+    let played = history::minutes(&app);
+    // Only what's on disk or already cached: the catalogues are asked by `meta`, after the library shows.
+    let metas = cache
+        .as_deref()
+        .map(|cache| meta::all(cache, &found, false))
+        .unwrap_or_default();
     let list: Vec<Game> = found
         .iter()
         .zip(palettes)
-        .map(|(game, palette)| Game {
-            id: game.id.clone(),
-            name: game.name.clone(),
-            store: game.store,
-            installed: game.installed,
-            last_played: game.last_played,
-            palette,
+        .map(|(game, palette)| {
+            let meta = metas.get(&game.id).cloned().unwrap_or_default();
+            Game {
+                id: game.id.clone(),
+                name: game.name.clone(),
+                store: game.store,
+                installed: game.installed,
+                last_played: game.last_played,
+                favorite: settings.favorites.contains(&game.id),
+                playtime: game.playtime + played.get(&game.id).copied().unwrap_or(0),
+                genres: meta.genres,
+                developer: meta.developer,
+                size: game.size,
+                has_folder: game.folder.as_ref().is_some_and(|folder| folder.is_dir()),
+                palette,
+            }
         })
         .collect();
     *GAMES.lock().unwrap() = found
@@ -162,6 +188,48 @@ fn programs(app: AppHandle) -> Vec<session::Program> {
     session::programs(&settings::load(&app).close)
 }
 
+/// Genres and studios, asking the stores' catalogues for those not on disk yet.
+#[tauri::command(async)]
+fn meta(app: AppHandle) -> HashMap<String, meta::Meta> {
+    let found: Vec<Found> = GAMES.lock().unwrap().values().cloned().collect();
+    cache(&app)
+        .map(|cache| meta::all(&cache, &found, true))
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn set_favorite(app: AppHandle, id: String, favorite: bool) -> Result<(), String> {
+    settings::update(&app, |settings| {
+        if favorite {
+            settings.favorites.insert(id);
+        } else {
+            settings.favorites.remove(&id);
+        }
+    })
+    .map(drop)
+}
+
+#[tauri::command]
+fn open_folder(id: String) -> Result<(), String> {
+    let folder = GAMES
+        .lock()
+        .unwrap()
+        .get(&id)
+        .and_then(|game| game.folder.clone())
+        .ok_or("unknown-game")?;
+    games::open(&folder.to_string_lossy())
+}
+
+#[tauri::command]
+fn launchers() -> Vec<launchers::Launcher> {
+    launchers::installed()
+}
+
+#[tauri::command]
+fn open_launcher(id: String) -> Result<(), String> {
+    games::open(&launchers::link(&id).ok_or("unknown-launcher")?)
+}
+
 #[tauri::command]
 fn settings(app: AppHandle) -> settings::Settings {
     settings::load(&app)
@@ -186,6 +254,19 @@ fn image(app: &AppHandle, path: &str) -> Option<(Vec<u8>, &'static str)> {
         .decode_utf8()
         .ok()?;
     let (id, kind) = path.rsplit_once('/')?;
+    // `art://launcher-steam/icon`: a store's icon, drawn once by Windows and kept.
+    if let Some(launcher) = id.strip_prefix("launcher-") {
+        let file = cache(app)?.join(format!("{id}.png"));
+        let bytes = match fs::read(&file) {
+            Ok(bytes) => bytes,
+            Err(_) => {
+                let png = launchers::icon(launcher)?;
+                let _ = fs::write(&file, &png);
+                png
+            }
+        };
+        return Some((bytes, "image/png"));
+    }
     // Widths served: twice the largest size shown, to stay sharp on a 200 % screen.
     let (source, width) = match kind {
         "hero" => ("hero", None),
@@ -238,7 +319,12 @@ pub fn run() {
             last_session,
             programs,
             settings,
-            set_close
+            set_close,
+            meta,
+            set_favorite,
+            open_folder,
+            launchers,
+            open_launcher
         ])
         .setup(|app| {
             session::recover(app.handle());

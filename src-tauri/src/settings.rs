@@ -14,6 +14,8 @@ pub struct Settings {
     pub close: BTreeSet<String>,
     /// `fr` or `en`; none follows Windows' display language.
     pub language: Option<String>,
+    /// Game ids pinned first on the home screen.
+    pub favorites: BTreeSet<String>,
 }
 
 impl Settings {

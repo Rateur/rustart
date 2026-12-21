@@ -8,25 +8,28 @@ import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescripti
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { toast } from '@/components/liquid-glass/glass-toast'
-import { message, t } from '@/i18n'
+import { genre, message, t } from '@/i18n'
 
-type Filter = 'all' | 'installed' | 'hidden'
+type Filter = 'all' | 'favorites' | 'hidden'
 
 type LibraryProps = { current: Game; games: Game[]; unlocked: Game[] | null; onUnlock: (games: Game[] | null) => void; onOpen: (game: Game) => void }
 
 export function Library({ current, games: visible, unlocked, onUnlock, onOpen }: LibraryProps) {
   const [filter, setFilter] = useState<Filter>('all')
   const [store, setStore] = useState<string | null>('all')
+  const [kind, setKind] = useState<string | null>('all')
   const [query, setQuery] = useState('')
   const [asking, setAsking] = useState<'create' | 'enter' | null>(null)
   // Opening the library again locks the hidden games: the password is asked again.
   useEffect(() => onUnlock(null), [onUnlock])
   const source = filter === 'hidden' ? (unlocked ?? []) : visible
   const stores = [...new Set(source.map((game) => game.store))]
+  const kinds = [...new Set(source.flatMap((game) => game.genres))].sort((a, b) => genre(a).localeCompare(genre(b), t.locale))
   const games = source.filter(
     (game) =>
-      (filter !== 'installed' || game.installed) &&
+      (filter !== 'favorites' || game.favorite) &&
       (store === 'all' || game.store === store) &&
+      (kind === 'all' || game.genres.includes(kind!)) &&
       game.name.toLowerCase().includes(query.trim().toLowerCase()),
   )
   const pick = async (next: Filter) => {
@@ -62,7 +65,7 @@ export function Library({ current, games: visible, unlocked, onUnlock, onOpen }:
           aria-label={t.filter}
           value={filter}
           onValueChange={(next) => pick(next as Filter)}
-          options={[{ value: 'all', label: t.all }, { value: 'installed', label: t.installed }, { value: 'hidden', label: t.hiddenGames }]}
+          options={[{ value: 'all', label: t.all }, { value: 'favorites', label: t.favorites }, { value: 'hidden', label: t.hiddenGames }]}
         />
         <GlassSelect
           className="w-56"
@@ -71,6 +74,15 @@ export function Library({ current, games: visible, unlocked, onUnlock, onOpen }:
           onValueChange={setStore}
           options={[{ value: 'all', label: t.allStores }, ...stores.map((name) => ({ value: name, label: name }))]}
         />
+        {kinds.length > 0 && (
+          <GlassSelect
+            className="w-52"
+            label={<span className="sr-only">{t.genre}</span>}
+            value={kind}
+            onValueChange={setKind}
+            options={[{ value: 'all', label: t.allGenres }, ...kinds.map((key) => ({ value: key, label: genre(key) }))]}
+          />
+        )}
         <GlassInput size="lg" className="w-64" aria-label={t.searchLabel} placeholder={t.search} clearLabel={t.clear} start={<HugeiconsIcon icon={Search01Icon} className="size-5" />} value={query} onValueChange={(next) => setQuery(String(next))} />
       </div>
       <Unlock
