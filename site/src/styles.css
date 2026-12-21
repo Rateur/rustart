@@ -6,8 +6,9 @@
 @custom-variant dark (&);
 
 @theme {
-  --font-sans: 'Mona Sans Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Hubot Sans Variable', 'Mona Sans Variable', 'Segoe UI Variable', sans-serif;
+  /* One family, the logo's: Hubot Sans, heavy and wide for titles, at its plain width and a light weight for text. */
+  --font-sans: 'Hubot Sans Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-sans);
   /* docs/brand.md: ink and cream carry the page; ember and oxide stay in the mark. */
   --color-ink: #0b0b0f;
   --color-cream: #f4f1ea;
@@ -19,16 +20,27 @@
 
 :root { color-scheme: dark; --margin: clamp(20px, 3vw, 44px); }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--color-ink); color: var(--color-cream); font: 18px/1.55 var(--font-sans); -webkit-font-smoothing: antialiased; }
-/* Titles in Hubot Sans, the logo's typeface, a little wide as in the app; the rest in Mona Sans. */
-h1, h2, .display { font-family: var(--font-display); font-stretch: 106%; text-wrap: balance; }
+body { margin: 0; background: var(--color-ink); color: var(--color-cream); font: 430 18px/1.6 var(--font-sans); letter-spacing: .003em; -webkit-font-smoothing: antialiased; }
+/* Titles a little wide and tight, as the wordmark (weight 800, width 112); text at the family's plain width. */
+h1, h2, .display { font-family: var(--font-display); font-stretch: 106%; letter-spacing: normal; text-wrap: balance; }
+:where(strong, b, h3, h4, dt, summary, button, label) { font-weight: 600; }
 ::selection { background: var(--color-cream); color: var(--color-ink); }
 /* In the base layer, so a component's own focus ring (the glass buttons') still wins. */
 @layer base {
   :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
-  [id] { scroll-margin-top: 24px; }
+  /* Clear of the header that stays at the top. */
+  [id] { scroll-margin-top: 92px; }
 }
+
+/* The header: clear over the first screen, frosted ink once the page has moved. */
+.header { transition: background-color .3s, backdrop-filter .3s; }
+.header[data-lifted] { background: rgb(11 11 15 / .74); backdrop-filter: blur(18px) saturate(1.4); }
+.menu summary { list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu-panel { position: absolute; top: 68px; right: var(--margin); width: min(300px, calc(100vw - 2 * var(--margin))); border-radius: 20px; background: var(--color-step); padding: 8px 8px 14px; }
+.menu-link { display: block; border-radius: 12px; padding: 10px 12px; font-size: 17px; text-decoration: none; }
+.menu-link:hover, .menu-link[aria-current] { background: rgb(255 255 255 / .07); }
 
 /* The page's buttons: one fill, fully round, pressed in when pressed. The quiet one is a step of light on its ground. */
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; background: var(--color-cream); color: var(--color-ink); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color .15s, scale .15s var(--ease-settle); }

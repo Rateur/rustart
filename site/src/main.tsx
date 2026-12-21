@@ -1,8 +1,7 @@
 import '@fontsource-variable/hubot-sans/standard.css'
-import '@fontsource-variable/mona-sans/standard.css'
 import './styles.css'
 
-import { StrictMode } from 'react'
+import { StrictMode, useEffect, type ReactNode } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 
 import { copies, CopyContext } from './copy'
@@ -33,21 +32,32 @@ function entrances() {
   for (const part of parts) if (!part.classList.contains('in')) watch.observe(part)
 }
 
+/** Tells the opening (index.html) the page is live once React has taken it over: it may open onto it. */
+function Live({ children }: { children: ReactNode }) {
+  useEffect(() => window.rustartLive?.(), [])
+  return children
+}
+
 // Only the home page comes alive; the others are complete as drawn (pages.tsx).
 if (root.dataset.page === 'home') {
-  // The glass's code loads and its shaders compile in the background from the start, the opening's time included.
-  loadGlass(warmGlass())
   const t = copies[html.lang === 'fr' ? 'fr' : 'en']
-  // The page is already drawn: it is taken over once the opening is over, so the two never share a frame.
-  ;(window.rustartIntro ?? Promise.resolve()).then(() => {
-    hydrateRoot(
-      root,
-      <StrictMode>
-        <CopyContext value={t}>
+  // The page is already drawn under the opening: it is taken over during it, while the logo stands still.
+  hydrateRoot(
+    root,
+    <StrictMode>
+      <CopyContext value={t}>
+        <Live>
           <Home alternate={copies[t.other.lang].paths.home} />
-        </CopyContext>
-      </StrictMode>,
-    )
+        </Live>
+      </CopyContext>
+    </StrictMode>,
+  )
+  ;(window.rustartIntro ?? Promise.resolve()).then(() => {
     entrances()
+    // The glass comes last, when the page has nothing else to do: its code, its shaders compiled aside, then itself.
+    // Waiting for it under the logo would hold a first visit for seconds while the shaders compile; until then each
+    // control is drawn in plain CSS, close to the glass's own look (glass.tsx).
+    const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 200))
+    idle(() => loadGlass(warmGlass()), { timeout: 2000 })
   })
 }

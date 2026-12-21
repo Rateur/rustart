@@ -7,4 +7,6 @@ declare module 'virtual:glass-shaders' {
 interface Window {
   /** Resolves when the opening is over (index.html); absent when it doesn't play. */
   rustartIntro?: Promise<void>
+  /** Tells the opening the page is live (main.tsx). */
+  rustartLive?: () => void
 }

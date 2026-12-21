@@ -21,13 +21,13 @@ const resolve = {
 const load = async (server: ViteDevServer) => ((await server.ssrLoadModule('/src/pages.tsx')) as typeof import('./src/pages')).pages()
 
 /** One page from the template: its language, its head and its body; a static page keeps none of the opening's parts. */
-function fill(template: string, page: Page, extraHead = '') {
+function fill(template: string, page: Page) {
   // React puts the preloads it finds (the first picture's) ahead of the page: they belong in the head.
   const preloads = page.body.match(/^(<link [^>]*\/>)*/)![0]
   const html = template
     .replace('{{lang}}', page.lang)
     .replace('{{page}}', page.kind)
-    .replace('<!--head-->', () => page.head + extraHead + preloads.replace(/<link ([^>]*)\/>/g, '\n<link $1>'))
+    .replace('<!--head-->', () => page.head + preloads.replace(/<link ([^>]*)\/>/g, '\n<link $1>'))
     .replace('<!--app-->', () => page.body.slice(preloads.length))
   return page.kind === 'home' ? html.replace(/<!--\/?intro-->\n?/g, '') : html.replace(/<!--intro-->[\s\S]*?<!--\/intro-->\n?/g, '')
 }
@@ -63,22 +63,17 @@ function site(): Plugin {
         return fill(html, pages.find((page) => page.path === path) ?? pages.find((page) => page.path === '/404.html')!)
       },
     },
-    async writeBundle({ dir = 'dist' }, bundle) {
+    async writeBundle({ dir = 'dist' }) {
       const server = await createServer({ configFile: false, root: fileURLToPath(new URL('.', import.meta.url)), plugins: [react()], resolve, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, fs: { allow: ['..'] } } })
       try {
         const pages = await load(server)
         const template = readFileSync(`${dir}/index.html`, 'utf8')
-        // The text faces' Latin files, asked for at once rather than once the stylesheet is read.
-        const fonts = Object.keys(bundle)
-          .filter((name) => /(hubot|mona)-sans-latin-standard-normal-[\w-]+\.woff2$/.test(name))
-          .map((name) => `\n<link rel="preload" href="/${name}" as="font" type="font/woff2" crossorigin>`)
-          .join('')
         // The static pages are complete as drawn: they keep the stylesheet and drop the code.
         const statics = template.replace(/<script type="module"[^>]*><\/script>\n?/g, '').replace(/<link rel="modulepreload"[^>]*>\n?/g, '')
         for (const page of pages) {
           const out = `${dir}/${file(page.path)}`
           mkdirSync(dirname(out), { recursive: true })
-          writeFileSync(out, fill(page.kind === 'home' ? template : statics, page, fonts))
+          writeFileSync(out, fill(page.kind === 'home' ? template : statics, page))
         }
         writeFileSync(`${dir}/sitemap.xml`, sitemap(pages))
       } finally {

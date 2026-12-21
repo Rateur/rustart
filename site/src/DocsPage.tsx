@@ -36,18 +36,17 @@ function Frame({ docs, current, alternate, children, aside }: { docs: Doc[]; cur
   const t = useCopy()
   return (
     <>
-      <div id="top">
-        <Header where={{ section: 'docs', alternate }} />
-      </div>
+      <Header where={{ current: 'docs', alternate }} />
       <div className="grid gap-x-[clamp(32px,4vw,72px)] px-(--margin) pt-[clamp(16px,3vw,48px)] lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,46rem)_200px]">
-        <nav aria-label={t.docs.title} className="mb-8 lg:mb-0">
+        {/* On a phone, the contents stay one tap away under the header. */}
+        <nav aria-label={t.docs.title} className="sticky top-[76px] z-20 -mx-(--margin) mb-8 bg-ink px-(--margin) pb-3 lg:static lg:m-0 lg:bg-transparent lg:p-0">
           <details className="rounded-[18px] bg-step lg:hidden">
             <summary className="cursor-pointer px-5 py-4 font-semibold">{t.docs.contents}</summary>
-            <div className="px-2 pb-4">
+            <div className="max-h-[60svh] overflow-y-auto px-2 pb-4">
               <Sidebar docs={docs} current={current} />
             </div>
           </details>
-          <div className="sticky top-6 hidden lg:block">
+          <div className="sticky top-[100px] hidden lg:block">
             <Sidebar docs={docs} current={current} />
           </div>
         </nav>
@@ -94,7 +93,7 @@ export function DocPage({ docs, doc, alternate }: { docs: Doc[]; doc: Doc; alter
   const index = docs.indexOf(doc)
   const [previous, next] = [docs[index - 1], docs[index + 1]]
   const aside = doc.headings.length > 1 && (
-    <nav aria-label={t.docs.onThisPage} className="sticky top-6">
+    <nav aria-label={t.docs.onThisPage} className="sticky top-[100px]">
       <p className="mb-3 text-[15px] font-semibold">{t.docs.onThisPage}</p>
       <ul className="grid gap-1.5 text-[15px]">
         {doc.headings.map((heading) => (

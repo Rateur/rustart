@@ -10,9 +10,7 @@ export function Legal({ alternate }: { alternate: string }) {
   const l = t.legal
   return (
     <>
-      <div id="top">
-        <Header where={{ alternate }} />
-      </div>
+      <Header where={{ alternate }} />
       <main className="px-(--margin) pt-[clamp(32px,5vw,80px)] pb-[clamp(64px,8vw,120px)]">
         <h1 className="text-[clamp(40px,5vw,72px)] leading-[0.98] font-bold tracking-[-0.04em]">{l.title}</h1>
         <div className="mt-[clamp(40px,5vw,72px)] grid gap-[clamp(40px,4vw,56px)]">
@@ -37,7 +35,7 @@ export function Legal({ alternate }: { alternate: string }) {
 /** Shown by GitHub Pages at any missing address: both languages, as the address says neither. */
 export function Missing() {
   return (
-    <main id="top" className="grid min-h-svh content-center gap-16 px-(--margin) py-16 md:grid-cols-2">
+    <main className="grid min-h-svh content-center gap-16 px-(--margin) py-16 md:grid-cols-2">
       <a href="/" aria-label="Rustart" className="absolute top-4 left-(--margin) rounded-lg">
         <Mark className="size-11" />
       </a>

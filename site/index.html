@@ -62,21 +62,23 @@
 <div id="root" data-page="{{page}}"><!--app--></div>
 <!--intro-->
 <script>
-  // The opening's second half. Once the panes are together and the first picture is ready (never waited on for
-  // long), the cover opens like a window through the front pane while the logo glides into the header's mark (FLIP:
-  // its last box is measured, and it is played from the first one). Any key, click, wheel or touch ends it at once.
-  // main.tsx waits for window.rustartIntro before it takes the page over.
+  // The opening's second half. Once the panes are together and the page is ready, the cover opens like a window
+  // through the front pane while the logo glides into the header's mark (FLIP: its last box is measured, and it is
+  // played from the first one). Any key, click, wheel or touch ends it at once.
   (() => {
     const html = document.documentElement
     if (html.dataset.intro === 'seen') return
     const veil = document.getElementById('intro')
     const logo = document.getElementById('intro-logo')
     const FLIGHT = 560 // ms, the glide and the window opening with it
+    const CEILING = 2400 // ms from the start of the visit: a slow connection never keeps the logo waiting longer
     const EASE = 'cubic-bezier(.65, 0, .2, 1)'
     const PANE_RADIUS = 108 / 476 // corner over width, from the logo's construction (docs/brand.md)
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    // main.tsx calls rustartLive once it has taken the page over, and waits for rustartIntro, the end of the opening.
     let over
     window.rustartIntro = new Promise((resolve) => (over = resolve))
+    const live = new Promise((resolve) => (window.rustartLive = resolve))
     const listening = new AbortController()
     const done = () => {
       if (!veil.isConnected) return
@@ -88,8 +90,18 @@
       over()
     }
     for (const type of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventListener(type, done, { signal: listening.signal, passive: true })
-    // The type and the first picture usually arrive before the panes are together; they are never waited on for long.
-    const ready = () => Promise.race([Promise.all([document.fonts.ready, document.querySelector('img[data-first-art]')?.decode().catch(() => {})]), wait(150)])
+    // Ready means it looks and behaves loaded once uncovered: the typeface in, every picture on the first screen
+    // decoded, the page live. Below the first screen, pictures come as they near, as on any page.
+    const seen = (img) => { const box = img.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight }
+    const ready = () =>
+      Promise.race([
+        Promise.all([
+          document.fonts.load('700 1em "Hubot Sans Variable"', 'Rustart'),
+          ...[...document.images].filter(seen).map((img) => img.decode().catch(() => {})),
+          live,
+        ]),
+        wait(CEILING - performance.now()),
+      ])
     const all = (animations) => Promise.all(animations.map((animation) => animation.finished))
 
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -113,13 +125,6 @@
         veil.animate({ clipPath: [cut(pane.left, pane.top, pane.width, pane.height, pane.width * PANE_RADIUS), cut(-48, -48, w + 96, h + 96, 48)] }, glide),
         logo.animate({ transform: ['none', `translate(${mark.left + mark.width / 2 - (from.left + from.width / 2)}px, ${mark.top + mark.height / 2 - (from.top + from.height / 2)}px) scale(${mark.width / from.width})`] }, glide),
       ]
-      // Seen through the opening window, the first screen settles back from a little closer, as a camera would.
-      const first = document.getElementById('top')
-      if (first) {
-        const box = first.getBoundingClientRect()
-        first.style.transformOrigin = `${pane.left + pane.width / 2 - box.left}px ${pane.top + pane.height / 2 - box.top}px`
-        first.animate({ scale: [1.05, 1] }, { duration: FLIGHT + 120, easing: 'cubic-bezier(.2, .8, .2, 1)' })
-      }
       // The name slides out from behind the mark as it lands.
       document.querySelector('[data-name]')?.animate({ clipPath: ['inset(0 100% 0 0)', 'inset(0)'], translate: ['-16px 0', '0 0'] }, { duration: 340, delay: FLIGHT - 160, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' })
       all(moves).then(done)
