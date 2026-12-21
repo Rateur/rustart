@@ -608,27 +608,15 @@ pub fn recover(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::games::{Art, Remote};
 
     fn fake_game(folder: PathBuf) -> Found {
-        let art = Art {
-            local: None,
-            remote: Remote::Urls(vec![]),
-        };
         Found {
             id: "test".into(),
             name: "Test".into(),
             store: "Test",
             installed: true,
-            last_played: 0,
-            hero: art.clone(),
-            card: art,
-            launch: (String::new(), String::new()),
             folder: Some(folder),
-            meta: Default::default(),
-            catalog: None,
-            size: None,
-            playtime: 0,
+            ..Default::default()
         }
     }
 
