@@ -142,8 +142,8 @@ fn curl() -> Command {
     command
 }
 
-/// The Microsoft Store's public catalogue, no account needed.
-/// A public catalogue's JSON answer, or `None` without network or on an error page.
+/// A public catalogue's JSON answer (Steam's, the Microsoft Store's: no account needed), or `None` without network
+/// or on an error page.
 pub fn fetch_json(url: &str) -> Option<Value> {
     let out = curl()
         .args(["-sf", "--max-time", "15", url])
@@ -152,6 +152,7 @@ pub fn fetch_json(url: &str) -> Option<Value> {
     serde_json::from_slice(&out.stdout).ok()
 }
 
+/// The address of a Microsoft Store image, asked of its public catalogue.
 fn store_image(id: &str, hero: bool) -> Option<String> {
     let url = format!(
         "https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={id}&market=FR&languages=fr-fr"

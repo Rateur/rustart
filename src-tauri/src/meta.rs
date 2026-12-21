@@ -90,6 +90,9 @@ fn microsoft(id: &str) -> Option<Meta> {
     })
 }
 
+/// How many games are asked of a catalogue at once: a few threads, not a burst the store would refuse.
+const CATALOGUE_AT_ONCE: usize = 4;
+
 /// The games' genres: what their store keeps on disk, then the cache, then the catalogues, asked
 /// a few at a time for the games still missing when `ask`. A catalogue that doesn't answer is asked again next time.
 pub fn all(cache: &Path, games: &[Found], ask: bool) -> HashMap<String, Meta> {
@@ -100,7 +103,7 @@ pub fn all(cache: &Path, games: &[Found], ask: bool) -> HashMap<String, Meta> {
         .filter(|game| ask && game.meta == Meta::default() && !known.contains_key(&game.id))
         .filter_map(|game| Some((&game.id, game.catalog.as_ref()?)))
         .collect();
-    for chunk in missing.chunks(4) {
+    for chunk in missing.chunks(CATALOGUE_AT_ONCE) {
         let fetched: Vec<_> = thread::scope(|scope| {
             let workers: Vec<_> = chunk
                 .iter()

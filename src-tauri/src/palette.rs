@@ -18,6 +18,8 @@ pub struct Palette {
     pub mesh: [String; 4],
 }
 
+/// The tints of a game whose art can't be read. With no game at all the interface uses `INK` in `src/App.tsx`: it is
+/// a look of its own, not a game's fallback.
 impl Default for Palette {
     fn default() -> Self {
         let hex = |text: &str| text.to_string();
@@ -31,6 +33,22 @@ impl Default for Palette {
         }
     }
 }
+
+/// A colour is capped in luma so white text stays readable on it: `deep` is near black, `c2` a dark mid-tone.
+const DEEP_MAX_LUMA: f32 = 28.0;
+const C2_MAX_LUMA: f32 = 80.0;
+/// Added to every pixel's vividness weight, so a grey art still averages to something.
+const WEIGHT_FLOOR: f32 = 8.0;
+/// The OKLab groups made from the art, and the passes that settle them.
+const CLUSTERS: usize = 6;
+const CLUSTER_ROUNDS: usize = 8;
+/// A group is a real part of the art, and can be its base, from this share of its pixels.
+const BASE_MIN_SHARE: f32 = 0.05;
+/// The base is at most this light; the glows stay between these lightnesses, dark enough for white text.
+const BASE_MAX_LIGHTNESS: f32 = 0.16;
+const GLOW_LIGHTNESS: (f32, f32) = (0.28, 0.5);
+/// Two glows are distinct when this far apart in OKLab.
+const GLOW_MIN_DISTANCE: f32 = 0.08;
 
 pub fn palette_of(path: &Path) -> Option<Palette> {
     let image = image::ImageReader::open(path)
@@ -59,7 +77,7 @@ fn palette(image: &RgbImage) -> Option<Palette> {
         for pixel in slice {
             let weight = pixel.iter().copied().fold(0.0, f32::max)
                 - pixel.iter().copied().fold(255.0, f32::min)
-                + 8.0;
+                + WEIGHT_FLOOR;
             (0..3).for_each(|i| sum[i] += pixel[i] * weight);
             total += weight;
         }
@@ -69,8 +87,8 @@ fn palette(image: &RgbImage) -> Option<Palette> {
         format!("#{r:02x}{g:02x}{b:02x}")
     };
     Some(Palette {
-        deep: band(0.0, 0.2, 28.0),
-        c2: band(0.3, 0.5, 80.0),
+        deep: band(0.0, 0.2, DEEP_MAX_LUMA),
+        c2: band(0.3, 0.5, C2_MAX_LUMA),
         c1: band(0.5, 0.75, 255.0),
         s2: band(0.8, 0.95, 255.0),
         light: band(0.95, 1.0, 255.0),
@@ -82,13 +100,13 @@ fn palette(image: &RgbImage) -> Option<Palette> {
 /// plentiful ones, distinct from each other. Lightness is capped so white text stays readable on every one of them.
 fn mesh(pixels: &[[f32; 3]]) -> [String; 4] {
     let lab: Vec<[f32; 3]> = pixels.iter().map(|&pixel| oklab(pixel)).collect();
-    let clusters = clusters(&lab, 6, 8);
+    let clusters = clusters(&lab, CLUSTERS, CLUSTER_ROUNDS);
     let share = |count: usize| count as f32 / lab.len().max(1) as f32;
     let chroma = |[_, a, b]: [f32; 3]| a.hypot(b);
     // The base: the darkest colour that covers a real part of the art.
     let base = clusters
         .iter()
-        .filter(|(_, count)| share(*count) >= 0.05)
+        .filter(|(_, count)| share(*count) >= BASE_MIN_SHARE)
         .min_by(|x, y| x.0[0].total_cmp(&y.0[0]))
         .or(clusters.first())
         .map_or([0.12, 0.0, 0.0], |(center, _)| *center);
@@ -101,7 +119,9 @@ fn mesh(pixels: &[[f32; 3]]) -> [String; 4] {
     });
     let mut picked: Vec<[f32; 3]> = Vec::new();
     for (center, _) in &glows {
-        let apart = picked.iter().all(|other| distance(*other, *center) > 0.08);
+        let apart = picked
+            .iter()
+            .all(|other| distance(*other, *center) > GLOW_MIN_DISTANCE);
         if picked.len() < 3 && apart {
             picked.push(*center);
         }
@@ -114,9 +134,15 @@ fn mesh(pixels: &[[f32; 3]]) -> [String; 4] {
         picked.push(glows.get(i).map_or(base, |(center, _)| *center));
     }
     let [l, a, b] = base;
-    let glow = |[l, a, b]: [f32; 3]| hex(fit([l.clamp(0.28, 0.5), a * 1.1, b * 1.1]));
+    let glow = |[l, a, b]: [f32; 3]| {
+        hex(fit([
+            l.clamp(GLOW_LIGHTNESS.0, GLOW_LIGHTNESS.1),
+            a * 1.1,
+            b * 1.1,
+        ]))
+    };
     [
-        hex(fit([l.min(0.16), a, b])),
+        hex(fit([l.min(BASE_MAX_LIGHTNESS), a, b])),
         glow(picked[0]),
         glow(picked[1]),
         glow(picked[2]),
