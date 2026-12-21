@@ -93,13 +93,14 @@
     }
     for (const type of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventListener(type, done, { signal: listening.signal, passive: true })
     // Ready means it looks and behaves loaded once uncovered: the typeface in, every picture on the first screen
-    // decoded, the page live. Below the first screen, pictures come as they near, as on any page.
-    const seen = (img) => { const box = img.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight }
+    // decoded, the page live. The first screen's pictures are the ones not left to load lazily: found without
+    // measuring the page, which would make it lay itself out here, all at once. Below, pictures come as they near.
+    const eager = (img) => img.loading !== 'lazy'
     const ready = () =>
       Promise.race([
         Promise.all([
           document.fonts.load('700 1em "Hubot Sans Variable"', 'Rustart'),
-          ...[...document.images].filter(seen).map((img) => img.decode().catch(() => {})),
+          ...[...document.images].filter(eager).map((img) => img.decode().catch(() => {})),
           live,
         ]),
         wait(CEILING - performance.now()),
@@ -164,6 +165,11 @@
     // Wide enough for the header's own links: the sheet has no place any more. Tailwind's `lg` (64rem): keep them equal.
     matchMedia('(min-width: 1024px)').addEventListener('change', (wide) => wide.matches && isOpen() && set(false, false))
   })()
+  // The home page lays its lower sections out as they come near (styles.css, .deferred). Before a jump to one of them,
+  // by a link or by the address, it lays them all out, so the jump lands where it should.
+  const whole = () => document.documentElement.classList.add('laid-out')
+  if (location.hash) whole()
+  addEventListener('click', (event) => event.target.closest('a[href*="#"]')?.pathname === location.pathname && whole())
   // The download button (frame.tsx): its link downloads as any link does, and is never held. Pressed, the button turns
   // to say so and its next steps unfold under it (styles.css), their heading taking the focus without moving the page.
   addEventListener('click', (event) => {

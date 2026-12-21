@@ -271,7 +271,7 @@ export function Footer({ big, children }: { big?: boolean; children?: ReactNode 
   const t = useCopy()
   const f = t.footer
   return (
-    <footer className="overflow-hidden px-(--margin) pt-[clamp(56px,8vw,120px)] text-small text-soft">
+    <footer className="deferred overflow-hidden px-(--margin) pt-[clamp(56px,8vw,120px)] text-small text-soft">
       {children}
       {/* The file keeps the brand's clear space, 40 of its 1201.5 units on each side: widened by that much, the letters
           themselves meet the page's margins. */}

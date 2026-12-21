@@ -97,7 +97,7 @@ export function Playing() {
   ]
   const current = p.steps[step]
   return (
-    <section ref={section} id="playing" aria-labelledby="playing-title" className="pt-section px-(--margin)">
+    <section ref={section} id="playing" aria-labelledby="playing-title" className="deferred pt-section px-(--margin)">
       <div className="grid gap-x-10 gap-y-8 lg:grid-cols-12">
         <h2 id="playing-title" {...rise(0)} className="text-heading lg:col-span-4 lg:row-start-1">{p.title}</h2>
         <div {...rise(1)} className="min-w-0 lg:col-span-8 lg:col-start-5 lg:row-span-2 lg:row-start-1">

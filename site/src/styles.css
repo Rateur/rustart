@@ -36,13 +36,15 @@
   --spacing-section: clamp(120px, 14vw, 220px);
 }
 
-/* Until Hubot Sans arrives, Windows' own face scaled to its widths (measured: text 3 %, bold titles 8 %, the 800 / 112
-   titles 12 % wider than Segoe UI Black): the lines break almost where they will, so the page moves by a line at most
-   when it swaps in. */
-@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI'), local('Arial'); font-weight: 100 500; size-adjust: 103%; }
-@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Semibold'), local('Arial Bold'); font-weight: 501 650; size-adjust: 103%; }
-@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Bold'), local('Arial Bold'); font-weight: 651 750; size-adjust: 108%; }
-@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Black'), local('Arial Black'); font-weight: 751 1000; size-adjust: 112%; }
+/* Until Hubot Sans arrives (index.html preloads it), Windows' own face cut to its measure, so the swap moves nothing:
+   as wide (measured over the docs' text: 2.5 % wider than Segoe UI, 5 % at semibold, 6.7 % at the docs' bold 650, 8 %
+   for the bold titles at 106 %, 12 % for the 800 / 112 titles over Segoe UI Black), and as tall (Hubot's ascent is 1.09 of the size, its
+   descent 0.32, no line gap; size-adjust scales these overrides too, so each is divided by it). */
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI'), local('Arial'); font-weight: 100 500; size-adjust: 102.5%; ascent-override: 106.3%; descent-override: 31.2%; line-gap-override: 0%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Semibold'), local('Arial Bold'); font-weight: 501 620; size-adjust: 105%; ascent-override: 103.8%; descent-override: 30.5%; line-gap-override: 0%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Semibold'), local('Arial Bold'); font-weight: 621 650; size-adjust: 106.7%; ascent-override: 102.2%; descent-override: 30%; line-gap-override: 0%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Bold'), local('Arial Bold'); font-weight: 651 750; size-adjust: 108%; ascent-override: 100.9%; descent-override: 29.6%; line-gap-override: 0%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Black'), local('Arial Black'); font-weight: 751 1000; size-adjust: 112%; ascent-override: 97.3%; descent-override: 28.6%; line-gap-override: 0%; }
 
 /* The page's side margin, and the height of the header that stays at the top (frame.tsx): what sits under it is placed
    from it. Past 1600 px of content the margin grows instead: every band pads its content with it, so the content stays
@@ -223,6 +225,13 @@ html:has(.search[open]) { overflow: hidden; }
 .prose table { width: 100%; border-collapse: collapse; font-size: 16px; }
 .prose th { text-align: left; font-weight: 650; }
 .prose :is(th, td) { padding: 10px 16px 10px 0; vertical-align: top; border-bottom: 1px solid #2a2a33; }
+
+/* The home page's sections below its first screen, and the footer, are laid out as they come near rather than with
+   the first screen, which was most of the first frame's work. Until then each keeps the room it last took, or a
+   screen's height. */
+.deferred { content-visibility: auto; contain-intrinsic-size: auto 100svh; }
+/* A jump to a section is measured on the page laid out whole (index.html). */
+.laid-out .deferred { content-visibility: visible; }
 
 /* Entrances: the parts of a section rise in order as it arrives. Hidden only once the script says it will show them. */
 [data-rise] { transition: opacity .6s var(--ease-glide), translate .6s var(--ease-glide); transition-delay: calc(var(--i, 0) * 80ms); }

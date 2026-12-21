@@ -86,7 +86,9 @@ function site(): Plugin {
       try {
         const site = await load(server)
         const pages = site.pages(lastCommit)
-        const template = readFileSync(`${dir}/index.html`, 'utf8')
+        // Every page asks for the text's typeface (its latin cut) at once: it is in before the text is drawn, or soon.
+        const font = Object.keys(bundle).find((name) => /hubot-sans-latin-standard-normal-[\w-]+\.woff2$/.test(name))!
+        const template = readFileSync(`${dir}/index.html`, 'utf8').replace('<!--head-->', `<link rel="preload" href="/${font}" as="font" type="font/woff2" crossorigin>\n<!--head-->`)
         // The other pages keep the stylesheet and drop the home page's code; the docs take their own instead.
         const statics = template.replace(/<script type="module"[^>]*><\/script>\n?/g, '').replace(/<link rel="modulepreload"[^>]*>\n?/g, '')
         const live = Object.values(bundle).find((chunk): chunk is Rolldown.OutputChunk => chunk.type === 'chunk' && !!chunk.facadeModuleId?.endsWith(DOCS_LIVE))!

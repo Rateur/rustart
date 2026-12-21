@@ -6,7 +6,7 @@ import { rise } from './rise'
 export function Privacy() {
   const p = useCopy().privacy
   return (
-    <section id="privacy" aria-labelledby="privacy-title" className="pt-section px-(--margin)">
+    <section id="privacy" aria-labelledby="privacy-title" className="deferred pt-section px-(--margin)">
       <div className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
         <h2 id="privacy-title" {...rise(0)} className="text-heading lg:col-span-4">{p.title}</h2>
         <p {...rise(1)} className="text-lead lg:col-span-8">{p.text}</p>

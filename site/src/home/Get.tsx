@@ -7,7 +7,7 @@ import { rise } from './rise'
 export function Get() {
   const { ways: g, paths: { docs } } = useCopy()
   return (
-    <section id="download" aria-labelledby="download-title" className="mt-section bg-cream text-ink">
+    <section id="download" aria-labelledby="download-title" className="deferred mt-section bg-cream text-ink">
       {/* The button is the hero's own (frame.tsx). */}
       <div className="px-(--margin) pt-[clamp(56px,7vw,112px)]">
         <h2 id="download-title" className="text-heading">{g.title}</h2>

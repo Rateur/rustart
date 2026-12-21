@@ -45,7 +45,7 @@ export function Stores() {
   const s = t.stores
   const [active, setActive] = useState<(typeof STORES)[number]>(STORES[0])
   return (
-    <section id="stores" aria-labelledby="stores-title" className="pt-section px-(--margin)">
+    <section id="stores" aria-labelledby="stores-title" className="deferred pt-section px-(--margin)">
       <div className="grid gap-x-10 gap-y-5 lg:grid-cols-12">
         <h2 id="stores-title" {...rise(0)} className="text-heading lg:col-span-6">{s.title}</h2>
         <p {...rise(1)} className="max-w-[46ch] lg:col-span-5 lg:col-start-8">{s.lead}</p>

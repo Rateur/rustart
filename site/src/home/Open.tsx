@@ -8,7 +8,7 @@ export function Open() {
   const t = useCopy()
   const o = t.open
   return (
-    <section id="open" aria-labelledby="open-title" className="pt-section px-(--margin)">
+    <section id="open" aria-labelledby="open-title" className="deferred pt-section px-(--margin)">
       <div className="grid gap-y-10 rounded-[24px] bg-step p-[clamp(24px,4vw,64px)] lg:grid-cols-12 lg:gap-x-10">
         {/* The title, and the icon whole under it: the motif once more, the size of the column's text beside it. */}
         <div className="flex flex-col gap-10 lg:col-span-6">

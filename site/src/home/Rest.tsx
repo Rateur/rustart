@@ -9,7 +9,7 @@ export function Rest() {
   const r = useCopy().rest
   const [active, setActive] = useState(r.groups[0].items[0])
   return (
-    <section aria-labelledby="rest-title" className="mt-section bg-step px-(--margin) py-[clamp(64px,8vw,120px)]">
+    <section aria-labelledby="rest-title" className="deferred mt-section bg-step px-(--margin) py-[clamp(64px,8vw,120px)]">
       <h2 id="rest-title" {...rise(0)} className="text-heading">{r.title}</h2>
       <div className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-x-10">
         {r.groups.map((group, i) => (
