@@ -7,10 +7,11 @@ import { Tabs } from '@/components/Tabs'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
-import { toast } from '@/components/liquid-glass/glass-toast'
+import { PasswordField, passwordsDiffer } from '@/components/PasswordField'
 import { Screen } from '@/components/Screen'
 import { refreshGlass } from '@/glass'
-import { genre, message, t } from '@/i18n'
+import { genre, t } from '@/i18n'
+import { report } from '@/notify'
 
 type Filter = 'all' | 'favorites' | 'hidden'
 
@@ -129,13 +130,12 @@ function Unlock({ mode, onClose, onUnlock }: { mode: 'create' | 'enter' | null; 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const password = String(form.get('password'))
-    if (create && password !== form.get('confirm')) return toast.error(t.passwordsDiffer)
+    if (create && passwordsDiffer(form, 'password')) return
     try {
-      onUnlock(await unlock(password))
+      onUnlock(await unlock(String(form.get('password'))))
       onClose()
     } catch (error) {
-      toast.error(message(error))
+      report(error)
     }
   }
   return (
@@ -145,8 +145,8 @@ function Unlock({ mode, onClose, onUnlock }: { mode: 'create' | 'enter' | null; 
         <GlassDialogDescription>{create ? t.createPasswordHint : t.enterPasswordHint}</GlassDialogDescription>
         <form onSubmit={submit}>
           <div className="mt-4 flex flex-col gap-3">
-            <GlassInput name="password" type="password" required autoFocus aria-label={t.password} placeholder={t.password} clearable={false} className="w-full" />
-            {create && <GlassInput name="confirm" type="password" required aria-label={t.confirmPassword} placeholder={t.confirmPassword} clearable={false} className="w-full" />}
+            <PasswordField name="password" label={t.password} autoFocus />
+            {create && <PasswordField name="confirm" label={t.confirmPassword} />}
           </div>
           <GlassDialogFooter>
             <GlassDialogClose>{t.cancel}</GlassDialogClose>
