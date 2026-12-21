@@ -4,6 +4,7 @@ use std::{
     env, fs,
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
+    sync::{Mutex, PoisonError},
 };
 
 use base64::prelude::*;
@@ -64,7 +65,11 @@ const MINECRAFT_JAVA: &str = "9PJ8266BHFWN";
 /// The Store has no hero art for Java Edition, only captioned screenshots: we take the Minecraft Launcher's, which launches it.
 const MINECRAFT_LAUNCHER: &str = "9PGW18NPBZV5";
 
+/// One read at a time: two would copy the stores' databases over each other.
+static READING: Mutex<()> = Mutex::new(());
+
 pub fn all() -> Vec<Found> {
+    let _reading = READING.lock().unwrap_or_else(PoisonError::into_inner);
     let mut games: Vec<Found> = [steam(), epic(), gog(), xbox(), modrinth()]
         .into_iter()
         .flatten()
@@ -217,7 +222,7 @@ fn gog() -> Option<Vec<Found>> {
         "client",
     )?)
     .join("GalaxyClient.exe");
-    let db = sqlite_copy(&galaxy.join(r"storage\galaxy-2.0.db"))?;
+    let copy = sqlite_copy(&galaxy.join(r"storage\galaxy-2.0.db"))?;
     let piece = |kind: &str| {
         format!(
             "(SELECT value FROM GamePieces p JOIN GamePieceTypes t ON t.id = p.gamePieceTypeId \
@@ -233,7 +238,7 @@ fn gog() -> Option<Vec<Found>> {
         piece("originalImages"),
         piece("meta")
     );
-    let mut query = db.prepare(&sql).ok()?;
+    let mut query = copy.db.prepare(&sql).ok()?;
     let rows = query
         .query_map([], |row| {
             Ok((
@@ -387,8 +392,8 @@ fn xbox() -> Option<Vec<Found>> {
 
 fn modrinth() -> Option<Vec<Found>> {
     // Only the profiles table: the database also holds the accounts, which are never read.
-    let db = sqlite_copy(&Path::new(&env::var("APPDATA").ok()?).join(r"ModrinthApp\app.db"))?;
-    let mut query = db.prepare("SELECT id, name, icon_path, last_played FROM instances WHERE install_stage = 'installed'").ok()?;
+    let copy = sqlite_copy(&Path::new(&env::var("APPDATA").ok()?).join(r"ModrinthApp\app.db"))?;
+    let mut query = copy.db.prepare("SELECT id, name, icon_path, last_played FROM instances WHERE install_stage = 'installed'").ok()?;
     let rows = query
         .query_map([], |row| {
             Ok((
@@ -541,22 +546,39 @@ fn files(dir: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Opens a copy of the database with its journal: the store keeps it open and writes it while we read.
-fn sqlite_copy(db: &Path) -> Option<Connection> {
-    let dir = env::temp_dir().join("launcher-jeux").join(db.file_stem()?);
-    fs::create_dir_all(&dir).ok()?;
+/// A folder deleted when dropped.
+struct TempDir(PathBuf);
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A read-only copy of a store's database: the store keeps the original open and writes it while we read. The copy
+/// holds more than games (Modrinth keeps its accounts in it), so it is deleted once read: the connection closes
+/// first, as fields drop in order, since Windows won't delete an open file.
+struct DbCopy {
+    db: Connection,
+    _dir: TempDir,
+}
+
+/// Copies the database with its journal, then opens the copy.
+fn sqlite_copy(db: &Path) -> Option<DbCopy> {
+    let dir = TempDir(env::temp_dir().join("rustart").join(db.file_stem()?));
+    fs::create_dir_all(&dir.0).ok()?;
     let name = db.file_name()?.to_str()?;
     for suffix in ["", "-wal", "-shm"] {
-        let (from, to) = (
-            db.with_file_name(format!("{name}{suffix}")),
-            dir.join(format!("{name}{suffix}")),
-        );
-        let _ = fs::remove_file(&to);
+        let from = db.with_file_name(format!("{name}{suffix}"));
         if from.is_file() {
-            fs::copy(from, to).ok()?;
+            fs::copy(from, dir.0.join(format!("{name}{suffix}"))).ok()?;
         }
     }
-    Connection::open_with_flags(dir.join(name), OpenFlags::SQLITE_OPEN_READ_ONLY).ok()
+    let copy = Connection::open_with_flags(dir.0.join(name), OpenFlags::SQLITE_OPEN_READ_ONLY);
+    Some(DbCopy {
+        db: copy.ok()?,
+        _dir: dir,
+    })
 }
 
 #[cfg(test)]

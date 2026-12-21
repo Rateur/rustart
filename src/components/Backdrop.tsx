@@ -1,15 +1,32 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { art, type Game } from '@/backend'
 
-/** The fullscreen art. The previous one stays under it during the fade, and the glass reads the page again at the end (it captured it midway). */
+/** The fullscreen art. A new one is decoded first, then fades in over the previous one, which stays under it during
+ * the fade; the glass reads the page again at the end (it captured it midway). Art skipped past while moving fast
+ * along the shelf never shows. */
 export function Backdrop({ game }: { game: Game }) {
   const [shown, setShown] = useState([game])
-  if (shown[shown.length - 1] !== game) setShown([shown[shown.length - 1], game])
+  const last = shown[shown.length - 1]
+  useEffect(() => {
+    if (last.id === game.id) return
+    let wanted = true
+    const next = new Image()
+    next.crossOrigin = 'anonymous'
+    next.src = art(game, 'hero')
+    // A hero that fails to decode still shows: the page falls back to the game's colours.
+    void next
+      .decode()
+      .catch(() => {})
+      .then(() => wanted && setShown((now) => [now[now.length - 1], game]))
+    return () => {
+      wanted = false
+    }
+  }, [game, last.id])
   return (
     <div aria-hidden className="absolute inset-0">
       {shown.map((one) => (
-        <img key={one.id} src={art(one, 'hero')} alt="" className="hero absolute inset-0 size-full object-cover" onAnimationEnd={() => dispatchEvent(new Event('resize'))} />
+        <img key={one.id} src={art(one, 'hero')} alt="" crossOrigin="anonymous" className="hero absolute inset-0 size-full object-cover" onAnimationEnd={() => dispatchEvent(new Event('resize'))} />
       ))}
       <div className="absolute inset-0" style={{ background: `linear-gradient(to top, ${game.deep} 4%, ${game.deep}cc 30%, ${game.deep}00 68%)` }} />
     </div>

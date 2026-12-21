@@ -1,44 +1,68 @@
-import { useEffect, useState } from 'react'
+import { Settings01Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { useEffect, useRef, useState } from 'react'
 
-import { lastSession, library, loadGames, loadMeta, onSessionEnded, programs as runningPrograms, setClose, setFavorite, setHidden, type Ended, type Game, type Program } from '@/backend'
+import { lastSession, library, loadGames, loadMeta, onSessionEnded, onUpdateInstalling, programs as runningPrograms, setClose, setFavorite, setHidden, type Ended, type Game, type Palette, type Program } from '@/backend'
+import { mix } from '@/color'
 import { Backdrop } from '@/components/Backdrop'
-import { setGlassTempo } from '@/components/liquid-glass'
+import { GlassButton, setGlassTempo } from '@/components/liquid-glass'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import { PadHints } from '@/components/PadHints'
+import { QuitButton } from '@/components/QuitButton'
 import { Tabs } from '@/components/Tabs'
 import { t } from '@/i18n'
 import { useNavigation } from '@/navigation'
-import { Home } from '@/screens/Home'
+import { Home, NoGames } from '@/screens/Home'
 import { Launchers } from '@/screens/Launchers'
 import { Library } from '@/screens/Library'
 import { Playing } from '@/screens/Playing'
+import { Settings } from '@/screens/Settings'
 
 setGlassTempo('quick')
 
 type Tab = 'home' | 'library' | 'launchers'
-type View = Tab | 'playing'
+type View = Tab | 'settings' | 'playing'
 
 const TABS: Tab[] = ['home', 'library', 'launchers']
+
+/** Rustart's own colours, while there is no game to take them from. */
+const INK: Palette = { deep: '#0B0B0F', c1: '#2A2A33', c2: '#1B1B22', s2: '#3A3A44', light: '#F4F1EA' }
 
 const newest = (a: Game, b: Game) => b.lastPlayed - a.lastPlayed || a.name.localeCompare(b.name)
 
 export default function App() {
   const [view, setView] = useState<View>('home')
-  const [game, setGame] = useState(library[0])
+  // None on a PC with no game installed yet.
+  const [game, setGame] = useState<Game | undefined>(library[0])
+  const colors = game ?? INK
   const [games, setGames] = useState(library)
   // The hidden games, while they're open with the password.
   const [unlocked, setUnlocked] = useState<Game[] | null>(null)
   const [programs, setPrograms] = useState<Program[]>([])
+  const [quitOpen, setQuitOpen] = useState(false)
 
+  // Nothing moves during a game: its screen only offers to quit it.
   const pad = useNavigation({
-    onTab: () => setView((now) => (now === 'playing' ? now : TABS[(TABS.indexOf(now) + 1) % TABS.length])),
-    onBack: () => setView((now) => (now === 'playing' ? now : 'home')),
+    onTab: () =>
+      setView((now) => {
+        if (now === 'playing') return now
+        // From Settings, which isn't a tab, indexOf gives -1: the next tab is the first.
+        return TABS[(TABS.indexOf(now as Tab) + 1) % TABS.length]
+      }),
+    // Back from the home screen offers to quit, as on a console; from anywhere else it goes home.
+    onBack: () => {
+      if (view === 'home') setQuitOpen(true)
+      else if (view !== 'playing') setView('home')
+    },
+    onMenu: () => {
+      if (view !== 'playing') setQuitOpen((open) => !open)
+    },
   })
 
-  // The glass takes the game's tint. Set on <html>, every glass reads it at once.
-  useEffect(() => {
-    document.documentElement.style.setProperty('--glass-tint', `color-mix(in srgb, ${game.c2} 75%, ${game.deep})`)
-  }, [game])
+  // The glass takes the game's tint. Set on <html>, every glass reads it at once, so only when it changes. A plain
+  // colour, not a color-mix(): the glass keeps plain colours, and would work a color-mix() out again on every frame.
+  const tint = mix(colors.c2, colors.deep, 0.75)
+  useEffect(() => document.documentElement.style.setProperty('--glass-tint', tint), [tint])
 
   const open = (picked: Game) => {
     setGame(picked)
@@ -49,7 +73,7 @@ export default function App() {
     const rest = games.filter((one) => one.id !== picked.id)
     setGames(rest)
     setUnlocked((now) => now && [...now, picked].sort(newest))
-    if (rest[0]) setGame(rest[0])
+    setGame(rest[0])
     const { title, description } = t.hidden(picked.name)
     toast.success(title, { description })
   }
@@ -65,16 +89,24 @@ export default function App() {
     const update = (one: Game) => (one.id === picked.id ? { ...one, favorite: value } : one)
     setGames((now) => now.map(update))
     setUnlocked((now) => now && now.map(update))
-    setGame(update)
+    setGame((now) => now && update(now))
   }
   // Genres come from the stores' catalogues after the library shows; the next read has them cached.
   const addMeta = () => loadMeta().then((meta) => setGames((now) => now.map((one) => ({ ...one, ...meta[one.id] }))))
-  // A game installed while Rustart was in the background shows up when it comes back to the front.
+  // A game installed while Rustart was in the background shows up when it comes back to the front. One read at a
+  // time: the window can get the focus twice in a row.
+  const reading = useRef(false)
   const refresh = async () => {
-    const fresh = await loadGames()
-    setGames(fresh)
-    setGame((now) => fresh.find((one) => one.id === now.id) ?? now)
-    addMeta()
+    if (reading.current) return
+    reading.current = true
+    try {
+      const fresh = await loadGames()
+      setGames(fresh)
+      setGame((now) => fresh.find((one) => one.id === now?.id) ?? now ?? fresh[0])
+      addMeta()
+    } finally {
+      reading.current = false
+    }
   }
   const refreshPrograms = () => runningPrograms().then(setPrograms)
   const toggleProgram = (program: Program, close: boolean) => {
@@ -98,20 +130,24 @@ export default function App() {
     lastSession().then(report)
     refreshPrograms()
     addMeta()
-    const unlisten = onSessionEnded(report)
+    const listening = [onSessionEnded(report), onUpdateInstalling((version) => toast.info(t.updating(version)))]
     addEventListener('focus', refresh)
     return () => {
       removeEventListener('focus', refresh)
-      void unlisten.then((stop) => stop())
+      for (const unlisten of listening) void unlisten.then((stop) => stop())
     }
   }, [])
 
   return (
-    <div className="relative h-full overflow-clip" style={{ background: game.deep }}>
+    <div className="relative h-full overflow-clip" style={{ background: colors.deep }}>
       {view === 'library' ? (
-        <Library current={game} games={games} unlocked={unlocked} onUnlock={setUnlocked} onOpen={open} />
+        <Library colors={colors} games={games} unlocked={unlocked} onUnlock={setUnlocked} onOpen={open} />
       ) : view === 'launchers' ? (
-        <Launchers current={game} games={games} />
+        <Launchers colors={colors} games={games} onGame={open} />
+      ) : view === 'settings' ? (
+        <Settings colors={colors} />
+      ) : !game ? (
+        <NoGames onLaunchers={() => setView('launchers')} />
       ) : (
         <>
           <Backdrop game={game} />
@@ -143,6 +179,20 @@ export default function App() {
             options={TABS.map((value) => ({ value, label: t[value] }))}
           />
         </nav>
+      )}
+      {view !== 'playing' && (
+        <div className="absolute top-7 right-[clamp(20px,5vw,80px)] z-20 flex gap-3">
+          <GlassButton
+            size="lg"
+            data-glass-fill=""
+            className="w-12 bg-(--glass-tint)! px-0!"
+            icon={<HugeiconsIcon icon={Settings01Icon} />}
+            aria-label={t.settings}
+            aria-current={view === 'settings' ? 'page' : undefined}
+            onClick={() => setView('settings')}
+          />
+          <QuitButton open={quitOpen} onOpenChange={setQuitOpen} />
+        </div>
       )}
       {pad && view !== 'playing' && <PadHints />}
       <GlassToaster aria-label="Notifications" labels={{ less: t.showLess, clear: t.clearAll }} />

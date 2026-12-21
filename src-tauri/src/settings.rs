@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::store;
 
-#[derive(Serialize, Deserialize, Default, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     /// The programs to close while a game runs, by their path in lower case.
@@ -16,6 +16,22 @@ pub struct Settings {
     pub language: Option<String>,
     /// Game ids pinned first on the home screen.
     pub favorites: BTreeSet<String>,
+    /// The liquid glass, or plain frosted panels that use less memory.
+    pub glass: bool,
+    /// Install new versions on their own.
+    pub auto_update: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            close: BTreeSet::new(),
+            language: None,
+            favorites: BTreeSet::new(),
+            glass: true,
+            auto_update: true,
+        }
+    }
 }
 
 impl Settings {
@@ -45,9 +61,9 @@ pub fn load(app: &AppHandle) -> Settings {
     file(app).map(|file| store::load(&file)).unwrap_or_default()
 }
 
-pub fn update(app: &AppHandle, change: impl FnOnce(&mut Settings)) -> Result<Settings, String> {
+pub fn update(app: &AppHandle, change: impl FnOnce(&mut Settings)) -> Result<(), String> {
     store::update(&file(app)?, |settings: &mut Settings| {
         change(settings);
-        Ok(settings.clone())
+        Ok(())
     })
 }

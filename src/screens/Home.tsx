@@ -4,10 +4,10 @@ import { useState } from 'react'
 
 import { art, launch, openFolder, type Game, type Program } from '@/backend'
 import { GlassActionButton, GlassButton } from '@/components/liquid-glass'
-import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
 import { toast } from '@/components/liquid-glass/glass-toast'
-import { duration, lastPlayed, memory, message, t } from '@/i18n'
+import { Toggle } from '@/components/Toggle'
+import { duration, lastPlayed, message, size, t } from '@/i18n'
 
 export type HomeProps = {
   game: Game
@@ -28,7 +28,8 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
   const toClose = programs.filter((program) => program.close)
   // Favourites first, then the most recently played.
   const recent = [...games.filter((one) => one.favorite), ...games.filter((one) => one.lastPlayed && !one.favorite)].slice(0, 7)
-  const shelf = recent.includes(game) ? recent : [game, ...recent.slice(0, 6)]
+  const current = (one: Game) => one.id === game.id
+  const shelf = recent.some(current) ? recent : [game, ...recent.slice(0, 6)]
   const when = lastPlayed(game.lastPlayed)
   const facts = [
     !game.installed ? t.notInstalled(game.store) : when ? t.played(game.store, when) : game.store,
@@ -47,7 +48,7 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
             <>
               <GlassActionButton
                 data-play=""
-                key={game.id}
+                resetKey={game.id}
                 size="lg"
                 material="tinted"
                 className="bg-white text-[17px] text-black"
@@ -72,8 +73,8 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
               <Programs programs={programs} onChange={onProgram} onOpen={onPrograms} count={toClose.length} />
               <GlassButton
                 size="lg"
-                data-glass-fill=""
-                className="bg-(--glass-tint)! text-[17px]"
+                material="tinted"
+                className="bg-(--glass-tint) text-[17px]"
                 icon={<HugeiconsIcon icon={hidden ? ViewIcon : ViewOffSlashIcon} />}
                 onClick={hidden ? onShow : onHide}
               >
@@ -81,22 +82,23 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
               </GlassButton>
               <GlassButton
                 size="lg"
-                data-glass-fill=""
-                className={`w-12 px-0! text-[17px] ${game.favorite ? 'bg-white! text-black' : 'bg-(--glass-tint)!'}`}
+                material="tinted"
+                className="bg-(--glass-tint) text-[17px]"
                 icon={<HugeiconsIcon icon={StarIcon} />}
-                aria-label={game.favorite ? t.removeFavorite : t.addFavorite}
-                aria-pressed={game.favorite}
                 onClick={() => onFavorite(!game.favorite)}
-              />
+              >
+                {game.favorite ? t.removeFavorite : t.addFavorite}
+              </GlassButton>
               {game.hasFolder && (
                 <GlassButton
                   size="lg"
-                  data-glass-fill=""
-                  className="w-12 bg-(--glass-tint)! px-0! text-[17px]"
+                  material="tinted"
+                  className="bg-(--glass-tint) text-[17px]"
                   icon={<HugeiconsIcon icon={FolderOpenIcon} />}
-                  aria-label={t.openFolder}
                   onClick={() => openFolder(game).catch((error) => toast.error(message(error)))}
-                />
+                >
+                  {t.openFolder}
+                </GlassButton>
               )}
             </>
           ) : (
@@ -127,13 +129,13 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
               type="button"
               data-first={i === 0 || undefined}
               aria-label={one.name}
-              aria-current={one === game}
+              aria-current={current(one)}
               onFocus={() => onPick(one)}
               // The focus already picked the game: confirming goes to Play, so nothing launches by mistake.
               onClick={() => document.querySelector<HTMLElement>('[data-play]')?.focus()}
-              className={`card relative isolate h-[clamp(120px,20vh,176px)] min-w-[120px] basis-0 cursor-pointer overflow-hidden rounded-[22px] transition-[flex-grow,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${one === game ? 'grow-[2.1] shadow-[inset_0_0_0_3px_#fff]' : 'grow'}`}
+              className={`card relative isolate h-[clamp(120px,20vh,176px)] min-w-[120px] basis-0 cursor-pointer overflow-hidden rounded-[22px] transition-[flex-grow,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${current(one) ? 'grow-[2.1] shadow-[inset_0_0_0_3px_#fff]' : 'grow'}`}
             >
-              <img src={art(one, 'thumb')} alt="" className={`absolute inset-0 -z-10 size-full object-cover ${one === game ? '' : 'brightness-90'}`} style={{ objectPosition: '68% 50%' }} />
+              <img src={art(one, 'thumb')} alt="" crossOrigin="anonymous" className={`absolute inset-0 -z-10 size-full object-cover ${current(one) ? '' : 'brightness-90'}`} style={{ objectPosition: '68% 50%' }} />
             </button>
           ))}
         </div>
@@ -155,15 +157,26 @@ function Programs({ programs, onChange, onOpen, count }: ProgramsProps) {
           {programs.map((program) => (
             <li key={program.path} className="flex h-11 items-center gap-3 text-[15px]">
               <span className="min-w-0 flex-1 truncate font-medium">{program.name}</span>
-              <span className="text-[13px] opacity-75 tabular-nums">{memory(program.memory)}</span>
-              <span aria-label={program.name} role="group">
-                <Switch label="" color="#34c759" checked={program.close} onChange={(close) => onChange(program, close)} />
-              </span>
+              <span className="text-[13px] opacity-75 tabular-nums">{size(program.memory)}</span>
+              <Toggle label={program.name} checked={program.close} onChange={(close) => onChange(program, close)} />
             </li>
           ))}
         </ul>
         <GlassPopoverClose variant="solid">{t.done}</GlassPopoverClose>
       </GlassPopoverContent>
     </GlassPopover>
+  )
+}
+
+/** Home on a PC with no game installed yet: where to get one. */
+export function NoGames({ onLaunchers }: { onLaunchers: () => void }) {
+  return (
+    <main className="absolute inset-0 flex flex-col justify-end gap-3 px-[clamp(20px,5vw,80px)] pb-24">
+      <h1 className="text-[clamp(40px,5.4vw,84px)] leading-[1.02] font-bold tracking-[-0.035em]">{t.noGames}</h1>
+      <p className="max-w-[40em] text-xl text-white/85">{t.noGamesHint}</p>
+      <GlassButton data-first="" size="lg" material="tinted" className="mt-4 self-start bg-white text-[17px] text-black" onClick={onLaunchers}>
+        {t.seeLaunchers}
+      </GlassButton>
+    </main>
   )
 }
