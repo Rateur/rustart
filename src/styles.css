@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* L'appli est toujours sombre, quel que soit le thème du système. */
+/* The app is always dark, whatever the system's theme. */
 @custom-variant dark (&);
 
 @theme {
@@ -18,7 +18,7 @@ body { margin: 0; background: #06080d; color: #fff; overflow: clip; -webkit-font
 @keyframes hero-in { from { opacity: 0; } }
 .hero { animation: hero-in .5s ease-out; }
 
-/* Le focus se voit à la manette et au clavier, pas à la souris. */
+/* The focus shows with a controller and the keyboard, not with the mouse. */
 .card:focus-visible, [data-pad] :focus:not(input), [data-pad] :has(> input:focus) { outline: 3px solid #fff; outline-offset: 4px; }
 [data-pad] * { cursor: none !important; }
 

@@ -1,4 +1,4 @@
-//! Les images des jeux : téléchargées une fois dans le cache de l'appli, et leurs couleurs.
+//! Each game's artwork: downloaded once into the app's cache, served at the size needed, and its colours.
 
 use std::{
     fs,
@@ -17,7 +17,7 @@ use crate::games::{Art, Remote};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-/// Le fichier à afficher : la version nette déjà en cache, sinon téléchargée maintenant, sinon la copie locale du launcher.
+/// The file to show: the sharp version already cached, else downloaded now, else the store's local copy.
 pub fn file(cache: &Path, name: &str, art: &Art) -> Option<PathBuf> {
     let name: String = name
         .chars()
@@ -29,7 +29,7 @@ pub fn file(cache: &Path, name: &str, art: &Art) -> Option<PathBuf> {
             }
         })
         .collect();
-    // Le nom suit la source : quand le launcher change d'image, la nouvelle est téléchargée.
+    // The name follows the source: when a store changes its art, the new one is downloaded.
     let found = match &art.remote {
         Remote::Urls(urls) => fetch(&cache.join(format!("{name}-{:016x}", hash(urls))), || {
             urls.clone()
@@ -41,12 +41,12 @@ pub fn file(cache: &Path, name: &str, art: &Art) -> Option<PathBuf> {
     found.or_else(|| art.local.clone())
 }
 
-/// `urls` n'est appelé que si l'image manque au cache.
+/// `urls` is only called when the image is missing from the cache.
 fn fetch(file: &Path, urls: impl FnOnce() -> Vec<String>) -> Option<PathBuf> {
     if file.is_file() {
         return Some(file.to_path_buf());
     }
-    // Un fichier `.none` retient qu'aucune adresse n'existe, pour ne pas les redemander à chaque lancement.
+    // A `.none` file remembers that no address exists, so they aren't asked again at every start.
     let none = file.with_extension("none");
     if none.exists() {
         return None;
@@ -66,8 +66,8 @@ fn fetch(file: &Path, urls: impl FnOnce() -> Vec<String>) -> Option<PathBuf> {
     None
 }
 
-/// Une copie large de `width` pixels, faite une fois : une vignette n'a pas à décoder une image de 3840 px,
-/// ni le verre à la redessiner.
+/// A copy `width` pixels wide, made once: a thumbnail needn't decode a 3840 px image,
+/// nor the glass redraw it.
 pub fn sized(cache: &Path, file: PathBuf, width: u32) -> PathBuf {
     let reader = || {
         image::ImageReader::open(&file)
@@ -90,7 +90,7 @@ pub fn sized(cache: &Path, file: PathBuf, width: u32) -> PathBuf {
         let image = reader()?.decode().ok()?;
         let image = image.resize(width, u32::MAX, image::imageops::FilterType::Triangle);
         let mut bytes = Vec::new();
-        // Une image transparente (icône de profil) reste en PNG : le JPEG noircirait la transparence.
+        // A transparent image (a profile icon) stays a PNG: JPEG would turn its transparency black.
         if image.color().has_alpha() {
             image
                 .write_with_encoder(image::codecs::png::PngEncoder::new(&mut bytes))
@@ -111,7 +111,7 @@ pub fn sized(cache: &Path, file: PathBuf, width: u32) -> PathBuf {
     if made.is_some() { small } else { file }
 }
 
-/// Un fichier temporaire à part pour chaque écriture : deux requêtes peuvent préparer la même image en même temps.
+/// A temporary file of its own for each write: two requests may prepare the same image at once.
 fn part(file: &Path) -> PathBuf {
     static PART: AtomicUsize = AtomicUsize::new(0);
     PathBuf::from(format!(
@@ -121,7 +121,7 @@ fn part(file: &Path) -> PathBuf {
     ))
 }
 
-/// `Some(false)` : l'image n'existe pas. `None` : pas de réseau, à réessayer plus tard.
+/// `Some(false)`: the image doesn't exist. `None`: no network, try again later.
 fn download(url: &str, to: &Path) -> Option<bool> {
     let part = part(to);
     let out = curl()
@@ -138,14 +138,14 @@ fn download(url: &str, to: &Path) -> Option<bool> {
     code.starts_with('4').then_some(false)
 }
 
-/// Le curl livré avec Windows, sans fenêtre de console.
+/// The curl that ships with Windows, without a console window.
 fn curl() -> Command {
     let mut command = Command::new("curl.exe");
     command.creation_flags(CREATE_NO_WINDOW);
     command
 }
 
-/// Le catalogue public du Microsoft Store, sans compte.
+/// The Microsoft Store's public catalogue, no account needed.
 fn store_image(id: &str, hero: bool) -> Option<String> {
     let url = format!(
         "https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={id}&market=FR&languages=fr-fr"
@@ -175,7 +175,7 @@ fn hash(value: impl Hash) -> u64 {
     hasher.finish()
 }
 
-/// Les teintes de l'interface, prises dans le grand visuel du jeu.
+/// The interface's tints, taken from the game's hero art.
 #[derive(Serialize, Clone)]
 pub struct Palette {
     pub deep: String,
@@ -208,8 +208,8 @@ pub fn palette_of(path: &Path) -> Option<Palette> {
     palette(&image.thumbnail(64, 64).to_rgb8())
 }
 
-/// Les pixels rangés du plus sombre au plus clair, une moyenne par tranche, les couleurs vives comptant plus.
-/// `deep` et `c2` sont plafonnés pour que le texte blanc reste lisible dessus.
+/// Pixels sorted from darkest to lightest, one average per band, vivid colours weighing more.
+/// `deep` and `c2` are capped so white text stays readable on them.
 fn palette(image: &RgbImage) -> Option<Palette> {
     let mut pixels: Vec<[f32; 3]> = image.pixels().map(|pixel| pixel.0.map(f32::from)).collect();
     if pixels.is_empty() {

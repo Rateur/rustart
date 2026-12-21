@@ -1,5 +1,5 @@
-//! Les jeux masqués : leur liste et l'empreinte du mot de passe qui les montre, dans `hidden.json`.
-//! Une protection contre les regards dans l'appli, pas un coffre : les launchers montrent toujours leurs jeux.
+//! The hidden games: their list and the hash of the password that shows them, in `hidden.json`.
+//! A shield from eyes in the app, not a vault: the stores still show their games.
 
 use std::{collections::BTreeSet, path::Path};
 
@@ -11,7 +11,7 @@ use crate::store;
 #[derive(Serialize, Deserialize, Default)]
 pub struct Hidden {
     pub games: BTreeSet<String>,
-    /// Empreinte Argon2 avec son sel : le mot de passe n'est écrit nulle part.
+    /// Argon2 hash with its salt: the password itself is written nowhere.
     password: Option<String>,
 }
 
@@ -20,7 +20,7 @@ impl Hidden {
         self.password.is_some()
     }
 
-    /// Vérifie le mot de passe. Le premier donné devient le mot de passe.
+    /// Checks the password. The first one given becomes the password.
     pub fn check(&mut self, password: &str) -> Result<(), String> {
         match &self.password {
             Some(hash) => Argon2::default()

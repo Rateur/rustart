@@ -4,7 +4,7 @@ export type Direction = 'left' | 'right' | 'up' | 'down'
 
 type Rect = { left: number; top: number; width: number; height: number }
 
-/** L'élément le plus proche dans une direction. À l'horizontale on reste sur la ligne ; à la verticale on prend la rangée voisine, même décalée. */
+/** The nearest element in a direction. Horizontally it stays on the row; vertically it takes the next row, even offset. */
 export function nearest(from: Rect, to: Rect[], direction: Direction) {
   const center = (r: Rect) => [r.left + r.width / 2, r.top + r.height / 2]
   const [x, y] = center(from)
@@ -28,7 +28,7 @@ export function move(direction: Direction) {
   if (!active || active === document.body) return document.querySelector<HTMLElement>('[data-first]')?.focus()
   const others = all.filter((el) => el !== active)
   const pick = (from: HTMLElement[]) => from[nearest(active.getBoundingClientRect(), from.map((el) => el.getBoundingClientRect()), direction)]
-  // D'abord dans la même zone : sinon la barre flottante passerait avant les jaquettes du dessous.
+  // The same area first: otherwise the floating bar would come before the covers below it.
   const zone = active.closest('main')
   const next = pick(others.filter((el) => el.closest('main') === zone)) ?? pick(others)
   next?.focus()
@@ -37,13 +37,13 @@ export function move(direction: Direction) {
 
 const ARROWS: Record<string, Direction> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
 
-/** Flèches du clavier et manette (disposition standard : DualShock 4, DualSense, Xbox). */
+/** Arrow keys and controllers (standard layout: DualShock 4, DualSense, Xbox). */
 export function useNavigation(actions: { onTab: () => void; onBack: () => void }) {
   const latest = useRef(actions)
   useEffect(() => { latest.current = actions })
   const [pad, setPad] = useState(false)
 
-  // À la manette, le curseur disparaît et le focus se voit toujours ; la souris reprend la main dès qu'elle bouge.
+  // With a controller the cursor hides and the focus always shows; the mouse takes over as soon as it moves.
   useEffect(() => {
     document.documentElement.toggleAttribute('data-pad', pad)
     const onMouse = (event: PointerEvent) => { if (event.movementX || event.movementY) setPad(false) }
@@ -60,7 +60,7 @@ export function useNavigation(actions: { onTab: () => void; onBack: () => void }
       event.preventDefault()
       move(direction)
     }
-    // En capture pour les flèches haut et bas : le sélecteur d'onglets les prendrait pour lui.
+    // Captured for up and down: the tab picker would take them for itself.
     const onCapture = (event: KeyboardEvent) => {
       const direction = ARROWS[event.key]
       if ((direction === 'up' || direction === 'down') && (event.target as HTMLElement).matches('[role=radio], input[type=radio]')) {
@@ -78,7 +78,7 @@ export function useNavigation(actions: { onTab: () => void; onBack: () => void }
     const press = (action: string) => {
       const active = document.activeElement as HTMLElement | null
       const key = (name: string) => active?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
-      // Une liste ouverte se parcourt avec ses propres touches.
+      // An open list is walked with its own keys.
       const list = active?.closest('[role=listbox], [role=combobox][aria-expanded=true]')
       const arrow = Object.keys(ARROWS).find((name) => ARROWS[name] === action)
       if (arrow) list ? key(arrow) : move(ARROWS[arrow])
@@ -90,14 +90,14 @@ export function useNavigation(actions: { onTab: () => void; onBack: () => void }
       const gamepad = navigator.getGamepads().find(Boolean)
       if (!gamepad) return void (frame = 0)
       frame = requestAnimationFrame(poll)
-      // Un jeu au premier plan garde la manette pour lui.
+      // A game in front keeps the controller for itself.
       if (!document.hasFocus()) return
       const down = (i: number) => gamepad.buttons[i]?.pressed
       const [x = 0, y = 0] = gamepad.axes
       const action =
         down(14) || x < -0.6 ? 'left' : down(15) || x > 0.6 ? 'right' : down(12) || y < -0.6 ? 'up' : down(13) || y > 0.6 ? 'down'
         : down(0) ? 'ok' : down(1) ? 'back' : down(4) || down(5) ? 'tab' : ''
-      // Maintenue, une direction se répète : d'abord après 380 ms, puis toutes les 120 ms.
+      // Held, a direction repeats: first after 380 ms, then every 120 ms.
       const again = action === held
       if (again && !(Object.values(ARROWS).includes(action as Direction) && now - since > 380)) return
       since = again ? now - 260 : now
