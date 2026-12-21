@@ -4,6 +4,7 @@ mod hidden;
 mod history;
 mod launchers;
 mod meta;
+mod palette;
 mod processes;
 mod session;
 mod settings;
@@ -57,14 +58,14 @@ struct Game {
     genres: Vec<String>,
     has_folder: bool,
     #[serde(flatten)]
-    palette: art::Palette,
+    palette: palette::Palette,
 }
 
 impl Game {
     /// What the interface shows of a game; `minutes` are the ones Rustart counted, on top of the store's.
     fn new(
         found: &Found,
-        palette: art::Palette,
+        palette: palette::Palette,
         meta: meta::Meta,
         favorite: bool,
         minutes: u64,
@@ -102,7 +103,7 @@ fn cache(app: &AppHandle) -> Option<PathBuf> {
 }
 
 /// The colours of a game's hero art, from the local image when there is one: nothing to download to show the list.
-fn palette_of(game: &Found, cache: Option<&Path>) -> Option<art::Palette> {
+fn palette_of(game: &Found, cache: Option<&Path>) -> Option<palette::Palette> {
     let file = game
         .hero
         .local
@@ -113,11 +114,11 @@ fn palette_of(game: &Found, cache: Option<&Path>) -> Option<art::Palette> {
         Some(cache) => art::sized(cache, file, 64),
         None => file,
     };
-    art::palette_of(&small)
+    palette::palette_of(&small)
 }
 
 /// One palette per game, read in parallel; a game whose art can't be read gets the default one.
-fn palettes(found: &[Found], cache: Option<&Path>) -> Vec<art::Palette> {
+fn palettes(found: &[Found], cache: Option<&Path>) -> Vec<palette::Palette> {
     thread::scope(|scope| {
         let workers: Vec<_> = found
             .iter()
