@@ -13,7 +13,7 @@ Rustart never reads a store’s login, tokens or cookies, and never touches a ga
 ## What it asks the network for
 
 - Each game’s artwork, from its store’s servers.
-- The genres and studio of Steam and Microsoft Store games, once per game, from their public catalogues.
+- The genres of Steam and Microsoft Store games, once per game, from their public catalogues.
 - The latest version, from GitHub, once at start. The [settings](../settings/#updates) can turn it off.
 
 These servers see your IP address, as with any download.

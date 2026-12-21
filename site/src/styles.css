@@ -7,7 +7,7 @@
 
 @theme {
   /* One family, the logo's: Hubot Sans, heavy and wide for titles, at its plain width and a light weight for text. */
-  --font-sans: 'Hubot Sans Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Hubot Sans Variable', 'Hubot Fallback', system-ui, sans-serif;
   --font-display: var(--font-sans);
   /* docs/brand.md: ink and cream carry the page; ember and oxide stay in the mark. */
   --color-ink: #0b0b0f;
@@ -17,6 +17,12 @@
   /* One curve for what settles: quick out, long soft landing. */
   --ease-settle: cubic-bezier(.2, .8, .2, 1);
 }
+
+/* Until Hubot Sans arrives, Windows' own face scaled to its widths (measured: titles 8 %, text 3 % wider): the lines
+   break almost where they will, so the page moves by a line at most when it swaps in, under the opening's cover. */
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI'), local('Arial'); font-weight: 100 500; size-adjust: 103%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Semibold'), local('Arial Bold'); font-weight: 501 650; size-adjust: 103%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Bold'), local('Arial Bold'); font-weight: 651 1000; size-adjust: 108%; }
 
 :root { color-scheme: dark; --margin: clamp(20px, 3vw, 44px); }
 html { scroll-behavior: smooth; }

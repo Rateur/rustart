@@ -13,7 +13,7 @@ Rustart ne lit jamais les identifiants, jetons ou cookies d’un launcher, et ne
 ## Ce qu’il demande au réseau
 
 - Les illustrations de chaque jeu, aux serveurs de son launcher.
-- Les genres et le studio des jeux Steam et Microsoft Store, une fois par jeu, à leurs catalogues publics.
+- Les genres des jeux Steam et Microsoft Store, une fois par jeu, à leurs catalogues publics.
 - La dernière version, à GitHub, une fois au démarrage. Les [réglages](../settings/#mises-a-jour) peuvent le couper.
 
 Ces serveurs voient ton adresse IP, comme pour tout téléchargement.
