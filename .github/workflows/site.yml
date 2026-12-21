@@ -28,7 +28,12 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
+      # The site draws with the app's components: their own dependencies come from the app's lockfile.
+      - run: npm ci
+        working-directory: .
       - run: npm ci
       - run: npm run build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
