@@ -100,13 +100,14 @@ export function Playing() {
     <section ref={section} id="playing" aria-labelledby="playing-title" className="pt-section px-(--margin)">
       <div className="grid gap-x-10 gap-y-8 lg:grid-cols-12">
         <h2 id="playing-title" {...rise(0)} className="text-heading lg:col-span-4 lg:row-start-1">{p.title}</h2>
-        <div {...rise(1)} className="lg:col-span-8 lg:col-start-5 lg:row-span-2 lg:row-start-1">
+        <div {...rise(1)} className="min-w-0 lg:col-span-8 lg:col-start-5 lg:row-span-2 lg:row-start-1">
           <div className="grid">
             {shots.map((shot, i) => (
               <Shot key={i} game={game} shown={i === step}>{shot}</Shot>
             ))}
           </div>
-          <div data-ui className="mt-5 flex justify-center">
+          {/* On the narrowest phones the four steps run past the screen: they scroll, from the first. */}
+          <div data-ui className="mt-5 flex justify-center-safe overflow-x-auto [scrollbar-width:none]">
             <Tabs aria-label={p.stepsLabel} value={String(step)} onValueChange={(next) => setStep(Number(next))} options={p.steps.map((one, i) => ({ value: String(i), label: one.tab }))} />
           </div>
         </div>

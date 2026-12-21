@@ -224,7 +224,8 @@ export function Header({ where, lifted = true }: { where: Where; lifted?: boolea
         {/* The brand's horizontal lockup: the name's caps stand at a third of the mark's box, right against it. */}
         <a href={home} aria-label={t.home} className="mr-auto flex shrink-0 items-center rounded-lg">
           <Mark data-mark="" className="size-11" />
-          <img data-name src="/wordmark-dark.svg" alt="" width={1201.5} height={344} className="h-6 w-auto" />
+          {/* Under 360 px, the mark alone: the name would push the menu off the screen. */}
+          <img data-name src="/wordmark-dark.svg" alt="" width={1201.5} height={344} className="h-6 w-auto max-[22.5rem]:hidden" />
         </a>
         <nav aria-label={t.menu} className="hidden items-center gap-6 lg:flex">
           {links.map((link) => (

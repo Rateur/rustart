@@ -28,7 +28,8 @@
   --text-heading: clamp(32px, 3.2vw, 48px);
   --text-heading--line-height: 1.04;
   --text-heading--letter-spacing: -0.02em;
-  --text-title: clamp(40px, 5vw, 72px);
+  /* 40 px on a phone, down to where its longest word ("Troubleshooting") still fits a 320 px screen; 72 px on a desk. */
+  --text-title: max(min(40px, 12vw - 7px), min(5vw, 72px));
   --text-title--line-height: .98;
   --text-title--letter-spacing: -0.03em;
   /* The room between two sections of the home page (`pt-section`, `mt-section`). */
@@ -44,8 +45,10 @@
 @font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Black'), local('Arial Black'); font-weight: 751 1000; size-adjust: 112%; }
 
 /* The page's side margin, and the height of the header that stays at the top (frame.tsx): what sits under it is placed
-   from it. */
-:root { color-scheme: dark; --margin: clamp(20px, 3vw, 44px); --header: 76px; }
+   from it. Past 1600 px of content the margin grows instead: every band pads its content with it, so the content stays
+   1600 px wide and centred (the type scale tops out there, and the launcher's art is 1600 px wide) while the bands'
+   own backgrounds still run edge to edge. */
+:root { color-scheme: dark; --margin: max(clamp(20px, 3vw, 44px), (100vw - 1600px) / 2); --header: 76px; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--color-ink); color: var(--color-cream); font: 430 18px/1.6 var(--font-sans); letter-spacing: .003em; -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--color-cream); color: var(--color-ink); }
