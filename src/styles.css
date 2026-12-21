@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+
+/* L'appli est toujours sombre, quel que soit le thème du système. */
+@custom-variant dark (&);
+
+@theme {
+  --font-sans: 'Inter Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+}
+
+:root { color-scheme: dark; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: #06080d; color: #fff; overflow: clip; -webkit-font-smoothing: antialiased; user-select: none; }
+
+@keyframes hero-in { from { opacity: 0; } }
+.hero { animation: hero-in .5s ease-out; }
+
+/* Le focus se voit à la manette et au clavier, pas à la souris. */
+.card:focus-visible, [data-pad] :focus:not(input), [data-pad] :has(> input:focus) { outline: 3px solid #fff; outline-offset: 4px; }
+[data-pad] * { cursor: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero { animation: none; }
+  .card, .card * { transition: none !important; }
+}
