@@ -1,13 +1,13 @@
-import { CloudDownloadIcon, PlayIcon, ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
+import { CloudDownloadIcon, FolderOpenIcon, PlayIcon, StarIcon, ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useState } from 'react'
 
-import { art, launch, type Game, type Program } from '@/backend'
+import { art, launch, openFolder, type Game, type Program } from '@/backend'
 import { GlassActionButton, GlassButton } from '@/components/liquid-glass'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
 import { toast } from '@/components/liquid-glass/glass-toast'
-import { lastPlayed, memory, message, t } from '@/i18n'
+import { duration, lastPlayed, memory, message, t } from '@/i18n'
 
 export type HomeProps = {
   game: Game
@@ -15,6 +15,7 @@ export type HomeProps = {
   hidden: boolean
   onHide: () => void
   onShow: () => void
+  onFavorite: (favorite: boolean) => void
   onPick: (game: Game) => void
   programs: Program[]
   onProgram: (program: Program, close: boolean) => void
@@ -22,13 +23,19 @@ export type HomeProps = {
   onPlaying: () => void
 }
 
-export function Home({ game, games, hidden, onHide, onShow, onPick, programs, onProgram, onPrograms, onPlaying }: HomeProps) {
+export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, programs, onProgram, onPrograms, onPlaying }: HomeProps) {
   const [step, setStep] = useState('')
   const toClose = programs.filter((program) => program.close)
-  const recent = games.filter((one) => one.lastPlayed).slice(0, 7)
+  // Favourites first, then the most recently played.
+  const recent = [...games.filter((one) => one.favorite), ...games.filter((one) => one.lastPlayed && !one.favorite)].slice(0, 7)
   const shelf = recent.includes(game) ? recent : [game, ...recent.slice(0, 6)]
   const when = lastPlayed(game.lastPlayed)
-  const facts = !game.installed ? t.notInstalled(game.store) : when ? t.played(game.store, when) : game.store
+  const facts = [
+    !game.installed ? t.notInstalled(game.store) : when ? t.played(game.store, when) : game.store,
+    game.playtime ? t.playtime(duration(game.playtime)) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <main className="absolute inset-0 flex flex-col justify-end gap-10 px-[clamp(20px,5vw,80px)] pb-10">
@@ -72,6 +79,25 @@ export function Home({ game, games, hidden, onHide, onShow, onPick, programs, on
               >
                 {hidden ? t.show : t.hide}
               </GlassButton>
+              <GlassButton
+                size="lg"
+                data-glass-fill=""
+                className={`w-12 px-0! text-[17px] ${game.favorite ? 'bg-white! text-black' : 'bg-(--glass-tint)!'}`}
+                icon={<HugeiconsIcon icon={StarIcon} />}
+                aria-label={game.favorite ? t.removeFavorite : t.addFavorite}
+                aria-pressed={game.favorite}
+                onClick={() => onFavorite(!game.favorite)}
+              />
+              {game.hasFolder && (
+                <GlassButton
+                  size="lg"
+                  data-glass-fill=""
+                  className="w-12 bg-(--glass-tint)! px-0! text-[17px]"
+                  icon={<HugeiconsIcon icon={FolderOpenIcon} />}
+                  aria-label={t.openFolder}
+                  onClick={() => openFolder(game).catch((error) => toast.error(message(error)))}
+                />
+              )}
             </>
           ) : (
             <GlassButton

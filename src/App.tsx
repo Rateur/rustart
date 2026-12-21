@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { lastSession, library, onSessionEnded, programs as runningPrograms, setClose, setHidden, type Ended, type Game, type Program } from '@/backend'
+import { lastSession, library, loadGames, loadMeta, onSessionEnded, programs as runningPrograms, setClose, setFavorite, setHidden, type Ended, type Game, type Program } from '@/backend'
 import { Backdrop } from '@/components/Backdrop'
 import { setGlassTempo } from '@/components/liquid-glass'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
@@ -9,12 +9,16 @@ import { Tabs } from '@/components/Tabs'
 import { t } from '@/i18n'
 import { useNavigation } from '@/navigation'
 import { Home } from '@/screens/Home'
+import { Launchers } from '@/screens/Launchers'
 import { Library } from '@/screens/Library'
 import { Playing } from '@/screens/Playing'
 
 setGlassTempo('quick')
 
-type View = 'home' | 'library' | 'playing'
+type Tab = 'home' | 'library' | 'launchers'
+type View = Tab | 'playing'
+
+const TABS: Tab[] = ['home', 'library', 'launchers']
 
 const newest = (a: Game, b: Game) => b.lastPlayed - a.lastPlayed || a.name.localeCompare(b.name)
 
@@ -27,8 +31,8 @@ export default function App() {
   const [programs, setPrograms] = useState<Program[]>([])
 
   const pad = useNavigation({
-    onTab: () => setView((now) => (now === 'home' ? 'library' : now === 'library' ? 'home' : now)),
-    onBack: () => setView((now) => (now === 'library' ? 'home' : now)),
+    onTab: () => setView((now) => (now === 'playing' ? now : TABS[(TABS.indexOf(now) + 1) % TABS.length])),
+    onBack: () => setView((now) => (now === 'playing' ? now : 'home')),
   })
 
   // The glass takes the game's tint. Set on <html>, every glass reads it at once.
@@ -56,6 +60,22 @@ export default function App() {
     const { title, description } = t.shown(picked.name)
     toast.success(title, { description })
   }
+  const favorite = async (picked: Game, value: boolean) => {
+    await setFavorite(picked, value)
+    const update = (one: Game) => (one.id === picked.id ? { ...one, favorite: value } : one)
+    setGames((now) => now.map(update))
+    setUnlocked((now) => now && now.map(update))
+    setGame(update)
+  }
+  // Genres come from the stores' catalogues after the library shows; the next read has them cached.
+  const addMeta = () => loadMeta().then((meta) => setGames((now) => now.map((one) => ({ ...one, ...meta[one.id] }))))
+  // A game installed while Rustart was in the background shows up when it comes back to the front.
+  const refresh = async () => {
+    const fresh = await loadGames()
+    setGames(fresh)
+    setGame((now) => fresh.find((one) => one.id === now.id) ?? now)
+    addMeta()
+  }
   const refreshPrograms = () => runningPrograms().then(setPrograms)
   const toggleProgram = (program: Program, close: boolean) => {
     setPrograms((now) => now.map((one) => (one.path === program.path ? { ...one, close } : one)))
@@ -77,14 +97,21 @@ export default function App() {
     }
     lastSession().then(report)
     refreshPrograms()
+    addMeta()
     const unlisten = onSessionEnded(report)
-    return () => void unlisten.then((stop) => stop())
+    addEventListener('focus', refresh)
+    return () => {
+      removeEventListener('focus', refresh)
+      void unlisten.then((stop) => stop())
+    }
   }, [])
 
   return (
     <div className="relative h-full overflow-clip" style={{ background: game.deep }}>
       {view === 'library' ? (
         <Library current={game} games={games} unlocked={unlocked} onUnlock={setUnlocked} onOpen={open} />
+      ) : view === 'launchers' ? (
+        <Launchers current={game} games={games} />
       ) : (
         <>
           <Backdrop game={game} />
@@ -95,6 +122,7 @@ export default function App() {
               hidden={!!unlocked?.some((one) => one.id === game.id)}
               onHide={() => hide(game)}
               onShow={() => show(game)}
+              onFavorite={(value) => favorite(game, value)}
               onPick={setGame}
               programs={programs}
               onProgram={toggleProgram}
@@ -112,7 +140,7 @@ export default function App() {
             aria-label="Navigation"
             value={view}
             onValueChange={(next) => setView(next as View)}
-            options={[{ value: 'home', label: t.home }, { value: 'library', label: t.library }]}
+            options={TABS.map((value) => ({ value, label: t[value] }))}
           />
         </nav>
       )}

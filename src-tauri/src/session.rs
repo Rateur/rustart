@@ -543,6 +543,9 @@ fn finish(app: &AppHandle, started: Option<Instant>) {
     if let Some(file) = pending_file(app) {
         let _ = std::fs::remove_file(file);
     }
+    if let Some(at) = started {
+        crate::history::add(app, &session.game.id, at.elapsed().as_secs() / 60);
+    }
     let ended = Ended {
         game: session.game.name.clone(),
         started: started.is_some(),
@@ -621,6 +624,10 @@ mod tests {
             card: art,
             launch: (String::new(), String::new()),
             folder: Some(folder),
+            meta: Default::default(),
+            catalog: None,
+            size: None,
+            playtime: 0,
         }
     }
 

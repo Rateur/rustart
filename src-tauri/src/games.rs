@@ -2,6 +2,7 @@
 
 use std::{
     env, fs,
+    os::windows::process::CommandExt,
     path::{Path, PathBuf},
 };
 
@@ -10,6 +11,8 @@ use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::Value;
 use winreg::{RegKey, enums::*};
+
+use crate::meta::{Catalog, Meta, genres};
 
 /// An image: the sharpest version to download, then the store's local copy.
 #[derive(Clone)]
@@ -39,6 +42,14 @@ pub struct Found {
     pub launch: (String, String),
     /// The folder the game's processes run from, to know when it's open or closed.
     pub folder: Option<PathBuf>,
+    /// Genres and studio, when the store keeps them on disk.
+    pub meta: Meta,
+    /// Where to ask for them otherwise.
+    pub catalog: Option<Catalog>,
+    /// Bytes on disk, when the store writes it down.
+    pub size: Option<u64>,
+    /// Minutes the store itself counted, before Rustart did.
+    pub playtime: u64,
 }
 
 /// Installed by a store, but not games.
@@ -135,6 +146,10 @@ fn steam_game(acf: &str, cache: &Path, steamapps: &Path) -> Option<Found> {
         card: art(&["library_600x900.jpg", "library_capsule.jpg"])?,
         launch: explorer(format!("steam://rungameid/{appid}")),
         folder: field("installdir").map(|dir| steamapps.join("common").join(dir)),
+        size: field("SizeOnDisk").and_then(|size| size.parse().ok()),
+        catalog: Some(Catalog::Steam(appid)),
+        meta: Meta::default(),
+        playtime: 0,
     })
 }
 
@@ -177,6 +192,18 @@ fn epic() -> Option<Vec<Found>> {
             // The address Epic itself writes in its shortcuts.
             launch: explorer(format!("com.epicgames.launcher://apps/{namespace}%3A{catalog_id}%3A{app}?action=launch&silent=true")),
             folder: item["InstallLocation"].as_str().map(PathBuf::from),
+            size: item["InstallSize"].as_u64(),
+            // Epic's catalogue cache has the studio but no genres.
+            meta: Meta {
+                genres: vec![],
+                developer: catalog
+                    .iter()
+                    .find(|entry| entry["id"] == catalog_id)
+                    .and_then(|entry| entry["developer"].as_str())
+                    .map(String::from),
+            },
+            catalog: None,
+            playtime: 0,
         })
     });
     Some(games.collect())
@@ -199,10 +226,12 @@ fn gog() -> Option<Vec<Found>> {
     };
     let sql = format!(
         "SELECT b.productId, b.installationPath, {}, {}, \
-         (SELECT MAX(CAST(strftime('%s', lastPlayedDate) AS INTEGER)) FROM LastPlayedDates WHERE gameReleaseKey = 'gog_' || b.productId) \
+         (SELECT MAX(CAST(strftime('%s', lastPlayedDate) AS INTEGER)) FROM LastPlayedDates WHERE gameReleaseKey = 'gog_' || b.productId), \
+         {}, (SELECT MAX(minutesInGame) FROM GameTimes WHERE releaseKey = 'gog_' || b.productId) \
          FROM InstalledBaseProducts b",
         piece("title"),
-        piece("originalImages")
+        piece("originalImages"),
+        piece("meta")
     );
     let mut query = db.prepare(&sql).ok()?;
     let rows = query
@@ -213,12 +242,14 @@ fn gog() -> Option<Vec<Found>> {
                 row.get::<_, Option<String>>(2)?,
                 row.get::<_, Option<String>>(3)?,
                 row.get::<_, Option<i64>>(4)?,
+                row.get::<_, Option<String>>(5)?,
+                row.get::<_, Option<i64>>(6)?,
             ))
         })
         .ok()?;
     let games = rows
         .flatten()
-        .filter_map(|(id, path, title, images, last)| {
+        .filter_map(|(id, path, title, images, last, meta, minutes)| {
             let title: Value = serde_json::from_str(&title?).ok()?;
             let images: Value =
                 serde_json::from_str(&images.unwrap_or_default()).unwrap_or_default();
@@ -265,6 +296,23 @@ fn gog() -> Option<Vec<Found>> {
                     format!("/command=runGame /gameId={id} /path=\"{path}\""),
                 ),
                 folder: Some(PathBuf::from(&path)),
+                meta: {
+                    let meta: Value =
+                        serde_json::from_str(&meta.unwrap_or_default()).unwrap_or_default();
+                    Meta {
+                        genres: genres(
+                            meta["genres"]
+                                .as_array()
+                                .into_iter()
+                                .flatten()
+                                .filter_map(Value::as_str),
+                        ),
+                        developer: meta["developers"][0].as_str().map(String::from),
+                    }
+                },
+                catalog: None,
+                size: None,
+                playtime: minutes.unwrap_or(0).max(0) as u64,
             })
         });
     Some(games.collect())
@@ -328,6 +376,10 @@ fn xbox() -> Option<Vec<Found>> {
                 attribute(&manifest, "<Application ", "Id")?
             )),
             folder: Some(folder.path()),
+            catalog: Some(Catalog::Microsoft(store_id.to_string())),
+            meta: Meta::default(),
+            size: None,
+            playtime: 0,
         })
     });
     Some(games.collect())
@@ -394,6 +446,13 @@ fn modrinth() -> Option<Vec<Found>> {
             )),
             // Minecraft runs in Java, from the Java of the profile: followed by the Java processes it starts.
             folder: None,
+            meta: Meta {
+                genres: vec!["sandbox".into()],
+                developer: Some("Mojang Studios".into()),
+            },
+            catalog: None,
+            size: None,
+            playtime: 0,
         }
     });
     Some(games.collect())
@@ -402,6 +461,16 @@ fn modrinth() -> Option<Vec<Found>> {
 /// Explorer opens `steam://` and `shell:AppsFolder\…` addresses like a double-click, without a console.
 fn explorer(target: String) -> (String, String) {
     ("explorer.exe".into(), target)
+}
+
+/// Opens a folder or a store's link as a double-click would.
+pub fn open(target: &str) -> Result<(), String> {
+    let (program, args) = explorer(target.to_string());
+    std::process::Command::new(program)
+        .raw_arg(args)
+        .spawn()
+        .map(drop)
+        .map_err(|error| error.to_string())
 }
 
 fn registry(root: winreg::HKEY, path: &str, name: &str) -> Option<String> {
