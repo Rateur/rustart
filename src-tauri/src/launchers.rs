@@ -34,58 +34,102 @@ enum Find {
     Program(fn() -> Option<PathBuf>),
 }
 
-const STORES: [(&str, &str, Find); 13] = [
-    ("steam", "Steam", Find::Link("steam", "steam://open/main")),
-    (
-        "epic",
-        "Epic Games",
-        Find::Link("com.epicgames.launcher", "com.epicgames.launcher://store"),
-    ),
-    ("gog", "GOG Galaxy", Find::Link("goggalaxy", "goggalaxy://")),
-    (
-        "xbox",
-        "Xbox",
-        Find::App("Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App"),
-    ),
-    (
-        "store",
-        "Microsoft Store",
-        Find::App("Microsoft.WindowsStore_8wekyb3d8bbwe!App"),
-    ),
-    ("ea", "EA app", Find::Link("origin2", "origin2://")),
-    (
-        "ubisoft",
-        "Ubisoft Connect",
-        Find::Link("uplay", "uplay://"),
-    ),
-    (
-        "battlenet",
-        "Battle.net",
-        Find::Link("battlenet", "battlenet://"),
-    ),
-    (
-        "rockstar",
-        "Rockstar Games",
-        Find::Link("rockstar", "rockstar://"),
-    ),
-    (
-        "modrinth",
-        "Modrinth",
-        Find::Link("modrinth", "modrinth://"),
-    ),
-    (
-        "minecraft",
-        "Minecraft Launcher",
-        Find::App("Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft"),
-    ),
-    ("hoyoplay", "HoYoPlay", Find::Program(hoyoplay)),
-    ("gryphlink", "GRYPHLINK", Find::Program(gryphlink)),
+/// A store Rustart knows how to find.
+struct Store {
+    id: &'static str,
+    name: &'static str,
+    /// The name its games carry in the library, for the stores that have games Rustart reads.
+    store: Option<&'static str>,
+    find: Find,
+}
+
+const STORES: &[Store] = &[
+    Store {
+        id: "steam",
+        name: "Steam",
+        store: Some("Steam"),
+        find: Find::Link("steam", "steam://open/main"),
+    },
+    Store {
+        id: "epic",
+        name: "Epic Games",
+        store: Some("Epic"),
+        find: Find::Link("com.epicgames.launcher", "com.epicgames.launcher://store"),
+    },
+    Store {
+        id: "gog",
+        name: "GOG Galaxy",
+        store: Some("GOG"),
+        find: Find::Link("goggalaxy", "goggalaxy://"),
+    },
+    Store {
+        id: "xbox",
+        name: "Xbox",
+        store: Some("Xbox"),
+        find: Find::App("Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App"),
+    },
+    Store {
+        id: "store",
+        name: "Microsoft Store",
+        store: None,
+        find: Find::App("Microsoft.WindowsStore_8wekyb3d8bbwe!App"),
+    },
+    Store {
+        id: "ea",
+        name: "EA app",
+        store: None,
+        find: Find::Link("origin2", "origin2://"),
+    },
+    Store {
+        id: "ubisoft",
+        name: "Ubisoft Connect",
+        store: None,
+        find: Find::Link("uplay", "uplay://"),
+    },
+    Store {
+        id: "battlenet",
+        name: "Battle.net",
+        store: None,
+        find: Find::Link("battlenet", "battlenet://"),
+    },
+    Store {
+        id: "rockstar",
+        name: "Rockstar Games",
+        store: None,
+        find: Find::Link("rockstar", "rockstar://"),
+    },
+    Store {
+        id: "modrinth",
+        name: "Modrinth",
+        store: Some("Modrinth"),
+        find: Find::Link("modrinth", "modrinth://"),
+    },
+    Store {
+        id: "minecraft",
+        name: "Minecraft Launcher",
+        store: None,
+        find: Find::App("Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft"),
+    },
+    Store {
+        id: "hoyoplay",
+        name: "HoYoPlay",
+        store: None,
+        find: Find::Program(hoyoplay),
+    },
+    Store {
+        id: "gryphlink",
+        name: "GRYPHLINK",
+        store: None,
+        find: Find::Program(gryphlink),
+    },
 ];
 
 #[derive(Serialize)]
 pub struct Launcher {
     pub id: &'static str,
     pub name: &'static str,
+    /// The `store` of the games it installed, to count them in the library.
+    pub store: Option<&'static str>,
 }
 
 /// What opens a store, and the file or app its icon is drawn from.
@@ -175,26 +219,31 @@ fn gryphlink() -> Option<PathBuf> {
 pub fn installed() -> Vec<Launcher> {
     STORES
         .iter()
-        .filter(|(.., find)| locate(find).is_some())
-        .map(|&(id, name, _)| Launcher { id, name })
+        .filter(|store| locate(&store.find).is_some())
+        .map(|store| Launcher {
+            id: store.id,
+            name: store.name,
+            store: store.store,
+        })
         .collect()
 }
 
-fn find(id: &str) -> Option<Located> {
+/// Where the store with this id is on this PC, if it is installed.
+fn located(id: &str) -> Option<Located> {
     STORES
         .iter()
-        .find(|(store, ..)| *store == id)
-        .and_then(|(.., find)| locate(find))
+        .find(|store| store.id == id)
+        .and_then(|store| locate(&store.find))
 }
 
 /// What to open for this store: its link, its app or its program.
 pub fn link(id: &str) -> Option<String> {
-    find(id).map(|located| located.open)
+    located(id).map(|located| located.open)
 }
 
 /// The store's icon as a 256 px PNG with its transparency, as Explorer draws it.
 pub fn icon(id: &str) -> Option<Vec<u8>> {
-    let source = find(id)?.icon;
+    let source = located(id)?.icon;
     // SAFETY: COM is started on this thread before the shell is asked; every handle made here is freed here, and
     // the pixel buffer is exactly `width × height × 4` bytes, the 32-bit top-down bitmap GetDIBits is told to write.
     unsafe {

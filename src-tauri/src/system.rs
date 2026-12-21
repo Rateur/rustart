@@ -56,7 +56,8 @@ pub struct Drive {
     pub total: u64,
 }
 
-fn wide(text: &str) -> Vec<u16> {
+/// A string as the NUL-terminated UTF-16 Windows reads.
+pub(crate) fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(Some(0)).collect()
 }
 

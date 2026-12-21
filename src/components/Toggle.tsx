@@ -16,7 +16,7 @@ export function Toggle({ label, checked, onChange }: ToggleProps) {
         onClick={() => onChange(!checked)}
         className="relative h-7 w-16 shrink-0 cursor-pointer rounded-full bg-white/25 transition-colors duration-200 outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 focus-visible:ring-offset-black aria-checked:bg-[#34c759]"
       >
-        <span aria-hidden className={`absolute top-0.5 left-0.5 h-6 w-[38px] rounded-full bg-white shadow-md transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${checked ? 'translate-x-[22px]' : ''}`} />
+        <span aria-hidden className={`absolute top-0.5 left-0.5 h-6 w-[38px] rounded-full bg-white shadow-md transition-transform duration-200 ease-glide motion-reduce:transition-none ${checked ? 'translate-x-[22px]' : ''}`} />
       </button>
     )
   return (

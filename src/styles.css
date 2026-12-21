@@ -6,6 +6,18 @@
 @theme {
   --font-sans: 'Mona Sans Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   --font-display: 'Hubot Sans Variable', 'Mona Sans Variable', 'Segoe UI Variable', sans-serif;
+  /* The page's side margin: `px-gutter`, `left-gutter`… */
+  --spacing-gutter: clamp(20px, 5vw, 80px);
+  /* How things settle: quick, then slow to stop. `ease-glide`. */
+  --ease-glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The big title of a screen about one game: `display-title`. */
+@utility display-title {
+  font-size: clamp(40px, 5.4vw, 84px);
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
 
 :root { color-scheme: dark; }

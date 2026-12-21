@@ -77,7 +77,7 @@ Il reste léger. Mesuré sur la version 0.1.0, sur un PC portable sous Windows 1
 Rustart ne collecte rien : pas de compte, pas de télémétrie, pas de statistiques, pas de rapports de plantage.
 
 - **Ce qu'il lit.** Les fichiers que chaque launcher garde sur les jeux qu'il a installés : les dossiers de bibliothèque et manifestes de Steam, les manifestes et le cache de catalogue d'Epic, une copie de la base de GOG Galaxy, la config de chaque jeu Xbox, et la table des profils d'une copie de la base de Modrinth. Les deux copies sont supprimées une fois lues. Rustart ne lit jamais les identifiants, jetons ou cookies d'un launcher, et ne touche jamais au processus ni à la mémoire d'un jeu.
-- **Ce qu'il demande au réseau.** Les illustrations de chaque jeu, aux serveurs de son launcher ; les genres et le studio des jeux Steam et Microsoft Store, une fois par jeu, à leurs catalogues publics ; et la dernière version, à GitHub, une fois au démarrage, ce que les réglages peuvent couper. Ces serveurs voient ton adresse IP, comme pour tout téléchargement.
+- **Ce qu'il demande au réseau.** Les illustrations de chaque jeu, aux serveurs de son launcher ; les genres des jeux Steam et Microsoft Store, une fois par jeu, à leurs catalogues publics ; et la dernière version, à GitHub, une fois au démarrage, ce que les réglages peuvent couper. Ces serveurs voient ton adresse IP, comme pour tout téléchargement.
 - **Ce qu'il garde.** Tes réglages, tes favoris, les jeux masqués avec une empreinte Argon2 de leur mot de passe (jamais le mot de passe lui-même), et le temps passé sur chaque jeu. Tout reste dans le dossier de Rustart sur ce PC.
 
 ## Contribuer

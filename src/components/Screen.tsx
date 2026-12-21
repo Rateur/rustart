@@ -11,7 +11,7 @@ export function Screen({ colors, title, hint, narrow, children }: ScreenProps) {
   return (
     <>
       <Ambient mesh={colors.mesh} />
-      <main className="absolute inset-0 overflow-y-auto px-[clamp(20px,5vw,80px)] pt-28 pb-36 [scrollbar-width:none]">
+      <main className="absolute inset-0 overflow-y-auto px-gutter pt-28 pb-36 [scrollbar-width:none]">
         <div className={narrow ? 'mx-auto max-w-[880px]' : undefined}>
           <h1 className="text-[44px] leading-tight font-bold tracking-[-0.03em]">{title}</h1>
           {hint && <p className="mt-2 max-w-[40em] text-xl text-white/80">{hint}</p>}

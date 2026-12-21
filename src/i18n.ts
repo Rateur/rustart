@@ -1,13 +1,22 @@
 // Every word the interface shows, in English and French. A screen reads `t.play` or `t.closes(2)`: a missing
-// translation is a type error, not a blank button. The language is the one chosen in the settings, else Windows'.
+// translation is a type error, not a blank button, and so is a missing error message or genre name. The language is
+// the one chosen in the settings, else the system's.
 
 import { settings } from '@/backend'
+
+/** The codes the Rust core sends as errors (`Err("wrong-password")`…). */
+type ErrorCode = 'wrong-password' | 'empty-password' | 'already-playing' | 'unknown-game' | 'unknown-launcher' | 'dev-build' | 'up-to-date'
+
+/** The genre keys every store maps to (Rust: `meta::genre_keys`). */
+type GenreKey = 'action' | 'adventure' | 'rpg' | 'strategy' | 'simulation' | 'sports' | 'racing' | 'indie' | 'casual' | 'puzzle' | 'platformer' | 'shooter' | 'sandbox' | 'horror' | 'fighting' | 'multiplayer'
 
 const en = {
   locale: 'en-GB',
   home: 'Home',
   library: 'Library',
   launchers: 'Launchers',
+  navigation: 'Navigation',
+  notifications: 'Notifications',
   // Home
   play: 'Play',
   preparing: 'Getting ready',
@@ -71,7 +80,7 @@ const en = {
     horror: 'Horror',
     fighting: 'Fighting',
     multiplayer: 'Multiplayer',
-  } as Record<string, string>,
+  } satisfies Record<GenreKey, string>,
   // Launchers
   launchersTitle: 'Your launchers',
   launchersHint: 'Install a game in its launcher: it shows up in your library on its own.',
@@ -166,7 +175,7 @@ const en = {
     'unknown-launcher': 'This launcher is no longer installed',
     'dev-build': 'A development build doesn’t update itself',
     'up-to-date': 'Rustart is up to date',
-  } as Record<string, string>,
+  } satisfies Record<ErrorCode, string>,
 }
 
 const fr: typeof en = {
@@ -174,6 +183,8 @@ const fr: typeof en = {
   home: 'Accueil',
   library: 'Bibliothèque',
   launchers: 'Launchers',
+  navigation: 'Navigation',
+  notifications: 'Notifications',
   play: 'Jouer',
   preparing: 'Préparation',
   started: 'C’est parti',
@@ -332,7 +343,10 @@ export const t = language === 'fr' ? fr : en
 document.documentElement.lang = language
 
 /** A message from the Rust core in the interface's words: its error code translated, else as it came. */
-export const message = (error: unknown) => t.errors[String(error)] ?? String(error)
+export const message = (error: unknown) => {
+  const code = String(error)
+  return Object.hasOwn(t.errors, code) ? t.errors[code as ErrorCode] : code
+}
 
 /** When a game was last played, in words: “today”, “on 3 December”, or empty if never. */
 export function lastPlayed(seconds: number) {
@@ -353,4 +367,4 @@ export function size(bytes: number) {
 export const duration = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60).toLocaleString(t.locale)} h`)
 
 /** A genre key in the interface's words; a genre no store shares stays as the store wrote it. */
-export const genre = (key: string) => t.genres[key] ?? key.charAt(0).toUpperCase() + key.slice(1)
+export const genre = (key: string) => (Object.hasOwn(t.genres, key) ? t.genres[key as GenreKey] : key.charAt(0).toUpperCase() + key.slice(1))

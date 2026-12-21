@@ -3,14 +3,13 @@
 //!
 //! Programs are asked to close (`WM_CLOSE`) and never forced: one that refuses, to save its work, stays open. The
 //! game itself is forced only when the user asks Rustart to quit it and it hasn't closed within a few seconds.
+//!
+//! Rustart never reads or writes a game's memory and never injects into it: it only sees which processes run from
+//! the game's folder, and ends them when the user presses Quit the game.
 
 use std::{
     collections::{BTreeSet, HashSet},
-    ffi::{OsString, c_void},
-    os::windows::{
-        ffi::{OsStrExt, OsStringExt},
-        process::CommandExt,
-    },
+    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
     sync::{Mutex, MutexGuard},
@@ -25,23 +24,15 @@ use tauri::{
     tray::TrayIconBuilder,
 };
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, HWND, INVALID_HANDLE_VALUE, LPARAM, TRUE},
-    Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW},
-    System::{
-        Diagnostics::ToolHelp::{
-            CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
-            TH32CS_SNAPPROCESS,
-        },
-        ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS},
-        Threading::{
-            DETACHED_PROCESS, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
-            QueryFullProcessImageNameW, TerminateProcess,
-        },
-    },
-    UI::WindowsAndMessaging::{EnumWindows, GetWindowThreadProcessId, PostMessageW, WM_CLOSE},
+    Foundation::CloseHandle,
+    System::Threading::{DETACHED_PROCESS, OpenProcess, PROCESS_TERMINATE, TerminateProcess},
 };
 
-use crate::{games::Found, store};
+use crate::{
+    games::Found,
+    processes::{Process, ask_to_close, display_name, processes, wait_gone, windows_of_all},
+    store,
+};
 
 const GRACE: Duration = Duration::from_secs(5); // a program asked to close gets this long
 const QUIT_GRACE: Duration = Duration::from_secs(8); // the game, when the user quits it from Rustart
@@ -49,175 +40,8 @@ const START_TIMEOUT: Duration = Duration::from_secs(300); // a store may update 
 const POLL: Duration = Duration::from_millis(1500);
 const HANDOVER: Duration = Duration::from_secs(4); // the game's window takes the screen before ours goes
 const TRAY: &str = "session";
-
-/// A running process and the memory it uses.
-pub struct Process {
-    pub pid: u32,
-    pub path: PathBuf,
-    pub memory: u64,
-}
-
-/// Every process Rustart may look at: those of other users or of the system don't open and are left out.
-pub fn processes() -> Vec<Process> {
-    let mut list = Vec::new();
-    // SAFETY: the snapshot handle is checked, closed once, and the entry's size is set before the first call.
-    unsafe {
-        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-        if snapshot == INVALID_HANDLE_VALUE {
-            return list;
-        }
-        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
-        entry.dwSize = size_of::<PROCESSENTRY32W>() as u32;
-        let mut more = Process32FirstW(snapshot, &mut entry);
-        while more != 0 {
-            list.extend(open(entry.th32ProcessID));
-            more = Process32NextW(snapshot, &mut entry);
-        }
-        CloseHandle(snapshot);
-    }
-    list
-}
-
-fn open(pid: u32) -> Option<Process> {
-    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
-    if handle.is_null() {
-        return None;
-    }
-    let mut buffer = [0u16; 1024];
-    let mut length = buffer.len() as u32;
-    let named = unsafe { QueryFullProcessImageNameW(handle, 0, buffer.as_mut_ptr(), &mut length) };
-    let mut counters: PROCESS_MEMORY_COUNTERS = unsafe { std::mem::zeroed() };
-    let sized = unsafe {
-        GetProcessMemoryInfo(
-            handle,
-            &mut counters,
-            size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
-        )
-    };
-    unsafe { CloseHandle(handle) };
-    (named != 0).then(|| Process {
-        pid,
-        path: PathBuf::from(OsString::from_wide(&buffer[..length as usize])),
-        memory: if sized != 0 {
-            counters.WorkingSetSize as u64
-        } else {
-            0
-        },
-    })
-}
-
-/// The top-level windows of these processes, hidden ones included: a program in the tray listens on those.
-fn windows(pids: &HashSet<u32>) -> Vec<HWND> {
-    struct Search<'a> {
-        pids: &'a HashSet<u32>,
-        found: Vec<HWND>,
-    }
-    unsafe extern "system" fn each(window: HWND, data: LPARAM) -> i32 {
-        // SAFETY: `data` is the `&mut Search` passed to `EnumWindows` below, alive for the whole call.
-        let search = unsafe { &mut *(data as *mut Search) };
-        let mut pid = 0;
-        unsafe { GetWindowThreadProcessId(window, &mut pid) };
-        if search.pids.contains(&pid) {
-            search.found.push(window);
-        }
-        TRUE
-    }
-    let mut search = Search {
-        pids,
-        found: Vec::new(),
-    };
-    unsafe { EnumWindows(Some(each), &mut search as *mut Search as LPARAM) };
-    search.found
-}
-
-/// Asks these processes to close, as the window's close button would.
-fn ask_to_close(pids: &HashSet<u32>) {
-    for window in windows(pids) {
-        unsafe { PostMessageW(window, WM_CLOSE, 0, 0) };
-    }
-}
-
-fn alive(pids: &HashSet<u32>) -> HashSet<u32> {
-    processes()
-        .into_iter()
-        .map(|process| process.pid)
-        .filter(|pid| pids.contains(pid))
-        .collect()
-}
-
-/// Waits until these processes are gone, at most `limit`. Returns those still running.
-fn wait_gone(pids: &HashSet<u32>, limit: Duration) -> HashSet<u32> {
-    let end = Instant::now() + limit;
-    loop {
-        let left = alive(pids);
-        if left.is_empty() || Instant::now() >= end {
-            return left;
-        }
-        thread::sleep(Duration::from_millis(250));
-    }
-}
-
-fn wide(text: &str) -> Vec<u16> {
-    std::ffi::OsStr::new(text)
-        .encode_wide()
-        .chain(Some(0))
-        .collect()
-}
-
-/// The name a program gives itself in its file's details ("Wallpaper Engine"), else its file name.
-fn display_name(path: &Path) -> String {
-    let fallback = || {
-        path.file_stem()
-            .map(|stem| stem.to_string_lossy().into_owned())
-            .unwrap_or_default()
-    };
-    let file = wide(&path.to_string_lossy());
-    let size = unsafe { GetFileVersionInfoSizeW(file.as_ptr(), std::ptr::null_mut()) };
-    if size == 0 {
-        return fallback();
-    }
-    let mut block = vec![0u8; size as usize];
-    if unsafe { GetFileVersionInfoW(file.as_ptr(), 0, size, block.as_mut_ptr().cast()) } == 0 {
-        return fallback();
-    }
-    let query = |key: &str| -> Option<(*const u8, u32)> {
-        let mut value: *mut c_void = std::ptr::null_mut();
-        let mut length = 0u32;
-        let ok = unsafe {
-            VerQueryValueW(
-                block.as_ptr().cast(),
-                wide(key).as_ptr(),
-                &mut value,
-                &mut length,
-            )
-        };
-        (ok != 0 && !value.is_null() && length > 0).then_some((value as *const u8, length))
-    };
-    let Some((translation, length)) = query(r"\VarFileInfo\Translation") else {
-        return fallback();
-    };
-    if length < 4 {
-        return fallback();
-    }
-    // SAFETY: Windows returned `length` ≥ 4 readable bytes inside `block`: a language and a code page, two u16 each.
-    let (language, codepage) = unsafe {
-        let pair = translation as *const u16;
-        (pair.read_unaligned(), pair.add(1).read_unaligned())
-    };
-    let key = format!(r"\StringFileInfo\{language:04x}{codepage:04x}\FileDescription");
-    match query(&key) {
-        Some((text, length)) => {
-            // SAFETY: Windows returned `length` UTF-16 units of the description inside `block`, which outlives this read.
-            let units = unsafe { std::slice::from_raw_parts(text as *const u16, length as usize) };
-            let name = String::from_utf16_lossy(units)
-                .trim_end_matches('\0')
-                .trim()
-                .to_string();
-            if name.is_empty() { fallback() } else { name }
-        }
-        None => fallback(),
-    }
-}
+/// The settings list the biggest programs only: past these, a list nobody would scroll.
+const PROGRAMS_SHOWN: usize = 16;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -262,24 +86,12 @@ pub fn programs(close: &BTreeSet<String>) -> Vec<Program> {
     grouped.sort_by_key(|entry| std::cmp::Reverse(entry.2));
     grouped
         .into_iter()
-        .take(16)
+        .take(PROGRAMS_SHOWN)
         .map(|(path_key, path, memory)| Program {
             close: close.contains(&path_key),
             name: display_name(&path),
             path: path_key,
             memory,
-        })
-        .collect()
-}
-
-fn windows_of_all(all: &[Process]) -> HashSet<u32> {
-    let pids: HashSet<u32> = all.iter().map(|process| process.pid).collect();
-    windows(&pids)
-        .into_iter()
-        .map(|window| {
-            let mut pid = 0;
-            unsafe { GetWindowThreadProcessId(window, &mut pid) };
-            pid
         })
         .collect()
 }
@@ -332,14 +144,13 @@ pub fn take_ended() -> Option<Ended> {
         .take()
 }
 
-fn pending_file(app: &AppHandle) -> Option<PathBuf> {
-    Some(app.path().app_data_dir().ok()?.join("session.json"))
+fn pending_file(app: &AppHandle) -> Result<PathBuf, String> {
+    store::path(app, "session.json")
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Closing {
-    pub closed: Vec<String>,
     pub refused: Vec<String>,
 }
 
@@ -362,7 +173,7 @@ pub fn start(app: &AppHandle, game: Found, close: &BTreeSet<String>) -> Result<C
     paths.sort();
     paths.dedup();
     // Written before anything closes: if Rustart stops halfway, its next start reopens them.
-    let pending = pending_file(app).ok_or("No data folder")?;
+    let pending = pending_file(app)?;
     store::write(
         &pending,
         &Pending {
@@ -400,13 +211,12 @@ pub fn start(app: &AppHandle, game: Found, close: &BTreeSet<String>) -> Result<C
     *session() = Some(Session {
         game,
         java_before,
-        reopen: closed.clone(),
+        reopen: closed,
         cancelled: false,
     });
     let watcher = app.clone();
     thread::spawn(move || watch(&watcher));
     Ok(Closing {
-        closed: closed.iter().map(|path| display_name(path)).collect(),
         refused: refused.iter().map(|path| display_name(path)).collect(),
     })
 }
@@ -540,7 +350,7 @@ fn finish(app: &AppHandle, started: Option<Instant>) {
             reopened.push(display_name(path));
         }
     }
-    if let Some(file) = pending_file(app) {
+    if let Ok(file) = pending_file(app) {
         let _ = std::fs::remove_file(file);
     }
     if let Some(at) = started {
@@ -578,6 +388,8 @@ pub fn quit_game() {
     thread::spawn(move || {
         ask_to_close(&pids);
         for pid in wait_gone(&pids, QUIT_GRACE) {
+            // SAFETY: the handle is checked for null and closed once; terminating a process that already ended fails
+            // harmlessly.
             let handle = unsafe { OpenProcess(PROCESS_TERMINATE, 0, pid) };
             if !handle.is_null() {
                 unsafe {
@@ -591,7 +403,7 @@ pub fn quit_game() {
 
 /// After a crash or a forced close of Rustart during a game: reopens what that session had closed.
 pub fn recover(app: &AppHandle) {
-    let Some(file) = pending_file(app) else {
+    let Ok(file) = pending_file(app) else {
         return;
     };
     if !file.exists() {
@@ -607,27 +419,16 @@ pub fn recover(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::games::{Art, Remote};
+    use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
     fn fake_game(folder: PathBuf) -> Found {
-        let art = Art {
-            local: None,
-            remote: Remote::Urls(vec![]),
-        };
         Found {
             id: "test".into(),
             name: "Test".into(),
             store: "Test",
             installed: true,
-            last_played: 0,
-            hero: art.clone(),
-            card: art,
-            launch: (String::new(), String::new()),
             folder: Some(folder),
-            meta: Default::default(),
-            catalog: None,
-            size: None,
-            playtime: 0,
+            ..Default::default()
         }
     }
 
@@ -645,7 +446,7 @@ mod tests {
         });
         let mut child = Command::new(&exe)
             .args(["-n", "30", "127.0.0.1"])
-            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .unwrap();
         thread::sleep(Duration::from_millis(500));
@@ -654,30 +455,5 @@ mod tests {
         child.wait().unwrap();
         assert!(game_pids().is_empty());
         *session() = None;
-    }
-
-    /// Opens Character Map on screen and asks it to close: `cargo test -- --ignored`.
-    #[test]
-    #[ignore]
-    fn asks_a_program_to_close() {
-        let mut child = Command::new(r"C:\Windows\System32\charmap.exe")
-            .spawn()
-            .unwrap();
-        thread::sleep(Duration::from_millis(1500));
-        let pids = HashSet::from([child.id()]);
-        ask_to_close(&pids);
-        assert!(wait_gone(&pids, GRACE).is_empty());
-        child.wait().unwrap();
-    }
-
-    #[test]
-    fn sees_its_own_process_with_a_name() {
-        let me = std::process::id();
-        let mine = processes().into_iter().find(|process| process.pid == me);
-        assert!(mine.is_some_and(|process| process.memory > 0 && process.path.exists()));
-        let notepad = Path::new(r"C:\Windows\System32\notepad.exe");
-        if notepad.exists() {
-            assert!(!display_name(notepad).is_empty());
-        }
     }
 }

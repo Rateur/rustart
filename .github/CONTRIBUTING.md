@@ -41,30 +41,42 @@ Rustart opens fullscreen with the games installed on your PC. Alt+F4 closes it. 
 
 ## How the code is laid out
 
-- `src/App.tsx` holds what the screens share (the games, the one shown, the view) and switches between the screens in `src/screens/`: home, library, launchers, settings, the game being played.
-- `src/components/` has the pieces screens share: the page frame, the backdrop, the switches, the quit button.
+- `src/App.tsx` holds the view and switches between the screens in `src/screens/`: home, library, launchers, settings, the game being played. `src/useLibrary.ts` holds what they share: the games, the hidden ones while they're open, and the one shown.
+- `src/components/` has the pieces screens share: `Screen` (a page under the tabs), `Tabs`, `Ambient` (the light behind a screen, from the game's colours), `Backdrop` (the fullscreen art), `Toggle`, `PasswordField`, `QuitButton`, and `PadHints` (the controller's buttons, shown while one is in use).
 - `src/i18n.ts` has every word the interface shows, in English and French.
-- `src/navigation.ts` moves the focus with a controller or the arrow keys.
+- `src/navigation.ts` moves the focus with a controller or the arrow keys. It reads the page itself: see [What navigation expects from the page](#what-navigation-expects-from-the-page).
+- `src/notify.ts` shows the errors from Rust and the interface's `{ title, description }` texts as toasts. `src/motion.ts` says whether the system asks for reduced motion.
+- `src/glass.ts` gives the liquid glass the game's tint, asks it to look at the page again, and turns it off when the settings say so. `src/warm.ts` compiles its shaders during the opening, and `src/intro.ts` plays that opening, the logo that opens onto the launcher. `vite.glass.ts` reads the shaders' sources from the library at build time and serves them to `src/warm.ts` as the `virtual:glass-shaders` module. `src/color.ts` mixes two colours.
 - `src/backend.ts` is the only file that talks to Rust: the commands, the events and the `art://` images.
 - `src/components/liquid-glass/` is [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT), copied as is. Don't edit it: update it from upstream.
 - `src-tauri/src/lib.rs` starts the app and lists the commands the page can call.
 - `src-tauri/src/games.rs` reads the games each store installed, from the store's own files on disk.
-- `src-tauri/src/art.rs` finds each game's artwork, downloads the sharper version once, serves it at the size the screen needs and picks the interface colours from it.
-- `src-tauri/src/meta.rs` finds each game's genres and studio, on disk or in the stores' public catalogues.
+- `src-tauri/src/art.rs` finds each game's artwork, downloads the sharper version once and serves it at the size the screen needs. `src-tauri/src/palette.rs` picks the interface colours from it.
+- `src-tauri/src/meta.rs` finds each game's genres, on disk or in the stores' public catalogues.
 - `src-tauri/src/launchers.rs` finds the stores installed on the PC, opens them and draws their icons.
-- `src-tauri/src/session.rs` runs a game: it closes the programs chosen, follows the game until it ends, then reopens them.
+- `src-tauri/src/session.rs` runs a game: it closes the programs chosen, follows the game until it ends, then reopens them. `src-tauri/src/processes.rs` lists the processes and their windows for it.
 - `src-tauri/src/history.rs` keeps the time played, game by game.
 - `src-tauri/src/settings.rs` and `src-tauri/src/hidden.rs` keep the user's choices, and the hidden games with the hash of their password; `src-tauri/src/store.rs` writes those files safely.
 - `src-tauri/src/system.rs` asks Windows for what isn't a game: starting with Windows, the drives' space.
 - `src-tauri/src/updates.rs` asks GitHub for a newer Rustart and installs it.
 
+## What navigation expects from the page
+
+`src/navigation.ts` reads the DOM, so a screen keeps these:
+
+- `data-first` marks the element that takes the focus when nothing has it, usually the screen's first button.
+- `data-play` marks the Play button of the home screen: confirming on a cover of the shelf moves the focus there instead of launching.
+- `[role=dialog]`: while one is open, the focus stays inside it, and Back closes it.
+- `[role=listbox]`, and an expanded `[role=combobox]`: an open list walks with its own keys, and navigation leaves it alone.
+- `main`: each screen's `<main>` is a zone. The focus moves inside it first, and a direction with nothing left to focus scrolls it.
+
 ## What I look at in review
 
 - It does one thing, with tests for the logic.
 - It fails quietly. A store that isn't installed, a file that moved or a call that fails leaves that store out; the app keeps running. No `unwrap()` on anything read from disk or from Windows.
-- It's fair to games and stores. Rustart launches a game through its store, never by its `.exe`. It never reads a store's login, tokens or cookies, never touches a game's process or memory (anti-cheat), and never changes the power plan or the CPU's settings.
+- It's fair to games and stores. Rustart launches a game through its store, never by its `.exe`. It never reads a store's login, tokens or cookies, never reads or writes a game's memory and never injects into it (anti-cheat), and never changes the power plan or the CPU's settings. It only sees which processes run from a game's folder, and ends them when the user presses Quit the game.
 - It costs little: no timer or animation running when nothing changes, and memory checked against the numbers in the README.
-- It keeps your PC private. No telemetry, analytics or crash reports. The network is only used for artwork, genres and studios, from the stores' own servers, and to ask GitHub for a newer Rustart once at start, which the settings can turn off.
+- It keeps your PC private. No telemetry, analytics or crash reports. The network is only used for artwork and genres, from the stores' own servers, and to ask GitHub for a newer Rustart once at start, which the settings can turn off.
 - It adds no dependency, network request or Tauri permission (`src-tauri/capabilities/`) unless the issue agreed on it.
 - The UI works with a controller, with reduced motion, and keeps AA contrast.
 - It reads like the code around it. Rust: `snake_case`, `CamelCase` for types, `UPPER_CASE` for constants. TypeScript: `camelCase`, `PascalCase` for components and types. Comments are short and say why, not what. A new Rust file opens with a `//!` comment that says what it does.

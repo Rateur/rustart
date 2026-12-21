@@ -27,15 +27,16 @@ winreg = "0.56.0"
 base64 = "0.23.1"
 percent-encoding = "2.3.2"
 argon2 = "0.6.0"
+# Two Windows bindings: `windows-sys` for the plain Win32 calls (processes, windows, drives); `windows` only for COM, in `launchers.rs`.
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_UI_WindowsAndMessaging", "Win32_Storage_FileSystem", "Win32_Globalization"] }
 windows = { version = "0.62", features = ["Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_Foundation"] }
 tauri-plugin-updater = "2.14.1"
 
-# Décoder les images en mode développement prendrait plusieurs secondes sans optimisation.
+# Decoding images in development would take several seconds without optimisation.
 [profile.dev.package."*"]
 opt-level = 3
 
-# Version installée : plus petite et un peu plus rapide, au prix d'une compilation plus longue.
+# The installed build: smaller and a little faster, at the cost of a longer compile.
 [profile.release]
 lto = true
 codegen-units = 1
