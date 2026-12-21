@@ -12,7 +12,8 @@ cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings &
 Never:
 
 - Launch a game by its `.exe`: always through its store.
-- Read a store's login, tokens or cookies, or touch a game's process or memory.
+- Read a store's login, tokens or cookies.
+- Read or write a game's memory, or inject anything into it. Rustart only sees which processes run from the game's folder, and ends them when the user presses Quit the game.
 - `unwrap()` anything read from disk or from Windows: a store that fails is left out and the app keeps running.
 - Edit `src/components/liquid-glass/`: it is copied from upstream.
 - Add a dependency, a Tauri capability or a network request without an issue that agreed on it.

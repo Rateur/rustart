@@ -62,7 +62,7 @@ Rustart s'ouvre en plein écran avec les jeux installés sur ton PC. Alt+F4 le f
 
 - Ça fait une seule chose, avec des tests pour la logique.
 - Ça échoue en silence. Un launcher absent, un fichier déplacé ou un appel qui échoue laisse ce launcher de côté ; l'appli continue. Pas de `unwrap()` sur ce qui est lu sur le disque ou auprès de Windows.
-- C'est correct envers les jeux et les launchers. Rustart lance un jeu par son launcher, jamais par son `.exe`. Il ne lit jamais les identifiants, jetons ou cookies d'un launcher, ne touche jamais au processus ni à la mémoire d'un jeu (anti-triche), et ne change jamais le mode d'alimentation ni les réglages du processeur.
+- C'est correct envers les jeux et les launchers. Rustart lance un jeu par son launcher, jamais par son `.exe`. Il ne lit jamais les identifiants, jetons ou cookies d'un launcher, ne lit ni n'écrit jamais la mémoire d'un jeu et n'y injecte rien (anti-triche), et ne change jamais le mode d'alimentation ni les réglages du processeur. Il voit seulement quels processus tournent depuis le dossier d'un jeu, et les termine quand l'utilisateur appuie sur Quitter le jeu.
 - Ça coûte peu : aucun minuteur ni animation qui tourne quand rien ne change, et la mémoire vérifiée par rapport aux chiffres du README.
 - Ça garde ton PC privé. Pas de télémétrie, de statistiques ni de rapports de plantage. Le réseau ne sert qu'aux illustrations, aux genres et aux studios, depuis les serveurs des launchers, et à demander à GitHub un Rustart plus récent une fois au démarrage, ce que les réglages peuvent couper.
 - Ça n'ajoute ni dépendance, ni requête réseau, ni permission Tauri (`src-tauri/capabilities/`) sans que l'issue l'ait validé.

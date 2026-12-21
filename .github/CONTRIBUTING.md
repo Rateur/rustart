@@ -62,7 +62,7 @@ Rustart opens fullscreen with the games installed on your PC. Alt+F4 closes it. 
 
 - It does one thing, with tests for the logic.
 - It fails quietly. A store that isn't installed, a file that moved or a call that fails leaves that store out; the app keeps running. No `unwrap()` on anything read from disk or from Windows.
-- It's fair to games and stores. Rustart launches a game through its store, never by its `.exe`. It never reads a store's login, tokens or cookies, never touches a game's process or memory (anti-cheat), and never changes the power plan or the CPU's settings.
+- It's fair to games and stores. Rustart launches a game through its store, never by its `.exe`. It never reads a store's login, tokens or cookies, never reads or writes a game's memory and never injects into it (anti-cheat), and never changes the power plan or the CPU's settings. It only sees which processes run from a game's folder, and ends them when the user presses Quit the game.
 - It costs little: no timer or animation running when nothing changes, and memory checked against the numbers in the README.
 - It keeps your PC private. No telemetry, analytics or crash reports. The network is only used for artwork, genres and studios, from the stores' own servers, and to ask GitHub for a newer Rustart once at start, which the settings can turn off.
 - It adds no dependency, network request or Tauri permission (`src-tauri/capabilities/`) unless the issue agreed on it.
