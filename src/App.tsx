@@ -128,7 +128,7 @@ export default function App() {
       {view !== 'playing' && (
         <nav className="absolute inset-x-0 top-7 z-20 flex justify-center">
           <Tabs
-            aria-label="Navigation"
+            aria-label={t.navigation}
             value={view}
             onValueChange={(next) => setView(next as View)}
             options={TABS.map((value) => ({ value, label: t[value] }))}
@@ -150,7 +150,7 @@ export default function App() {
         </div>
       )}
       {pad && view !== 'playing' && <PadHints />}
-      <GlassToaster offset={96} aria-label="Notifications" labels={{ less: t.showLess, clear: t.clearAll }} />
+      <GlassToaster offset={96} aria-label={t.notifications} labels={{ less: t.showLess, clear: t.clearAll }} />
     </div>
   )
 }
