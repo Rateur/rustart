@@ -82,13 +82,13 @@ const en = {
     groups: [
       {
         name: 'Library',
-        sum: 'Favourites, playtime, genres, hidden games and a tab for each store.',
+        sum: 'Favourites, playtime, genres, hidden games, sorting, and a tab with your stores.',
         items: [
           ['Favourites', 'Pin the games you come back to.'],
           ['Playtime', 'How long you have played each game.'],
           ['Genres, found on their own', 'Rustart sorts your games by genre, with nothing to fill in.'],
           ['Hidden games', 'Out of sight behind a password. Only its Argon2 hash is kept.'],
-          ['Search', 'Find a game by typing its name.'],
+          ['Search and sort', 'Find a game by typing its name, or sort by name, playtime or last played, either way.'],
           ['A Launchers tab', 'Opens each store, to install or update a game there.'],
         ],
       },
@@ -123,7 +123,7 @@ const en = {
     facts: [
       ['Account', 'None needed'],
       ['Telemetry', 'None: no analytics, no crash reports'],
-      ['Network', 'Artwork from the stores’ servers, updates from GitHub'],
+      ['Network', 'Artwork from the stores’ servers, genres from their public catalogues, updates from GitHub'],
       ['Password', 'Only its Argon2 hash is kept'],
     ],
     text: 'Rustart reads what the stores already wrote on your disk and keeps your choices on your PC, beside the app. It never opens a store’s login, tokens or cookies, never touches a game’s process or memory, and never changes your power plan.',
@@ -230,13 +230,13 @@ const fr: typeof en = {
     groups: [
       {
         name: 'Bibliothèque',
-        sum: 'Favoris, temps de jeu, genres, jeux masqués et un onglet par launcher.',
+        sum: 'Favoris, temps de jeu, genres, jeux masqués, tri, et un onglet avec tes launchers.',
         items: [
           ['Favoris', 'Épingle les jeux auxquels tu reviens.'],
           ['Temps de jeu', 'Le temps passé sur chaque jeu.'],
           ['Genres, trouvés tout seuls', 'Rustart range tes jeux par genre, sans rien à remplir.'],
           ['Jeux masqués', 'À l’abri derrière un mot de passe. Seule son empreinte Argon2 est gardée.'],
-          ['Recherche', 'Trouve un jeu en tapant son nom.'],
+          ['Recherche et tri', 'Trouve un jeu en tapant son nom, ou trie par nom, temps de jeu ou dernière partie, dans un sens ou dans l’autre.'],
           ['Un onglet Launchers', 'Ouvre chaque launcher, pour y installer ou mettre à jour un jeu.'],
         ],
       },
@@ -271,7 +271,7 @@ const fr: typeof en = {
     facts: [
       ['Compte', 'Aucun'],
       ['Télémétrie', 'Aucune : ni statistiques, ni rapports de plantage'],
-      ['Réseau', 'Les images, depuis les serveurs des launchers, et les mises à jour, depuis GitHub'],
+      ['Réseau', 'Les images, depuis les serveurs des launchers, les genres, depuis leurs catalogues publics, et les mises à jour, depuis GitHub'],
       ['Mot de passe', 'Seule son empreinte Argon2 est gardée'],
     ],
     text: 'Rustart lit ce que les launchers ont déjà écrit sur ton disque et garde tes choix sur ton PC, à côté de l’app. Il n’ouvre jamais les identifiants, jetons ou cookies d’un launcher, ne touche jamais au processus ni à la mémoire d’un jeu, et ne change jamais ton mode d’alimentation.',
