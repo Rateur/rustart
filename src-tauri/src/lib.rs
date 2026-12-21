@@ -141,7 +141,7 @@ fn play(app: AppHandle, id: String) -> Result<session::Closing, String> {
         .unwrap()
         .get(&id)
         .cloned()
-        .ok_or("Unknown game")?;
+        .ok_or("unknown-game")?;
     session::start(&app, game, &settings::load(&app).close)
 }
 
@@ -160,6 +160,11 @@ fn last_session() -> Option<session::Ended> {
 #[tauri::command(async)]
 fn programs(app: AppHandle) -> Vec<session::Program> {
     session::programs(&settings::load(&app).close)
+}
+
+#[tauri::command]
+fn settings(app: AppHandle) -> settings::Settings {
+    settings::load(&app)
 }
 
 #[tauri::command]
@@ -232,6 +237,7 @@ pub fn run() {
             quit_game,
             last_session,
             programs,
+            settings,
             set_close
         ])
         .setup(|app| {

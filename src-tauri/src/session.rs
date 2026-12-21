@@ -346,7 +346,7 @@ pub struct Closing {
 /// Closes the chosen programs, launches the game through its store and follows it until it closes.
 pub fn start(app: &AppHandle, game: Found, close: &BTreeSet<String>) -> Result<Closing, String> {
     if active() {
-        return Err("A game is already running".into());
+        return Err("already-playing".into());
     }
     let before = processes();
     let java_before = before
@@ -480,10 +480,16 @@ fn hand_over(app: &AppHandle) {
         .as_ref()
         .map(|session| session.game.name.clone())
         .unwrap_or_default();
+    let french = crate::settings::load(app).french();
+    let (quit_label, show_label) = if french {
+        (format!("Quitter {name}"), "Ouvrir Rustart")
+    } else {
+        (format!("Quit {name}"), "Open Rustart")
+    };
     let tray = app.clone();
     let _ = app.run_on_main_thread(move || {
-        let quit = MenuItem::with_id(&tray, "quit", format!("Quitter {name}"), true, None::<&str>);
-        let show = MenuItem::with_id(&tray, "show", "Ouvrir Rustart", true, None::<&str>);
+        let quit = MenuItem::with_id(&tray, "quit", quit_label, true, None::<&str>);
+        let show = MenuItem::with_id(&tray, "show", show_label, true, None::<&str>);
         let menu = match (quit, show) {
             (Ok(quit), Ok(show)) => Menu::with_items(&tray, &[&quit, &show]).ok(),
             _ => None,

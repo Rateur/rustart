@@ -7,8 +7,6 @@ export type Game = {
   store: string
   installed: boolean
   lastPlayed: number
-  /** “today”, “3 December”, or empty if never played (in the interface's words). */
-  last: string
   deep: string
   c1: string
   c2: string
@@ -16,24 +14,16 @@ export type Game = {
   light: string
 }
 
-const now = new Date()
+/** The user's choices (Rust: `settings::Settings`). */
+export type Settings = { close: string[]; language: 'fr' | 'en' | null }
 
-function day(seconds: number) {
-  if (!seconds) return ''
-  const date = new Date(seconds * 1000)
-  if (date.toDateString() === now.toDateString()) return 'aujourd’hui'
-  const text = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric' })
-  return `le ${text.replace(/^1 /, '1er ')}`
-}
-
-const withDay = (games: Omit<Game, 'last'>[]): Game[] => games.map((game) => ({ ...game, last: day(game.lastPlayed) }))
-
+export const settings = await invoke<Settings>('settings')
 // The installed games that aren't hidden, most recently played first.
-export const library = withDay(await invoke('games'))
+export const library = await invoke<Game[]>('games')
 
 export const hasPassword = () => invoke<boolean>('has_password')
-/** The hidden games. Rejects “Mot de passe incorrect”. With no password yet, this one becomes it. */
-export const unlock = async (password: string) => withDay(await invoke('unlock', { password }))
+/** The hidden games. Rejects with an error code (`wrong-password`). With no password yet, this one becomes it. */
+export const unlock = (password: string) => invoke<Game[]>('unlock', { password })
 export const setHidden = (game: Game, hidden: boolean) => invoke('set_hidden', { id: game.id, hidden })
 
 /** `thumb`: the hero art, shrunk for thumbnails. */
@@ -47,9 +37,8 @@ export const programs = () => invoke<Program[]>('programs')
 export const setClose = (program: Program, close: boolean) => invoke('set_close', { path: program.path, close })
 
 /** Closes the chosen programs, then launches the game through its store. Returns the programs that refused to close. */
-export async function launch(game: Game, onStep: (step: string) => void) {
+export async function launch(game: Game) {
   const { refused } = await invoke<{ closed: string[]; refused: string[] }>('play', { id: game.id })
-  onStep(`Ouverture avec ${game.store}`)
   return refused
 }
 

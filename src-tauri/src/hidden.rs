@@ -20,13 +20,13 @@ impl Hidden {
         self.password.is_some()
     }
 
-    /// Checks the password. The first one given becomes the password.
+    /// Checks the password. The first one given becomes the password. Errors are codes the interface translates.
     pub fn check(&mut self, password: &str) -> Result<(), String> {
         match &self.password {
             Some(hash) => Argon2::default()
                 .verify_password(password.as_bytes(), hash.as_str())
-                .map_err(|_| "Mot de passe incorrect".to_string()),
-            None if password.is_empty() => Err("Le mot de passe est vide".into()),
+                .map_err(|_| "wrong-password".to_string()),
+            None if password.is_empty() => Err("empty-password".into()),
             None => {
                 self.password = Some(
                     Argon2::default()
