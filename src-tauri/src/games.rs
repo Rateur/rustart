@@ -1,4 +1,4 @@
-//! Les jeux installés, launcher par launcher. Chaque lecteur rend `None` si son launcher est absent.
+//! The installed games, store by store. Each reader returns `None` when its store isn't installed.
 
 use std::{
     env, fs,
@@ -11,7 +11,7 @@ use rusqlite::{Connection, OpenFlags};
 use serde_json::Value;
 use winreg::{RegKey, enums::*};
 
-/// Une image : la version la plus nette à télécharger, puis la copie locale du launcher.
+/// An image: the sharpest version to download, then the store's local copy.
 #[derive(Clone)]
 pub struct Art {
     pub local: Option<PathBuf>,
@@ -20,7 +20,7 @@ pub struct Art {
 
 #[derive(Clone)]
 pub enum Remote {
-    /// Adresses essayées dans l'ordre.
+    /// Addresses tried in order.
     Urls(Vec<String>),
     /// Identifiant Microsoft Store : l'adresse se demande au catalogue, seulement si l'image manque.
     Store { id: String, hero: bool },
@@ -35,13 +35,13 @@ pub struct Found {
     pub last_played: i64,
     pub hero: Art,
     pub card: Art,
-    /// Programme et arguments bruts : toujours le launcher, jamais l'exécutable du jeu.
+    /// Program and raw arguments: always the store, never the game's executable.
     pub launch: (String, String),
-    /// Le dossier d'où tournent les processus du jeu, pour savoir quand il est ouvert ou fermé.
+    /// The folder the game's processes run from, to know when it's open or closed.
     pub folder: Option<PathBuf>,
 }
 
-/// Installés par un launcher, mais pas des jeux.
+/// Installed by a store, but not games.
 const NOT_GAMES: [&str; 3] = [
     "steam-228980",                 // Steamworks Common Redistributables
     "steam-431960",                 // Wallpaper Engine
@@ -50,7 +50,7 @@ const NOT_GAMES: [&str; 3] = [
 
 const STEAM_CDN: &str = "https://shared.steamstatic.com/store_item_assets/steam/apps";
 const MINECRAFT_JAVA: &str = "9PJ8266BHFWN";
-/// Le Store n'a pas de grand visuel pour Java Edition, seulement des captures légendées : on prend celui du Minecraft Launcher, qui le lance.
+/// The Store has no hero art for Java Edition, only captioned screenshots: we take the Minecraft Launcher's, which launches it.
 const MINECRAFT_LAUNCHER: &str = "9PGW18NPBZV5";
 
 pub fn all() -> Vec<Found> {
@@ -100,7 +100,7 @@ fn steam_game(acf: &str, cache: &Path, steamapps: &Path) -> Option<Found> {
     let field = |key| values(acf, key).next();
     let appid = field("appid")?;
     let dir = cache.join(&appid);
-    // Le cache range parfois l'image dans un sous-dossier nommé comme sur le CDN : la version double s'y trouve aussi.
+    // The cache sometimes keeps the image in a subfolder named as on the CDN: the double-size version is there too.
     let art = |names: &[&str]| {
         let local = find(&dir, names);
         let urls = match &local {
@@ -174,7 +174,7 @@ fn epic() -> Option<Vec<Found>> {
             last_played: 0,
             hero: art("DieselGameBox"),
             card: art("DieselGameBoxTall"),
-            // L'adresse qu'Epic écrit lui-même dans ses raccourcis.
+            // The address Epic itself writes in its shortcuts.
             launch: explorer(format!("com.epicgames.launcher://apps/{namespace}%3A{catalog_id}%3A{app}?action=launch&silent=true")),
             folder: item["InstallLocation"].as_str().map(PathBuf::from),
         })
@@ -237,7 +237,7 @@ fn gog() -> Option<Vec<Found>> {
                     .flatten()
                     .map(|user| user.path().join("gog").join(id.to_string()).join(file))
                     .find(|path| path.is_file());
-                // Sans formateur dans l'adresse, GOG sert l'original. Il n'est plus grand que pour le grand visuel.
+                // Without a formatter in the address, GOG serves the original. It's only bigger for the hero art.
                 let original = format!(
                     "https://images.gog.com/{}.jpg",
                     file.split('_').next().unwrap_or_default()
@@ -288,7 +288,7 @@ fn xbox() -> Option<Vec<Found>> {
         let config = fs::read_to_string(content.join("MicrosoftGame.config")).ok()?;
         let manifest = fs::read_to_string(content.join("appxmanifest.xml")).ok()?;
         let name = attribute(&config, "<Identity", "Name")?;
-        // Le dossier de données du paquet porte le nom de famille complet : <nom>_<éditeur sur 13 caractères>.
+        // The package's data folder carries the full family name: <name>_<13-character publisher id>.
         let family = families.iter().find(|family| {
             family
                 .strip_prefix(name)
@@ -334,7 +334,7 @@ fn xbox() -> Option<Vec<Found>> {
 }
 
 fn modrinth() -> Option<Vec<Found>> {
-    // Seulement la table des profils : la base contient aussi les comptes, à ne pas lire.
+    // Only the profiles table: the database also holds the accounts, which are never read.
     let db = sqlite_copy(&Path::new(&env::var("APPDATA").ok()?).join(r"ModrinthApp\app.db"))?;
     let mut query = db.prepare("SELECT id, name, icon_path, last_played FROM instances WHERE install_stage = 'installed'").ok()?;
     let rows = query
@@ -347,7 +347,7 @@ fn modrinth() -> Option<Vec<Found>> {
             ))
         })
         .ok()?;
-    // Comme les raccourcis que crée Modrinth : l'identifiant est un segment d'adresse.
+    // As the shortcuts Modrinth creates: the id is one segment of the address.
     const SEGMENT: &AsciiSet = &CONTROLS
         .add(b' ')
         .add(b'"')
@@ -379,7 +379,7 @@ fn modrinth() -> Option<Vec<Found>> {
             store: "Modrinth",
             installed: true,
             last_played: last.unwrap_or(0),
-            // Un profil Modrinth est un Minecraft: Java Edition : son grand visuel, et l'icône du profil en jaquette.
+            // A Modrinth profile is Minecraft: Java Edition: its hero art, and the profile's icon as the cover.
             hero: java(true),
             card: match icon.map(PathBuf::from).filter(|icon| icon.is_file()) {
                 Some(icon) => Art {
@@ -399,7 +399,7 @@ fn modrinth() -> Option<Vec<Found>> {
     Some(games.collect())
 }
 
-/// L'Explorateur ouvre les adresses `steam://`, `shell:AppsFolder\…` comme un double-clic, sans console.
+/// Explorer opens `steam://` and `shell:AppsFolder\…` addresses like a double-click, without a console.
 fn explorer(target: String) -> (String, String) {
     ("explorer.exe".into(), target)
 }
@@ -412,7 +412,7 @@ fn registry(root: winreg::HKEY, path: &str, name: &str) -> Option<String> {
         .ok()
 }
 
-/// Les valeurs d'une clé dans un fichier VDF de Steam (`"clé"  "valeur"`), dans l'ordre du fichier.
+/// The values of a key in a Steam VDF file (`"key"  "value"`), in file order.
 fn values<'a>(vdf: &'a str, key: &'a str) -> impl Iterator<Item = String> + 'a {
     vdf.lines()
         .filter_map(move |line| match quoted(line).as_slice() {
@@ -435,7 +435,7 @@ fn quoted(line: &str) -> Vec<String> {
     out
 }
 
-/// La valeur d'un attribut dans la première balise qui commence par `tag`.
+/// The value of an attribute in the first tag that starts with `tag`.
 fn attribute<'a>(xml: &'a str, tag: &str, name: &str) -> Option<&'a str> {
     let element = xml.split_once(tag)?.1.split_once('>')?.0;
     let pattern = format!("{name}=\"");
@@ -445,7 +445,7 @@ fn attribute<'a>(xml: &'a str, tag: &str, name: &str) -> Option<&'a str> {
     Some(element[start + pattern.len()..].split_once('"')?.0)
 }
 
-/// Le fichier le plus récent parmi ces noms, à toute profondeur.
+/// The most recent file among these names, at any depth.
 fn find(dir: &Path, names: &[&str]) -> Option<PathBuf> {
     files(dir)
         .into_iter()
@@ -472,7 +472,7 @@ fn files(dir: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Ouvre une copie de la base, avec son journal : le launcher la garde ouverte et l'écrit pendant qu'on la lit.
+/// Opens a copy of the database with its journal: the store keeps it open and writes it while we read.
 fn sqlite_copy(db: &Path) -> Option<Connection> {
     let dir = env::temp_dir().join("launcher-jeux").join(db.file_stem()?);
     fs::create_dir_all(&dir).ok()?;

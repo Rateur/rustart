@@ -10,5 +10,5 @@ assert.equal(nearest(at(0, 0), grid, 'down'), 2)
 assert.equal(nearest(at(120, 120), grid, 'up'), 1)
 assert.equal(nearest(at(0, 0), grid, 'left'), -1)
 
-// Depuis la rangée du bas, « haut » va au bouton juste au-dessus, même décalé, pas au menu tout en haut.
+// From the bottom row, “up” goes to the button right above, even offset, not to the menu at the very top.
 assert.equal(nearest(at(600, 800), [at(50, 600), at(600, 20)], 'up'), 0)

@@ -7,7 +7,7 @@ export type Game = {
   store: string
   installed: boolean
   lastPlayed: number
-  /** « aujourd’hui », « le 3 décembre », ou vide si jamais joué. */
+  /** “today”, “3 December”, or empty if never played (in the interface's words). */
   last: string
   deep: string
   c1: string
@@ -28,15 +28,15 @@ function day(seconds: number) {
 
 const withDay = (games: Omit<Game, 'last'>[]): Game[] => games.map((game) => ({ ...game, last: day(game.lastPlayed) }))
 
-// Les jeux installés et non masqués, du plus récemment joué au plus ancien.
+// The installed games that aren't hidden, most recently played first.
 export const library = withDay(await invoke('games'))
 
 export const hasPassword = () => invoke<boolean>('has_password')
-/** Les jeux masqués. Rejette « Mot de passe incorrect ». Sans mot de passe encore, celui-ci le devient. */
+/** The hidden games. Rejects “Mot de passe incorrect”. With no password yet, this one becomes it. */
 export const unlock = async (password: string) => withDay(await invoke('unlock', { password }))
 export const setHidden = (game: Game, hidden: boolean) => invoke('set_hidden', { id: game.id, hidden })
 
-/** `thumb` : le grand visuel réduit, pour les vignettes. */
+/** `thumb`: the hero art, shrunk for thumbnails. */
 export const art = (game: Game, kind: 'hero' | 'thumb' | 'card') => convertFileSrc(`${game.id}/${kind}`, 'art')
 
 /** A program running now, and whether it's closed during games (Rust: `session::Program`). */

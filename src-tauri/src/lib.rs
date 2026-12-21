@@ -21,9 +21,9 @@ use tauri::{
 
 use games::Found;
 
-/// Les jeux de la dernière lecture : le bouton Jouer et les images ne servent que ceux-là.
+/// The games of the last read: Play and the images only serve those.
 static GAMES: LazyLock<Mutex<HashMap<String, Found>>> = LazyLock::new(Default::default);
-/// Les mêmes, prêts pour l'interface : les masqués n'en sortent qu'avec le mot de passe.
+/// The same, ready for the interface: hidden ones only leave with the password.
 static LIST: Mutex<Vec<Game>> = Mutex::new(Vec::new());
 
 #[derive(Serialize, Clone)]
@@ -56,7 +56,7 @@ fn cache(app: &AppHandle) -> Option<PathBuf> {
 fn games(app: AppHandle) -> Vec<Game> {
     let found = games::all();
     let cache = cache(&app);
-    // Les couleurs viennent de l'image locale quand il y en a une : rien à télécharger pour afficher la liste.
+    // Colours come from the local image when there is one: nothing to download to show the list.
     let palettes: Vec<_> = thread::scope(|scope| {
         let workers: Vec<_> = found
             .iter()
@@ -106,7 +106,7 @@ fn has_password(app: AppHandle) -> bool {
     hidden_file(&app).is_ok_and(|file| hidden::load(&file).has_password())
 }
 
-/// Les jeux masqués, contre le mot de passe. Le premier donné devient le mot de passe.
+/// The hidden games, against the password. The first one given becomes the password.
 #[tauri::command(async)]
 fn unlock(app: AppHandle, password: String) -> Result<Vec<Game>, String> {
     let ids = hidden::update(&hidden_file(&app)?, |hidden| {
@@ -175,13 +175,13 @@ fn set_close(app: AppHandle, path: String, close: bool) -> Result<(), String> {
     .map(drop)
 }
 
-/// `art://<id>/hero` (plein écran), `art://<id>/thumb` (le même en vignette) ou `art://<id>/card` (jaquette).
+/// `art://<id>/hero` (fullscreen), `art://<id>/thumb` (the same as a thumbnail) or `art://<id>/card` (cover).
 fn image(app: &AppHandle, path: &str) -> Option<(Vec<u8>, &'static str)> {
     let path = percent_encoding::percent_decode_str(path.trim_start_matches('/'))
         .decode_utf8()
         .ok()?;
     let (id, kind) = path.rsplit_once('/')?;
-    // Largeurs servies : deux fois la taille affichée la plus grande, pour rester net sur un écran à 200 %.
+    // Widths served: twice the largest size shown, to stay sharp on a 200 % screen.
     let (source, width) = match kind {
         "hero" => ("hero", None),
         "thumb" => ("hero", Some(1280)),
@@ -213,7 +213,7 @@ pub fn run() {
             let (app, path) = (ctx.app_handle().clone(), request.uri().path().to_string());
             thread::spawn(move || {
                 let response = match image(&app, &path) {
-                    // Le verre relit les pixels de l'image : elle vient d'une autre origine, il lui faut l'en-tête CORS.
+                    // The glass reads the image's pixels: it comes from another origin, so it needs the CORS header.
                     Some((bytes, mime)) => Response::builder()
                         .header(header::CONTENT_TYPE, mime)
                         .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
@@ -254,7 +254,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    /// Sur un vrai PC : `cargo test -- --ignored --nocapture` liste chaque jeu avec la taille de ses images.
+    /// On a real PC: `cargo test -- --ignored --nocapture` lists each game with the size of its images.
     #[test]
     #[ignore]
     fn every_game_has_its_images() {
