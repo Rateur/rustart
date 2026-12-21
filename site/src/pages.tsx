@@ -32,8 +32,9 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quo
 /** `missing`: the page GitHub Pages answers any unknown address with; it has no address of its own to name. */
 type Meta = { title: string; description: string; paths?: Record<Lang, string>; article?: boolean; data?: object; missing?: boolean; updated?: string }
 
-/** The card a shared link shows: the app's home screen, the wordmark, the title in the page's language (public/). */
-const card = (lang: Lang) => `${SITE}/og${lang === 'en' ? '' : `-${lang}`}.jpg`
+/** A picture of public/ in the page's language: the app's home screen as it shows (`screenshot`), and the card a shared
+ * link shows, that screen with the wordmark and the title (`og`). */
+const picture = (name: 'og' | 'screenshot', lang: Lang) => `${SITE}/${name}${lang === 'en' ? '' : `-${lang}`}.jpg`
 
 /** The page's own head: what search engines and link previews read. */
 function head(lang: Lang, path: string, meta: Meta) {
@@ -51,7 +52,7 @@ function head(lang: Lang, path: string, meta: Meta) {
     `<meta property="og:url" content="${SITE}${path}">`,
     `<meta property="og:title" content="${escape(meta.title)}">`,
     `<meta property="og:description" content="${escape(meta.description)}">`,
-    `<meta property="og:image" content="${card(lang)}">`,
+    `<meta property="og:image" content="${picture('og', lang)}">`,
     '<meta property="og:image:type" content="image/jpeg">',
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
@@ -85,10 +86,10 @@ const software = (lang: Lang) => ({
   license: 'https://opensource.org/licenses/MIT',
   downloadUrl: DOWNLOAD,
   installUrl: DOWNLOAD,
-  // The version the app's own package says it is; the screenshot is its home screen (public/screenshot.jpg).
+  // The version the app's own package says it is.
   softwareVersion: app.version,
-  image: card(lang),
-  screenshot: `${SITE}/screenshot.jpg`,
+  image: picture('og', lang),
+  screenshot: picture('screenshot', lang),
   sameAs: REPO,
   author: RATEUR,
   publisher: RATEUR,
