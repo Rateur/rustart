@@ -11,7 +11,7 @@
   <p><b>English</b> · <a href="docs/readme/README.fr.md">Français</a> · <a href="https://rustart.rateur.fr">Website</a></p>
 </div>
 
-![Rustart's home screen: a game's artwork fills the screen, its name and where it was last played under it, a Play button, and the games played lately on a shelf at the bottom](.github/assets/home.jpg)
+![Rustart's home screen on ELDEN RING: its art fills the screen; under its name, its store, when it was last played and its hours of play; then the Play button, and a shelf of the games played lately, from Steam, Epic Games, GOG, Xbox and Modrinth](.github/assets/home.jpg)
 
 <sub>The games in this picture are made up. On your PC, Rustart shows yours, with their own artwork.</sub>
 
