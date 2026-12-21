@@ -3,7 +3,6 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { useEffect, useRef, useState } from 'react'
 
 import { lastSession, library, loadGames, loadMeta, onSessionEnded, onUpdateInstalling, programs as runningPrograms, setClose, setFavorite, setHidden, type Ended, type Game, type Palette, type Program } from '@/backend'
-import { mix } from '@/color'
 import { Backdrop } from '@/components/Backdrop'
 import { GlassButton, setGlassTempo } from '@/components/liquid-glass'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
@@ -11,6 +10,7 @@ import { PadHints } from '@/components/PadHints'
 import { QuitButton } from '@/components/QuitButton'
 import { Tabs } from '@/components/Tabs'
 import { t } from '@/i18n'
+import { refreshGlass, setTint } from '@/glass'
 import { useNavigation } from '@/navigation'
 import { Home, NoGames } from '@/screens/Home'
 import { Launchers } from '@/screens/Launchers'
@@ -59,10 +59,14 @@ export default function App() {
     },
   })
 
-  // The glass takes the game's tint. Set on <html>, every glass reads it at once, so only when it changes. A plain
-  // colour, not a color-mix(): the glass keeps plain colours, and would work a color-mix() out again on every frame.
-  const tint = mix(colors.c2, colors.deep, 0.75)
-  useEffect(() => document.documentElement.style.setProperty('--glass-tint', tint), [tint])
+  // The page takes the shown game's colours once its art has faded in (Backdrop); with no game, Rustart's own.
+  useEffect(() => {
+    if (!game) setTint(INK)
+  }, [game])
+  // Another screen now lies under the glass. Home asks for it itself, once its art has faded in.
+  useEffect(() => {
+    if (view !== 'home') refreshGlass()
+  }, [view])
 
   const open = (picked: Game) => {
     setGame(picked)
@@ -195,7 +199,7 @@ export default function App() {
         </div>
       )}
       {pad && view !== 'playing' && <PadHints />}
-      <GlassToaster aria-label="Notifications" labels={{ less: t.showLess, clear: t.clearAll }} />
+      <GlassToaster offset={96} aria-label="Notifications" labels={{ less: t.showLess, clear: t.clearAll }} />
     </div>
   )
 }

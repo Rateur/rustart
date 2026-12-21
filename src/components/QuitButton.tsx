@@ -13,12 +13,16 @@ export function QuitButton({ open, onOpenChange }: { open: boolean; onOpenChange
       <GlassPopoverTrigger data-glass-fill="" aria-label={t.quitRustart} className="w-12 bg-(--glass-tint)! px-0!">
         <HugeiconsIcon icon={PowerIcon} className="size-5!" />
       </GlassPopoverTrigger>
-      <GlassPopoverContent align="end" className="w-[21rem] rounded-[30px] p-5">
+      <GlassPopoverContent over="edge" side="bottom" align="end" className="w-[21rem] rounded-[30px] p-5">
         <GlassPopoverTitle className="text-lg">{t.quitRustart}</GlassPopoverTitle>
         <GlassPopoverDescription>{t.quitDescription}</GlassPopoverDescription>
-        <GlassPopoverClose variant="solid" className="mt-4" onClick={quit}>
-          {t.quit}
-        </GlassPopoverClose>
+        {/* Cancel comes first and takes the focus: Back then Confirm doesn't quit by mistake. */}
+        <div className="mt-4 flex gap-2">
+          <GlassPopoverClose>{t.cancel}</GlassPopoverClose>
+          <GlassPopoverClose variant="solid" onClick={quit}>
+            {t.quit}
+          </GlassPopoverClose>
+        </div>
       </GlassPopoverContent>
     </GlassPopover>
   )

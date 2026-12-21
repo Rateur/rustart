@@ -33,7 +33,7 @@ function Tile({ launcher, count, banner, first, onGame }: TileProps) {
   const icon = launcherIcon(launcher)
   const zoom = 'transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-105 group-has-[:focus-visible]:scale-105'
   return (
-    <article aria-label={launcher.name} className="group relative isolate aspect-[16/9] overflow-hidden rounded-[28px]">
+    <article aria-label={launcher.name} className="group relative isolate aspect-[16/9] overflow-hidden rounded-[28px] bg-white/5">
       {banner ? (
         <img src={art(banner, 'thumb')} alt="" crossOrigin="anonymous" loading="lazy" className={`absolute inset-0 -z-10 size-full object-cover ${zoom}`} />
       ) : (

@@ -133,7 +133,7 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
               onFocus={() => onPick(one)}
               // The focus already picked the game: confirming goes to Play, so nothing launches by mistake.
               onClick={() => document.querySelector<HTMLElement>('[data-play]')?.focus()}
-              className={`card relative isolate h-[clamp(120px,20vh,176px)] min-w-[120px] basis-0 cursor-pointer overflow-hidden rounded-[22px] transition-[flex-grow,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${current(one) ? 'grow-[2.1] shadow-[inset_0_0_0_3px_#fff]' : 'grow'}`}
+              className={`card relative isolate h-[clamp(120px,20vh,176px)] min-w-[120px] basis-0 cursor-pointer overflow-hidden rounded-[22px] bg-white/5 transition-[flex-grow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${current(one) ? 'grow-[2.1] after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_3px_#fff]' : 'grow'}`}
             >
               <img src={art(one, 'thumb')} alt="" crossOrigin="anonymous" className={`absolute inset-0 -z-10 size-full object-cover ${current(one) ? '' : 'brightness-90'}`} style={{ objectPosition: '68% 50%' }} />
             </button>
@@ -150,10 +150,11 @@ function Programs({ programs, onChange, onOpen, count }: ProgramsProps) {
   return (
     <GlassPopover onOpenChange={(open) => open && onOpen()}>
       <GlassPopoverTrigger data-glass-fill="" className="bg-(--glass-tint)! text-[17px]">{t.closes(count)}</GlassPopoverTrigger>
-      <GlassPopoverContent className="w-[23rem] rounded-[30px] p-5">
+      <GlassPopoverContent over="edge" side="top" className="w-[23rem] rounded-[30px] p-5">
         <GlassPopoverTitle className="text-lg">{t.closeTitle}</GlassPopoverTitle>
         <GlassPopoverDescription>{t.closeDescription}</GlassPopoverDescription>
-        <ul className="my-3">
+        {/* Out to the panel's edges: the glass switches draw a little past their own box. */}
+        <ul className="-mx-5 my-3 max-h-[min(50vh,26rem)] overflow-x-hidden overflow-y-auto px-5 [scrollbar-width:thin]">
           {programs.map((program) => (
             <li key={program.path} className="flex h-11 items-center gap-3 text-[15px]">
               <span className="min-w-0 flex-1 truncate font-medium">{program.name}</span>

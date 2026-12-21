@@ -119,9 +119,19 @@ function Password() {
   )
 }
 
+// The drives as last read: opening the settings again shows them at once, then brings them up to date.
+let lastDrives: Drive[] = []
+
 function Storage() {
-  const [drives, setDrives] = useState<Drive[]>([])
-  useEffect(() => void storage().then(setDrives), [])
+  const [drives, setDrives] = useState(lastDrives)
+  useEffect(
+    () =>
+      void storage().then((read) => {
+        lastDrives = read
+        setDrives(read)
+      }),
+    [],
+  )
   return (
     <Section title={t.storage}>
       {drives.map((drive) => (
