@@ -35,7 +35,7 @@ export const setFavorite = (game: Game, favorite: boolean) => invoke('set_favori
 export const openFolder = (game: Game) => invoke('open_folder', { id: game.id })
 
 /** A store installed on this PC (Rust: `launchers::Launcher`). */
-export type Launcher = { id: string; name: string }
+export type Launcher = { id: string; name: string; store: string | null }
 export const launchers = () => invoke<Launcher[]>('launchers')
 export const openLauncher = (launcher: Launcher) => invoke('open_launcher', { id: launcher.id })
 /** The store's icon, drawn by Windows as in Explorer. */

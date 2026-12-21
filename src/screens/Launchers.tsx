@@ -6,9 +6,6 @@ import { toast } from '@/components/liquid-glass/glass-toast'
 import { Screen } from '@/components/Screen'
 import { message, t } from '@/i18n'
 
-/** The library's store name for each launcher, to count its games and pick its banner. */
-const STORE: Record<string, string> = { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', modrinth: 'Modrinth' }
-
 /** The stores installed on this PC: open one, install a game there, and it shows up in the library on its own. */
 export function Launchers({ colors, games, onGame }: { colors: Palette; games: Game[]; onGame: (game: Game) => void }) {
   const [list, setList] = useState<Launcher[]>([])
@@ -17,7 +14,7 @@ export function Launchers({ colors, games, onGame }: { colors: Palette; games: G
     <Screen colors={colors} title={t.launchersTitle} hint={t.launchersHint}>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(clamp(260px,26vw,380px),1fr))] gap-6">
         {list.map((launcher, i) => {
-          const own = games.filter((game) => game.store === STORE[launcher.id])
+          const own = games.filter((game) => game.store === launcher.store)
           return <Tile key={launcher.id} launcher={launcher} count={own.length} banner={own[0]} first={i === 0} onGame={onGame} />
         })}
       </div>
