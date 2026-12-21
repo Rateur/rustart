@@ -1,4 +1,5 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
 
 export type Game = {
   id: string
@@ -14,8 +15,6 @@ export type Game = {
   s2: string
   light: string
 }
-
-export type App = { id: string; name: string; frees: string; close: boolean }
 
 const now = new Date()
 
@@ -40,18 +39,22 @@ export const setHidden = (game: Game, hidden: boolean) => invoke('set_hidden', {
 /** `thumb` : le grand visuel réduit, pour les vignettes. */
 export const art = (game: Game, kind: 'hero' | 'thumb' | 'card') => convertFileSrc(`${game.id}/${kind}`, 'art')
 
-export const apps: App[] = [
-  { id: 'wallpaper', name: 'Wallpaper Engine', frees: 'Carte graphique', close: true },
-  { id: 'ollama', name: 'Ollama', frees: 'Mémoire vidéo', close: true },
-  { id: 'rainmeter', name: 'Rainmeter', frees: 'Processeur', close: true },
-  { id: 'bewidgets', name: 'BeWidgets', frees: 'Mémoire', close: true },
-  { id: 'teams', name: 'Microsoft Teams', frees: 'Mémoire', close: true },
-  { id: 'chrome', name: 'Google Chrome', frees: 'Mémoire', close: false },
-  { id: 'discord', name: 'Discord', frees: 'Mémoire', close: false },
-]
+/** A program running now, and whether it's closed during games (Rust: `session::Program`). */
+export type Program = { path: string; name: string; memory: number; close: boolean }
+export type Ended = { game: string; started: boolean; minutes: number; reopened: string[] }
 
-// shortcut: toClose est ignoré, rien n'est fermé avant l'étape 3.
-export async function launch(game: Game, _toClose: App[], onStep: (step: string) => void) {
+export const programs = () => invoke<Program[]>('programs')
+export const setClose = (program: Program, close: boolean) => invoke('set_close', { path: program.path, close })
+
+/** Closes the chosen programs, then launches the game through its store. Returns the programs that refused to close. */
+export async function launch(game: Game, onStep: (step: string) => void) {
+  const { refused } = await invoke<{ closed: string[]; refused: string[] }>('play', { id: game.id })
   onStep(`Ouverture avec ${game.store}`)
-  await invoke('play', { id: game.id })
+  return refused
 }
+
+export const quitGame = () => invoke('quit_game')
+/** How the last game ended, once: set when the window comes back after a game. */
+export const lastSession = () => invoke<Ended | null>('last_session')
+/** The game ended while the window was still open (it never started, or the user gave up waiting). */
+export const onSessionEnded = (handler: (ended: Ended) => void) => listen<Ended>('session-ended', (event) => handler(event.payload))

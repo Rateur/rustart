@@ -1,10 +1,12 @@
 //! Les jeux masqués : leur liste et l'empreinte du mot de passe qui les montre, dans `hidden.json`.
 //! Une protection contre les regards dans l'appli, pas un coffre : les launchers montrent toujours leurs jeux.
 
-use std::{collections::BTreeSet, fs, path::Path, sync::Mutex};
+use std::{collections::BTreeSet, path::Path};
 
 use argon2::{Argon2, PasswordHasher, PasswordVerifier};
 use serde::{Deserialize, Serialize};
+
+use crate::store;
 
 #[derive(Serialize, Deserialize, Default)]
 pub struct Hidden {
@@ -39,37 +41,20 @@ impl Hidden {
 }
 
 pub fn load(file: &Path) -> Hidden {
-    fs::read(file)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+    store::load(file)
 }
 
-/// Lit, change et réécrit le fichier d'un seul tenant : deux changements à la fois ne s'écrasent pas,
-/// et une coupure pendant l'écriture laisse l'ancien fichier intact.
 pub fn update<T>(
     file: &Path,
     change: impl FnOnce(&mut Hidden) -> Result<T, String>,
 ) -> Result<T, String> {
-    static LOCK: Mutex<()> = Mutex::new(());
-    let _guard = LOCK.lock().map_err(|error| error.to_string())?;
-    let mut hidden = load(file);
-    let out = change(&mut hidden)?;
-    let part = file.with_extension("json.part");
-    fs::create_dir_all(file.parent().ok_or("Dossier introuvable")?)
-        .map_err(|error| error.to_string())?;
-    fs::write(
-        &part,
-        serde_json::to_vec_pretty(&hidden).map_err(|error| error.to_string())?,
-    )
-    .map_err(|error| error.to_string())?;
-    fs::rename(&part, file).map_err(|error| error.to_string())?;
-    Ok(out)
+    store::update(file, change)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn keeps_only_a_hash_and_checks_it() {

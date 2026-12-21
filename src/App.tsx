@@ -2,7 +2,7 @@ import { CloudDownloadIcon, PlayIcon, Search01Icon, ViewIcon, ViewOffSlashIcon }
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useEffect, useState, type FormEvent } from 'react'
 
-import { apps as defaultApps, art, hasPassword, launch, library, setHidden, unlock, type App as Program, type Game } from '@/backend'
+import { art, hasPassword, lastSession, launch, library, onSessionEnded, programs as runningPrograms, quitGame, setClose, setHidden, unlock, type Ended, type Game, type Program } from '@/backend'
 import { GlassActionButton, GlassButton, GlassCard, GlassTabs, setGlassTempo, type GlassTabsProps } from '@/components/liquid-glass'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
@@ -25,7 +25,7 @@ export default function App() {
   const [games, setGames] = useState(library)
   // Les jeux masqués, le temps qu'ils sont ouverts avec le mot de passe.
   const [unlocked, setUnlocked] = useState<Game[] | null>(null)
-  const [programs, setPrograms] = useState(defaultApps)
+  const [programs, setPrograms] = useState<Program[]>([])
 
   const pad = useNavigation({
     onTab: () => setView((now) => (now === 'home' ? 'library' : now === 'library' ? 'home' : now)),
@@ -55,11 +55,26 @@ export default function App() {
     setGames((now) => [...now, picked].sort(newest))
     toast.success('Jeu affiché', { description: `${picked.name} est de retour dans la bibliothèque.` })
   }
-  const quit = () => {
-    const closed = programs.filter((program) => program.close).map((program) => program.name)
-    setView('home')
-    toast.success('Partie terminée', { description: closed.length ? `Rouverts : ${closed.join(', ')}.` : 'Rien n’avait été fermé.' })
+  const refreshPrograms = () => runningPrograms().then(setPrograms)
+  const toggleProgram = (program: Program, close: boolean) => {
+    setPrograms((now) => now.map((one) => (one.path === program.path ? { ...one, close } : one)))
+    setClose(program, close)
   }
+
+  // After a game, the window comes back on its own: say how it went, once.
+  useEffect(() => {
+    const report = (ended: Ended | null) => {
+      if (!ended) return
+      setView('home')
+      const reopened = ended.reopened.length ? ` Rouverts : ${ended.reopened.join(', ')}.` : ''
+      if (ended.started) toast.success('Partie terminée', { description: `${ended.game}, ${ended.minutes} min.${reopened}` })
+      else toast.info(`${ended.game} ne s’est pas lancé`, { description: `Rustart a cessé de l’attendre.${reopened}` })
+    }
+    lastSession().then(report)
+    refreshPrograms()
+    const unlisten = onSessionEnded(report)
+    return () => void unlisten.then((stop) => stop())
+  }, [])
 
   return (
     <div className="relative h-full overflow-clip" style={{ background: game.deep }}>
@@ -77,11 +92,12 @@ export default function App() {
               onShow={() => show(game)}
               onPick={setGame}
               programs={programs}
-              onPrograms={setPrograms}
+              onProgram={toggleProgram}
+              onPrograms={refreshPrograms}
               onPlaying={() => setView('playing')}
             />
           ) : (
-            <Playing game={game} onQuit={quit} />
+            <Playing game={game} />
           )}
         </>
       )}
@@ -153,11 +169,12 @@ type HomeProps = {
   onShow: () => void
   onPick: (game: Game) => void
   programs: Program[]
-  onPrograms: (programs: Program[]) => void
+  onProgram: (program: Program, close: boolean) => void
+  onPrograms: () => void
   onPlaying: () => void
 }
 
-function Home({ game, games, hidden, onHide, onShow, onPick, programs, onPrograms, onPlaying }: HomeProps) {
+function Home({ game, games, hidden, onHide, onShow, onPick, programs, onProgram, onPrograms, onPlaying }: HomeProps) {
   const [step, setStep] = useState('')
   const toClose = programs.filter((program) => program.close)
   const recent = games.filter((one) => one.last).slice(0, 7)
@@ -181,12 +198,15 @@ function Home({ game, games, hidden, onHide, onShow, onPick, programs, onProgram
                 icon={<HugeiconsIcon icon={PlayIcon} />}
                 pendingLabel="Préparation"
                 successLabel="C’est parti"
-                onAction={() => launch(game, toClose, setStep)}
+                onAction={async () => {
+                  const refused = await launch(game, setStep)
+                  if (refused.length) toast.info(`Resté${refused.length > 1 ? 's' : ''} ouvert${refused.length > 1 ? 's' : ''} : ${refused.join(', ')}`, { description: 'Ils n’ont pas voulu se fermer, sans doute pour garder ton travail.' })
+                }}
                 sweep={{ from: 'center', colors: [game.deep, game.c1, game.s2, game.light], change: onPlaying }}
               >
                 Jouer
               </GlassActionButton>
-              <Programs programs={programs} onChange={onPrograms} count={toClose.length} />
+              <Programs programs={programs} onChange={onProgram} onOpen={onPrograms} count={toClose.length} />
               <GlassButton
                 size="lg"
                 data-glass-fill=""
@@ -237,20 +257,24 @@ function Home({ game, games, hidden, onHide, onShow, onPick, programs, onProgram
   )
 }
 
-function Programs({ programs, onChange, count }: { programs: Program[]; onChange: (programs: Program[]) => void; count: number }) {
+const memory = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go` : `${Math.round(bytes / 1e6)} Mo`)
+
+type ProgramsProps = { programs: Program[]; onChange: (program: Program, close: boolean) => void; onOpen: () => void; count: number }
+
+function Programs({ programs, onChange, onOpen, count }: ProgramsProps) {
   return (
-    <GlassPopover>
+    <GlassPopover onOpenChange={(open) => open && onOpen()}>
       <GlassPopoverTrigger data-glass-fill="" className="bg-(--glass-tint)! text-[17px]">{count ? `Ferme ${count} programme${count > 1 ? 's' : ''}` : 'Ne ferme rien'}</GlassPopoverTrigger>
       <GlassPopoverContent className="w-[23rem] rounded-[30px] p-5">
         <GlassPopoverTitle className="text-lg">Fermer avant de jouer</GlassPopoverTitle>
-        <GlassPopoverDescription>Tout est rouvert quand tu quittes le jeu.</GlassPopoverDescription>
+        <GlassPopoverDescription>Les programmes ouverts, du plus gourmand au plus léger. Ceux que tu coches se ferment au lancement et sont rouverts à la fin.</GlassPopoverDescription>
         <ul className="my-3">
           {programs.map((program) => (
-            <li key={program.id} className="flex h-11 items-center gap-3 text-[15px]">
-              <span className="flex-1 font-medium">{program.name}</span>
-              <span className="text-[13px] opacity-75">{program.frees}</span>
+            <li key={program.path} className="flex h-11 items-center gap-3 text-[15px]">
+              <span className="min-w-0 flex-1 truncate font-medium">{program.name}</span>
+              <span className="text-[13px] opacity-75 tabular-nums">{memory(program.memory)}</span>
               <span aria-label={program.name} role="group">
-                <Switch label="" color="#34c759" checked={program.close} onChange={(close) => onChange(programs.map((one) => (one.id === program.id ? { ...one, close } : one)))} />
+                <Switch label="" color="#34c759" checked={program.close} onChange={(close) => onChange(program, close)} />
               </span>
             </li>
           ))}
@@ -371,7 +395,8 @@ function Unlock({ mode, onClose, onUnlock }: { mode: 'create' | 'enter' | null; 
   )
 }
 
-function Playing({ game, onQuit }: { game: Game; onQuit: () => void }) {
+function Playing({ game }: { game: Game }) {
+  const [quitting, setQuitting] = useState(false)
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const timer = setInterval(() => setSeconds((now) => now + 1), 1000)
@@ -381,8 +406,18 @@ function Playing({ game, onQuit }: { game: Game; onQuit: () => void }) {
   return (
     <main className="absolute inset-0 flex flex-col items-center justify-end gap-6 px-6 pb-24 text-center">
       <h1 className="text-[clamp(40px,5.4vw,84px)] leading-[1.02] font-bold tracking-[-0.035em] text-balance">{game.name}</h1>
-      <p className="text-xl text-white/85 tabular-nums">En jeu depuis {clock}</p>
-      <GlassButton size="lg" className="text-[17px]" onClick={onQuit}>Simuler la fin de la partie</GlassButton>
+      <p className="text-xl text-white/85 tabular-nums">Lancé depuis {clock}. Rustart se ferme pendant la partie et revient à la fin.</p>
+      <GlassButton
+        size="lg"
+        className="text-[17px]"
+        disabled={quitting}
+        onClick={() => {
+          setQuitting(true)
+          quitGame()
+        }}
+      >
+        {quitting ? 'Fermeture…' : 'Quitter le jeu'}
+      </GlassButton>
     </main>
   )
 }
