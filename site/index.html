@@ -27,12 +27,9 @@
   /* One svg per piece, all on the logo's 804 box: HTML elements animate on the compositor, whatever the page does. */
   #intro-logo svg { position: absolute; inset: 0; overflow: visible; }
   [data-intro='seen'] #intro, [data-intro='seen'] #intro-logo { display: none; }
-  /* The header's mark waits for the big one to land in its place. */
-  html:not([data-intro='seen']) [data-mark] { opacity: 0; animation: shown 0s 5s forwards; }
   /* Should the script never run, the cover still goes. */
   #intro, #intro-logo { animation: gone 0s 5s forwards; }
   @keyframes gone { to { visibility: hidden; } }
-  @keyframes shown { to { opacity: 1; } }
   /* The app's opening (docs/brand.md), quicker: the panes come together from behind, one after the other, then the
      triangle. Each piece grows from its own centre, in % of the 804 box. */
   /* Each pane is solid within an eighth of a second, then keeps settling: never a grey half-pane. */
@@ -46,7 +43,7 @@
   @keyframes play-in { from { opacity: 0; scale: .5; } }
   @media (prefers-reduced-motion: reduce) { .pane, .play { animation: none; } }
 </style>
-<noscript><style>#intro, #intro-logo { display: none; } [data-mark] { opacity: 1 !important; }</style></noscript>
+<noscript><style>#intro, #intro-logo { display: none; }</style></noscript>
 <!--/intro-->
 </head>
 <body>
@@ -70,6 +67,9 @@
     if (html.dataset.intro === 'seen') return
     const veil = document.getElementById('intro')
     const logo = document.getElementById('intro-logo')
+    // The header's mark waits for the big one to land in its place.
+    const mark = document.querySelector('[data-mark]')
+    mark.style.opacity = '0'
     const FLIGHT = 520 // ms, the glide and the window opening with it
     const CEILING = 2400 // ms from the start of the visit: a slow connection never keeps the logo waiting longer
     const EASE = 'cubic-bezier(.65, 0, .2, 1)'
@@ -86,7 +86,8 @@
       document.querySelector('[data-name]')?.getAnimations().forEach((animation) => animation.finish())
       veil.remove()
       logo.remove()
-      html.dataset.intro = 'seen'
+      // Only the mark changes: touching the page's root would restyle all of it in the same frame.
+      mark.style.opacity = ''
       over()
     }
     for (const type of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventListener(type, done, { signal: listening.signal, passive: true })
@@ -113,7 +114,7 @@
     // The glide starts as the triangle lands: the panes' long settle goes on under it.
     all(logo.querySelector('.play').getAnimations()).then(ready).then(() => {
       if (!veil.isConnected) return
-      const mark = document.querySelector('[data-mark]').getBoundingClientRect()
+      const target = mark.getBoundingClientRect()
       const from = logo.getBoundingClientRect()
       const pane = logo.querySelector('.front path').getBoundingClientRect()
       const [w, h] = [html.clientWidth, innerHeight]
@@ -123,7 +124,7 @@
       const glide = { duration: FLIGHT, easing: EASE, fill: 'forwards' }
       const moves = [
         veil.animate({ clipPath: [cut(pane.left, pane.top, pane.width, pane.height, pane.width * PANE_RADIUS), cut(-48, -48, w + 96, h + 96, 48)] }, glide),
-        logo.animate({ transform: ['none', `translate(${mark.left + mark.width / 2 - (from.left + from.width / 2)}px, ${mark.top + mark.height / 2 - (from.top + from.height / 2)}px) scale(${mark.width / from.width})`] }, glide),
+        logo.animate({ transform: ['none', `translate(${target.left + target.width / 2 - (from.left + from.width / 2)}px, ${target.top + target.height / 2 - (from.top + from.height / 2)}px) scale(${target.width / from.width})`] }, glide),
       ]
       // The name slides out from behind the mark as it lands.
       document.querySelector('[data-name]')?.animate({ clipPath: ['inset(0 100% 0 0)', 'inset(0)'], translate: ['-16px 0', '0 0'] }, { duration: 340, delay: FLIGHT - 160, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' })

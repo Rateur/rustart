@@ -112,8 +112,8 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
 .prose :is(th, td) { padding: 10px 16px 10px 0; vertical-align: top; border-bottom: 1px solid #2a2a33; }
 
 /* Entrances: the parts of a section rise in order as it arrives. Hidden only once the script says it will show them. */
-.motion [data-rise] { opacity: 0; translate: 0 24px; transition: opacity .6s var(--ease-settle), translate .6s var(--ease-settle); transition-delay: calc(var(--i, 0) * 80ms); }
-.motion .in [data-rise], .motion [data-rise].in { opacity: 1; translate: 0 0; }
+[data-rise] { transition: opacity .6s var(--ease-settle), translate .6s var(--ease-settle); transition-delay: calc(var(--i, 0) * 80ms); }
+[data-rise].below { opacity: 0; translate: 0 24px; }
 
 /* The name at the foot settles as it arrives, on the scroll itself where the browser can. */
 @supports (animation-timeline: view()) {

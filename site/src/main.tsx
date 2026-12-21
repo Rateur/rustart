@@ -15,26 +15,26 @@ const root = document.getElementById('root')!
 /** Each section's parts rise in order the first time they come into view; those already in view stay as they are. */
 function entrances() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const parts = [...document.querySelectorAll('[data-rise]')]
-  for (const part of parts) if (part.getBoundingClientRect().top < innerHeight) part.classList.add('in')
-  // Hidden only now that this script is here to show them again.
-  html.classList.add('motion')
+  // Hidden only now that this script is here to show them again, one by one: no restyle of the whole page.
+  const parts = [...document.querySelectorAll('[data-rise]')].filter((part) => part.getBoundingClientRect().top >= innerHeight)
+  for (const part of parts) part.classList.add('below')
   const watch = new IntersectionObserver(
     (seen) => {
       for (const entry of seen) {
         if (!entry.isIntersecting) continue
-        entry.target.classList.add('in')
+        entry.target.classList.remove('below')
         watch.unobserve(entry.target)
       }
     },
     { rootMargin: '0px 0px -10% 0px' },
   )
-  for (const part of parts) if (!part.classList.contains('in')) watch.observe(part)
+  for (const part of parts) watch.observe(part)
 }
 
-/** Tells the opening (index.html) the page is live once React has taken it over: it may open onto it. */
+/** Tells the opening (index.html) the page is live once React has taken it over and drawn a frame since (the light's
+ * shader sizes its canvas then): it may open onto it. */
 function Live({ children }: { children: ReactNode }) {
-  useEffect(() => window.rustartLive?.(), [])
+  useEffect(() => void requestAnimationFrame(() => requestAnimationFrame(() => window.rustartLive?.())), [])
   return children
 }
 
