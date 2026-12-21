@@ -13,6 +13,8 @@
   --color-cream: #f4f1ea;
   --color-soft: #b9b4aa;
   --color-step: #15151b;
+  /* One curve for what settles: quick out, long soft landing. */
+  --ease-settle: cubic-bezier(.2, .8, .2, 1);
 }
 
 :root { color-scheme: dark; --margin: clamp(20px, 3vw, 44px); }
@@ -25,15 +27,80 @@ h1, h2, .display { font-family: var(--font-display); font-stretch: 106%; text-wr
 @layer base {
   :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  [id] { scroll-margin-top: 24px; }
 }
+
+/* The page's buttons: one fill, fully round, pressed in when pressed. The quiet one is a step of light on its ground. */
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; background: var(--color-cream); color: var(--color-ink); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color .15s, scale .15s var(--ease-settle); }
+.button svg { width: 18px; height: 18px; }
+.button:hover { background: #fff; }
+.button:active { scale: .97; }
+.button:focus-visible { outline-color: var(--color-cream); }
+.button-quiet { background: rgb(255 255 255 / .1); color: var(--color-cream); }
+.button-quiet:hover { background: rgb(255 255 255 / .17); }
+
+/* Links within the text: underlined, a little more when pointed at. */
+.link { text-decoration: underline; text-decoration-thickness: 1px; transition: text-decoration-thickness .15s; }
+.link:hover { text-decoration-thickness: 2px; }
+
+/* Links that read as words until pointed at. */
+.link-quiet { text-decoration: none; transition: color .15s; }
+.link-quiet:hover, .link-quiet[aria-current='page'] { color: var(--color-cream); text-decoration: underline; }
 
 /* The launcher's own card focus (src/styles.css), inside the preview. */
 .card:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 @keyframes hero-in { from { opacity: 0; } }
 .hero { animation: hero-in .5s ease-out; }
 
+/* A new step, a new detail: it settles in place. */
+@keyframes step-in { from { opacity: 0; translate: 0 8px; } }
+.step-in { animation: step-in .32s var(--ease-settle) both; }
+.step-in + .step-in { animation-delay: 50ms; }
+/* A store's stack comes forward, pane by pane, front last. */
+@keyframes pane-forward { from { opacity: 0; translate: -18px -14px; } }
+.stack-in img { animation: pane-forward .42s var(--ease-settle) both; }
+.stack-in img:nth-child(2) { animation-delay: 50ms; }
+.stack-in img:nth-child(3) { animation-delay: 100ms; }
+
+/* The download band: the field and the word swap colours at once, and the arrow leans towards where it goes. */
+.download:hover, .download:focus-visible { background: var(--color-ink); color: var(--color-cream); }
+.download:hover svg, .download:focus-visible svg { translate: 3px -3px; }
+.download:focus-visible { outline-offset: -6px; }
+
+/* The documentation's sidebar and tiles. */
+.side-link { display: block; border-radius: 12px; padding: 6px 12px; color: var(--color-soft); text-decoration: none; transition: color .15s, background-color .15s; }
+.side-link:hover { color: var(--color-cream); background: var(--color-step); }
+.side-link.is-current { color: var(--color-ink); background: var(--color-cream); }
+.tile { transition: background-color .2s, scale .2s var(--ease-settle); }
+.tile:hover { background: #1d1d25; }
+.tile:active { scale: .99; }
+
+/* The documentation's text, from Markdown (src/docs.ts). */
+.prose { max-width: 46rem; }
+.prose > * + * { margin-top: 1em; }
+.prose h2 { margin-top: 2.4em; font-size: clamp(26px, 2.2vw, 32px); line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; }
+.prose h3 { margin-top: 2em; font-family: var(--font-display); font-size: 21px; line-height: 1.2; font-weight: 700; letter-spacing: -0.015em; }
+.prose h2 + *, .prose h3 + * { margin-top: .6em; }
+.prose :is(h2, h3) a { text-decoration: none; }
+.prose :is(h2, h3) a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.prose a { text-decoration: underline; }
+.prose strong { font-weight: 650; }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li + li { margin-top: .4em; }
+.prose li::marker { color: var(--color-soft); }
+.prose code { font: .88em/1.5 ui-monospace, 'Cascadia Code', Consolas, monospace; background: var(--color-step); border-radius: 6px; padding: .12em .4em; }
+.prose pre { overflow-x: auto; border-radius: 16px; background: var(--color-step); padding: 16px 20px; }
+.prose pre code { background: none; padding: 0; font-size: 15px; line-height: 1.7; }
+.prose blockquote { border-radius: 16px; background: var(--color-step); padding: 16px 20px; }
+.prose .table { overflow-x: auto; }
+.prose table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.prose th { text-align: left; font-weight: 650; }
+.prose :is(th, td) { padding: 10px 16px 10px 0; vertical-align: top; border-bottom: 1px solid #2a2a33; }
+
 /* Entrances: the parts of a section rise in order as it arrives. Hidden only once the script says it will show them. */
-.motion [data-rise] { opacity: 0; translate: 0 24px; transition: opacity .6s cubic-bezier(.2, .8, .2, 1), translate .6s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--i, 0) * 80ms); }
+.motion [data-rise] { opacity: 0; translate: 0 24px; transition: opacity .6s var(--ease-settle), translate .6s var(--ease-settle); transition-delay: calc(var(--i, 0) * 80ms); }
 .motion .in [data-rise], .motion [data-rise].in { opacity: 1; translate: 0 0; }
 
 /* The name at the foot settles as it arrives, on the scroll itself where the browser can. */
@@ -44,6 +111,6 @@ h1, h2, .display { font-family: var(--font-display); font-stretch: 106%; text-wr
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .hero, .settle { animation: none; }
-  .card, .card * { transition: none !important; }
+  .hero, .settle, .step-in, .stack-in img { animation: none; }
+  .card, .card *, .tile, .download svg { transition: none !important; }
 }

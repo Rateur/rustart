@@ -1,40 +1,43 @@
-// The preview's library: games from the author's own library, as Rustart shows them, with the colours it picked from
-// their art (public/art). Names and art belong to their publishers.
+// The preview's library: well-known games from each store, with each store's own art (public/art, resized once to
+// WebP) and the colours Rustart picks from it (src-tauri/src/art.rs, the same bands). Names and art belong to their
+// publishers.
 
-import { t } from './copy'
+import type { Copy } from './copy'
+
+export type Store = 'Steam' | 'Epic Games' | 'GOG' | 'Xbox' | 'Modrinth'
 
 export type Game = {
   id: string
   name: string
-  store: 'Steam' | 'Epic' | 'GOG' | 'Xbox' | 'Modrinth'
+  store: Store
   installed: boolean
-  last: string
+  /** When it was last played, as a key of the copy's days; empty for a game not played lately. */
+  last: '' | keyof Copy['ui']['days']
   deep: string
   c1: string
   c2: string
   light: string
 }
 
-const day = t.ui.days
-
+// The first seven, played lately, fill the Continue shelf: one store after the other, so the mix shows at once.
 export const games: Game[] = [
-  { id: 'clair-obscur', name: 'Clair Obscur: Expedition 33', store: 'Steam', installed: true, last: day.today, deep: '#171614', c1: '#6b6456', c2: '#424038', light: '#cfc2a0' },
-  { id: 'fortnite', name: 'Fortnite', store: 'Epic', installed: true, last: day.today, deep: '#231833', c1: '#9cb9d7', c2: '#4d4f60', light: '#fcfffb' },
-  { id: 'cyberpunk-2077', name: 'Cyberpunk 2077', store: 'GOG', installed: true, last: day.yesterday, deep: '#070a0a', c1: '#292529', c2: '#191517', light: '#857258' },
-  { id: 'spider-man', name: 'Marvel’s Spider-Man Remastered', store: 'Steam', installed: true, last: day.yesterday, deep: '#2c0102', c1: '#7f0203', c2: '#520101', light: '#b0464b' },
-  { id: 'gta-v', name: 'Grand Theft Auto V Enhanced', store: 'Epic', installed: true, last: day.dec10, deep: '#010102', c1: '#8e6953', c2: '#533228', light: '#dbddc8' },
-  { id: 'minecraft', name: 'Minecraft for Windows', store: 'Xbox', installed: true, last: day.dec3, deep: '#1b1d12', c1: '#84a4d3', c2: '#435355', light: '#dee4fd' },
-  { id: 'forza-horizon-6', name: 'Forza Horizon 6', store: 'Steam', installed: true, last: day.nov26, deep: '#28191a', c1: '#fafafa', c2: '#4e5051', light: '#fefefe' },
-  { id: 'kid-a-mnesia', name: 'KID A MNESIA EXHIBITION', store: 'Epic', installed: true, last: '', deep: '#12100e', c1: '#87534c', c2: '#4c261e', light: '#fcfaf2' },
-  { id: 'death-stranding', name: 'DEATH STRANDING', store: 'Steam', installed: true, last: '', deep: '#030708', c1: '#191e1e', c2: '#0f1314', light: '#605543' },
-  { id: 'detroit', name: 'Detroit: Become Human', store: 'Steam', installed: true, last: '', deep: '#141c32', c1: '#b392aa', c2: '#4f4e68', light: '#eee9ee' },
-  { id: 'cult-of-the-lamb', name: 'Cult of the Lamb', store: 'Steam', installed: true, last: '', deep: '#3e1314', c1: '#d1c3b5', c2: '#5e4d47', light: '#f6efdf' },
-  { id: 'modrinth-classic', name: 'Classic', store: 'Modrinth', installed: true, last: '', deep: '#191835', c1: '#3b5e58', c2: '#23283e', light: '#81cd64' },
-  { id: 'nier-automata', name: 'NieR:Automata™', store: 'Steam', installed: true, last: '', deep: '#171d23', c1: '#6e7e8c', c2: '#44525d', light: '#deeaee' },
-  { id: 'dispatch', name: 'Dispatch', store: 'Steam', installed: true, last: '', deep: '#231a1e', c1: '#848672', c2: '#4c505a', light: '#c7caa3' },
-  { id: 'castle-crashers', name: 'Castle Crashers', store: 'Steam', installed: true, last: '', deep: '#341331', c1: '#9c8b67', c2: '#704936', light: '#ecf18b' },
-  { id: 'maneater', name: 'Maneater', store: 'Steam', installed: true, last: '', deep: '#131e23', c1: '#75b1bd', c2: '#35575e', light: '#b9dfdc' },
-  { id: 'lego-the-hobbit', name: 'LEGO® The Hobbit™', store: 'Steam', installed: false, last: '', deep: '#121720', c1: '#67676c', c2: '#403847', light: '#e7cf9f' },
+  { id: 'elden-ring', name: 'ELDEN RING', store: 'Steam', installed: true, last: 'today', deep: '#061918', c2: '#0d2d2e', c1: '#1a3e3b', light: '#bf955d' },
+  { id: 'fortnite', name: 'Fortnite', store: 'Epic Games', installed: true, last: 'today', deep: '#3b026c', c2: '#8816ca', c1: '#bb39d4', light: '#ffffff' },
+  { id: 'cyberpunk-2077', name: 'Cyberpunk 2077', store: 'GOG', installed: true, last: 'yesterday', deep: '#241b10', c2: '#595501', c1: '#f0e900', light: '#fdfb00' },
+  { id: 'forza-horizon-5', name: 'Forza Horizon 5', store: 'Xbox', installed: true, last: 'yesterday', deep: '#2d1810', c2: '#654c3b', c1: '#8c937d', light: '#e8f5f9' },
+  { id: 'fabulously-optimized', name: 'Fabulously Optimized', store: 'Modrinth', installed: true, last: 'sunday', deep: '#191934', c2: '#21273c', c1: '#3a5d58', light: '#81cc61' },
+  { id: 'baldurs-gate-3', name: 'Baldur’s Gate 3', store: 'Steam', installed: true, last: 'dec10', deep: '#111d2d', c2: '#23405d', c1: '#2e5778', light: '#57abce' },
+  { id: 'alan-wake-2', name: 'Alan Wake 2', store: 'Epic Games', installed: true, last: 'dec3', deep: '#1e131b', c2: '#39141d', c1: '#54131f', light: '#81847a' },
+  { id: 'counter-strike-2', name: 'Counter-Strike 2', store: 'Steam', installed: true, last: '', deep: '#2d1906', c2: '#814907', c1: '#e38515', light: '#dad9d9' },
+  { id: 'the-witcher-3', name: 'The Witcher 3: Wild Hunt', store: 'GOG', installed: true, last: '', deep: '#231a1b', c2: '#485253', c1: '#c7e0db', light: '#ecfbfa' },
+  { id: 'halo-infinite', name: 'Halo Infinite', store: 'Xbox', installed: true, last: '', deep: '#181d1b', c2: '#4a4a4d', c1: '#615b5c', light: '#a88766' },
+  { id: 'rocket-league', name: 'Rocket League', store: 'Epic Games', installed: true, last: '', deep: '#3a1318', c2: '#5b4c57', c1: '#7a7a89', light: '#c9f5f8' },
+  { id: 'hades-ii', name: 'Hades II', store: 'Steam', installed: true, last: '', deep: '#04080d', c2: '#091417', c1: '#102625', light: '#507962' },
+  { id: 'disco-elysium', name: 'Disco Elysium', store: 'GOG', installed: true, last: '', deep: '#251a15', c2: '#714a2e', c1: '#996a48', light: '#e8dabb' },
+  { id: 'clair-obscur', name: 'Clair Obscur: Expedition 33', store: 'Steam', installed: true, last: '', deep: '#141413', c2: '#3f3e37', c1: '#6a6355', light: '#cdc0a0' },
+  { id: 'starfield', name: 'Starfield', store: 'Xbox', installed: false, last: '', deep: '#111923', c2: '#353d4a', c1: '#534c51', light: '#cabf92' },
 ]
 
 export const art = (game: Game, kind: 'hero' | 'card') => `/art/${game.id}-${kind}.webp`
+/** Each card's own proportions, as stored: the stores' covers are 2:3, Epic's 3:4. */
+export const cardHeight = (game: Game) => (game.id === 'alan-wake-2' || game.id === 'fortnite' ? 600 : 675)

@@ -3,3 +3,8 @@ declare module 'virtual:glass-shaders' {
   const shaders: { engine: Program & { mix: string }; controls: Program }
   export default shaders
 }
+
+interface Window {
+  /** Resolves when the opening is over (index.html); absent when it doesn't play. */
+  rustartIntro?: Promise<void>
+}

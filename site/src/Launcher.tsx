@@ -3,16 +3,15 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 
-import { t } from './copy'
-import { art, games, type Game } from './games'
+import { useCopy } from './copy'
+import { art, cardHeight, games, type Game } from './games'
 import { GlassActionButton, GlassButton, Tabs } from './glass'
 
 type View = 'home' | 'library' | 'playing'
 
-const ui = t.ui
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 // The programs the preview pretends to close, as ticked in the app's list.
-const CLOSED = ['Wallpaper Engine', 'Discord']
+export const CLOSED = ['Wallpaper Engine', 'Discord']
 
 export const tint = (game: Game) => ({ '--glass-tint': `color-mix(in srgb, ${game.c2} 75%, ${game.deep})` }) as CSSProperties
 
@@ -23,7 +22,9 @@ const PlayIcon = () => (
 )
 
 /** The game's art over the whole box, darkened at the bottom for the text, as the app's Backdrop. */
-function Backdrop({ game, first }: { game: Game; first?: boolean }) {
+function Backdrop({ game }: { game: Game }) {
+  // The art on screen when the page is drawn is its largest picture: fetched first, and not faded in.
+  const [first] = useState(game)
   const [shown, setShown] = useState([game])
   if (shown[shown.length - 1] !== game) setShown([shown[shown.length - 1], game])
   return (
@@ -33,10 +34,11 @@ function Backdrop({ game, first }: { game: Game; first?: boolean }) {
           key={one.id}
           src={art(one, 'hero')}
           alt=""
-          width={1920}
-          height={1080}
-          data-first-art={first && one === shown[0] ? '' : undefined}
-          className="hero absolute inset-0 size-full object-cover"
+          width={1600}
+          height={900}
+          fetchPriority={one === first ? 'high' : undefined}
+          data-first-art={one === first ? '' : undefined}
+          className={`absolute inset-0 size-full object-cover ${one === first ? '' : 'hero'}`}
           // The glass captured the page midway through the fade: it looks again at the end.
           onAnimationEnd={() => dispatchEvent(new Event('resize'))}
         />
@@ -47,6 +49,7 @@ function Backdrop({ game, first }: { game: Game; first?: boolean }) {
 }
 
 export function Launcher({ game, onGame }: { game: Game; onGame: (game: Game) => void }) {
+  const ui = useCopy().ui
   const [view, setView] = useState<View>('home')
   const [step, setStep] = useState('')
   const pick = (one: Game) => {
@@ -59,7 +62,7 @@ export function Launcher({ game, onGame }: { game: Game; onGame: (game: Game) =>
         <Library current={game} onOpen={(one) => { pick(one); setView('home') }} />
       ) : (
         <>
-          <Backdrop game={game} first />
+          <Backdrop game={game} />
           {view === 'home' ? (
             <Home game={game} step={step} onStep={setStep} onPick={pick} onPlaying={() => setView('playing')} />
           ) : (
@@ -82,6 +85,7 @@ const title = 'display font-bold leading-[1.02] tracking-[-0.035em] text-balance
 type HomeProps = { game: Game; step: string; onStep: (step: string) => void; onPick: (game: Game) => void; onPlaying: () => void }
 
 function Home({ game, step, onStep, onPick, onPlaying }: HomeProps) {
+  const ui = useCopy().ui
   const recent = games.filter((one) => one.last)
   const shelf = recent.includes(game) ? recent : [game, ...recent.slice(0, 6)]
   const play = async () => {
@@ -98,7 +102,7 @@ function Home({ game, step, onStep, onPick, onPlaying }: HomeProps) {
     <div className={`absolute inset-0 flex flex-col justify-end gap-[clamp(20px,3.4cqw,44px)] ${pad} pb-[clamp(16px,3cqw,40px)]`}>
       <div>
         <p className={title}>{game.name}</p>
-        <p role="status" className="mt-2 text-[clamp(15px,1.5cqw,20px)] text-white/85">{step || ui.facts(game.store, game.last, game.installed)}</p>
+        <p role="status" className="mt-2 text-[clamp(15px,1.5cqw,20px)] text-white/85">{step || ui.facts(game.store, game.last && ui.days[game.last], game.installed)}</p>
         <div className="mt-[clamp(14px,2cqw,28px)] flex flex-wrap items-center gap-3">
           {game.installed ? (
             <GlassActionButton key={game.id} size="lg" material="tinted" className="bg-white text-[17px] text-black" icon={<PlayIcon />} pendingLabel={ui.preparing} successLabel={ui.started} onAction={play}>
@@ -124,7 +128,7 @@ function Home({ game, step, onStep, onPick, onPlaying }: HomeProps) {
               onClick={() => onPick(one)}
               className={`card relative isolate h-[clamp(64px,11cqw,168px)] min-w-[clamp(56px,8cqw,120px)] basis-0 cursor-pointer overflow-hidden rounded-[clamp(12px,1.6cqw,22px)] transition-[flex-grow,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${one === game ? 'grow-[2.1] shadow-[inset_0_0_0_3px_#fff]' : 'grow'}`}
             >
-              <img src={art(one, 'card')} alt="" loading="lazy" width={600} height={800} className={`absolute inset-0 -z-10 size-full object-cover ${one === game ? '' : 'brightness-90'}`} />
+              <img src={art(one, 'card')} alt="" loading="lazy" width={450} height={cardHeight(one)} className={`absolute inset-0 -z-10 size-full object-cover transition-[filter] duration-200 ${one === game ? '' : 'brightness-90 hover:brightness-100'}`} />
             </button>
           ))}
         </div>
@@ -134,6 +138,7 @@ function Home({ game, step, onStep, onPick, onPlaying }: HomeProps) {
 }
 
 function Library({ current, onOpen }: { current: Game; onOpen: (game: Game) => void }) {
+  const ui = useCopy().ui
   const [filter, setFilter] = useState<'all' | 'installed'>('all')
   const shown = games.filter((game) => filter === 'all' || game.installed)
   return (
@@ -144,7 +149,7 @@ function Library({ current, onOpen }: { current: Game; onOpen: (game: Game) => v
           {shown.map((game) => (
             <button key={game.id} type="button" onClick={() => onOpen(game)} className="card group cursor-pointer rounded-[20px] text-start">
               <span className="block overflow-hidden rounded-[20px]">
-                <img src={art(game, 'card')} alt="" loading="lazy" width={600} height={800} className="aspect-[3/4] w-full object-cover transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-105 group-focus-visible:scale-105" />
+                <img src={art(game, 'card')} alt="" loading="lazy" width={450} height={cardHeight(game)} className="aspect-[3/4] w-full object-cover transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-105 group-focus-visible:scale-105" />
               </span>
               <span className="mt-2.5 block px-1 leading-snug">
                 <span className="block truncate text-[15px] font-semibold">{game.name}</span>
@@ -162,6 +167,7 @@ function Library({ current, onOpen }: { current: Game; onOpen: (game: Game) => v
 }
 
 function Playing({ game, onEnd }: { game: Game; onEnd: (minutes: number) => void }) {
+  const ui = useCopy().ui
   const [seconds, setSeconds] = useState(0)
   const [quitting, setQuitting] = useState(false)
   useEffect(() => {

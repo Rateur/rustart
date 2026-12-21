@@ -3,27 +3,23 @@ import '@fontsource-variable/mona-sans/standard.css'
 import './styles.css'
 
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { hydrateRoot } from 'react-dom/client'
 
-import { setGlassTempo } from '@/components/liquid-glass/engine'
-
-import { App } from './App'
-import { releaseGlass } from './glass'
-import { reveal } from './intro'
+import { copies, CopyContext } from './copy'
+import { loadGlass } from './glass'
+import { Home } from './Home'
 import { warmGlass } from './warm'
 
-setGlassTempo('quick')
-
 const html = document.documentElement
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-// Hidden only now that this script is here to show them again.
-if (!still) html.classList.add('motion')
+const root = document.getElementById('root')!
 
-let started = false
-/** Each section's parts rise in order the first time it comes into view. */
+/** Each section's parts rise in order the first time they come into view; those already in view stay as they are. */
 function entrances() {
-  if (still || started) return
-  started = true
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const parts = [...document.querySelectorAll('[data-rise]')]
+  for (const part of parts) if (part.getBoundingClientRect().top < innerHeight) part.classList.add('in')
+  // Hidden only now that this script is here to show them again.
+  html.classList.add('motion')
   const watch = new IntersectionObserver(
     (seen) => {
       for (const entry of seen) {
@@ -34,25 +30,24 @@ function entrances() {
     },
     { rootMargin: '0px 0px -10% 0px' },
   )
-  document.querySelectorAll('[data-rise]').forEach((el) => watch.observe(el))
+  for (const part of parts) if (!part.classList.contains('in')) watch.observe(part)
 }
 
-/** Draws the page; resolves once it is on screen. */
-function draw() {
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  )
-  // Two frames, or a tenth of a second where frames are paused (a tab opened in the background).
-  return new Promise<void>((resolve) => {
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-    setTimeout(resolve, 100)
+// Only the home page comes alive; the others are complete as drawn (pages.tsx).
+if (root.dataset.page === 'home') {
+  // The glass's code loads and its shaders compile in the background from the start, the opening's time included.
+  loadGlass(warmGlass())
+  const t = copies[html.lang === 'fr' ? 'fr' : 'en']
+  // The page is already drawn: it is taken over once the opening is over, so the two never share a frame.
+  ;(window.rustartIntro ?? Promise.resolve()).then(() => {
+    hydrateRoot(
+      root,
+      <StrictMode>
+        <CopyContext value={t}>
+          <Home alternate={copies[t.other.lang].paths.home} />
+        </CopyContext>
+      </StrictMode>,
+    )
+    entrances()
   })
 }
-
-const warm = warmGlass()
-// A second page of the visit opens at once.
-const opened = html.dataset.intro === 'seen' ? draw().then(entrances) : reveal(draw(), entrances)
-// The glass mounts once its shaders are ready and the opening is over (glass.tsx).
-Promise.all([warm, opened]).then(releaseGlass)

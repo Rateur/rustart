@@ -3,58 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{title}}</title>
-<meta name="description" content="{{description}}">
+<!--head-->
 <meta name="theme-color" content="#0B0B0F">
-<link rel="canonical" href="{{url}}">
-<link rel="alternate" hreflang="en" href="https://rustart.rateur.fr/">
-<link rel="alternate" hreflang="fr" href="https://rustart.rateur.fr/fr/">
-<link rel="alternate" hreflang="x-default" href="https://rustart.rateur.fr/">
 <!-- Tabs are 16 px: the two-pane icon, whose gaps stay open at that size. The .ico holds 16 to 256 px. -->
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-small.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Rustart">
-<meta property="og:locale" content="{{locale}}">
-<meta property="og:url" content="{{url}}">
-<meta property="og:title" content="{{title}}">
-<meta property="og:description" content="{{description}}">
-<meta property="og:image" content="https://rustart.rateur.fr/og.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="{{logo}}">
-<meta name="twitter:card" content="summary_large_image">
+<!--intro-->
 <script>
-  // Once per visit: a page reloaded or reached from the other language opens at once.
-  try { if (sessionStorage.getItem('rustart-intro')) document.documentElement.dataset.intro = 'seen' } catch {}
+  // Once per visit: not when coming from another page of the site, nor on a reload or a step back.
+  try {
+    const inside = document.referrer && new URL(document.referrer).origin === location.origin
+    const again = performance.getEntriesByType('navigation')[0]?.type !== 'navigate'
+    if (inside || again) document.documentElement.dataset.intro = 'seen'
+  } catch {}
 </script>
 <style>
-  /* The opening draws from this file, before the code runs: it covers the loading instead of showing it (src/intro.ts). */
+  /* The opening, drawn from this file before any code arrives. The page is already drawn underneath it; the cover
+     opens onto it through the front pane while the logo glides to its place in the header (the script below). */
   html { background: #0B0B0F; }
-  /* Three layers: the ink, the page above it (seen through the front pane as it opens), the logo above both. */
   #intro { position: fixed; inset: 0; z-index: 40; background: #0B0B0F; }
-  #root { position: relative; z-index: 45; clip-path: inset(50%); }
   #intro-logo { position: fixed; z-index: 50; left: 50%; top: 50%; width: min(30vmin, 220px); aspect-ratio: 1; translate: -50% -50%; }
-  /* One svg per piece, all on the logo's 804 box: HTML elements animate on the compositor, so the panes keep moving while the page's code loads. */
+  /* One svg per piece, all on the logo's 804 box: HTML elements animate on the compositor, whatever the page does. */
   #intro-logo svg { position: absolute; inset: 0; overflow: visible; }
   [data-intro='seen'] #intro, [data-intro='seen'] #intro-logo { display: none; }
-  [data-intro='seen'] #root { clip-path: none; }
   /* The header's mark waits for the big one to land in its place. */
-  html:not([data-intro='seen']) [data-mark] { opacity: 0; }
-  /* The app's opening (docs/brand.md), quicker. Each piece grows from its own centre, in % of the 804 box. */
-  .pane, .play { animation: pane-in .4s cubic-bezier(.2, .8, .2, 1) both; }
+  html:not([data-intro='seen']) [data-mark] { opacity: 0; animation: shown 0s 5s forwards; }
+  /* Should the script never run, the cover still goes. */
+  #intro, #intro-logo { animation: gone 0s 5s forwards; }
+  @keyframes gone { to { visibility: hidden; } }
+  @keyframes shown { to { opacity: 1; } }
+  /* The app's opening (docs/brand.md), quicker: the panes come together from behind, one after the other, then the
+     triangle. Each piece grows from its own centre, in % of the 804 box. */
+  /* Each pane is solid within an eighth of a second, then keeps settling: never a grey half-pane. */
+  .pane { animation: pane-in .5s cubic-bezier(.16, 1, .3, 1) both, fade-in .12s linear both; }
   .back { --shift: -34px; transform-origin: 39% 39%; animation-delay: 30ms; }
   .middle { --shift: -17px; transform-origin: 49.2% 49.2%; animation-delay: 80ms; }
   .front { --shift: 0px; transform-origin: 60.2% 60.2%; animation-delay: 130ms; }
-  .play { transform-origin: 64.8% 60.2%; animation: play-in .26s cubic-bezier(.2, .8, .2, 1) .3s both; }
-  @keyframes pane-in { from { opacity: 0; translate: var(--shift) var(--shift); scale: .94; } }
+  .play { transform-origin: 64.8% 60.2%; animation: play-in .24s cubic-bezier(.2, .8, .2, 1) .3s both; }
+  @keyframes pane-in { from { translate: var(--shift) var(--shift); scale: .94; } }
+  @keyframes fade-in { from { opacity: 0; } }
   @keyframes play-in { from { opacity: 0; scale: .5; } }
   @media (prefers-reduced-motion: reduce) { .pane, .play { animation: none; } }
 </style>
-<noscript><style>#intro, #intro-logo { display: none; } #root { clip-path: none; }</style></noscript>
+<noscript><style>#intro, #intro-logo { display: none; } [data-mark] { opacity: 1 !important; }</style></noscript>
+<!--/intro-->
 </head>
 <body>
+<!--intro-->
 <div id="intro" aria-hidden="true"></div>
 <div id="intro-logo" aria-hidden="true">
   <svg class="pane back" viewBox="0 0 804 804"><path fill="#8A2F17" transform="translate(-110 -102)" d="M300 184H560A108 108 0 0 1 655 240.6A134 134 0 0 0 642 240H382A134 134 0 0 0 248 374V634A134 134 0 0 0 248.6 647A108 108 0 0 1 192 552V292A108 108 0 0 1 300 184Z"/></svg>
@@ -62,14 +58,75 @@
   <svg class="pane front" viewBox="0 0 804 804"><path fill="#F4F1EA" transform="translate(-110 -102)" d="M464 348H724A108 108 0 0 1 832 456V716A108 108 0 0 1 724 824H464A108 108 0 0 1 356 716V456A108 108 0 0 1 464 348Z"/></svg>
   <svg class="play" viewBox="0 0 804 804"><path fill="#0B0B0F" transform="translate(-110 -102)" d="M539.8 504V668Q539.8 692 560.6 680L702.6 598Q723.4 586 702.6 574L560.6 492Q539.8 480 539.8 504Z"/></svg>
 </div>
-<div id="root"></div>
-<noscript>
-  <p style="font: 18px/1.5 system-ui, sans-serif; color: #F4F1EA; padding: 24px; max-width: 40em">
-    {{noscript}}
-    <a style="color: inherit" href="https://github.com/Rateur/rustart/releases/latest/download/Rustart-setup.exe">{{download}}</a> ·
-    <a style="color: inherit" href="https://github.com/Rateur/rustart">GitHub</a>
-  </p>
-</noscript>
+<!--/intro-->
+<div id="root" data-page="{{page}}"><!--app--></div>
+<!--intro-->
+<script>
+  // The opening's second half. Once the panes are together and the first picture is ready (never waited on for
+  // long), the cover opens like a window through the front pane while the logo glides into the header's mark (FLIP:
+  // its last box is measured, and it is played from the first one). Any key, click, wheel or touch ends it at once.
+  // main.tsx waits for window.rustartIntro before it takes the page over.
+  (() => {
+    const html = document.documentElement
+    if (html.dataset.intro === 'seen') return
+    const veil = document.getElementById('intro')
+    const logo = document.getElementById('intro-logo')
+    const FLIGHT = 560 // ms, the glide and the window opening with it
+    const EASE = 'cubic-bezier(.65, 0, .2, 1)'
+    const PANE_RADIUS = 108 / 476 // corner over width, from the logo's construction (docs/brand.md)
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    let over
+    window.rustartIntro = new Promise((resolve) => (over = resolve))
+    const listening = new AbortController()
+    const done = () => {
+      if (!veil.isConnected) return
+      listening.abort()
+      document.querySelector('[data-name]')?.getAnimations().forEach((animation) => animation.finish())
+      veil.remove()
+      logo.remove()
+      html.dataset.intro = 'seen'
+      over()
+    }
+    for (const type of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventListener(type, done, { signal: listening.signal, passive: true })
+    // The type and the first picture usually arrive before the panes are together; they are never waited on for long.
+    const ready = () => Promise.race([Promise.all([document.fonts.ready, document.querySelector('img[data-first-art]')?.decode().catch(() => {})]), wait(150)])
+    const all = (animations) => Promise.all(animations.map((animation) => animation.finished))
+
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // No travel: the still logo and its cover fade.
+      ready().then(() => all([veil, logo].map((el) => el.animate({ opacity: [1, 0] }, { duration: 200, fill: 'forwards' })))).then(done)
+      return
+    }
+
+    // The glide starts as the triangle lands: the panes' long settle goes on under it.
+    all(logo.querySelector('.play').getAnimations()).then(ready).then(() => {
+      if (!veil.isConnected) return
+      const mark = document.querySelector('[data-mark]').getBoundingClientRect()
+      const from = logo.getBoundingClientRect()
+      const pane = logo.querySelector('.front path').getBoundingClientRect()
+      const [w, h] = [html.clientWidth, innerHeight]
+      // The cover with a rounded window cut through it: from the front pane's box to past the screen's edges.
+      const cut = (x, y, width, height, r) =>
+        `path(evenodd, "M0 0H${w}V${h}H0Z M${x + r} ${y}H${x + width - r}A${r} ${r} 0 0 1 ${x + width} ${y + r}V${y + height - r}A${r} ${r} 0 0 1 ${x + width - r} ${y + height}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + height - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z")`
+      const glide = { duration: FLIGHT, easing: EASE, fill: 'forwards' }
+      const moves = [
+        veil.animate({ clipPath: [cut(pane.left, pane.top, pane.width, pane.height, pane.width * PANE_RADIUS), cut(-48, -48, w + 96, h + 96, 48)] }, glide),
+        logo.animate({ transform: ['none', `translate(${mark.left + mark.width / 2 - (from.left + from.width / 2)}px, ${mark.top + mark.height / 2 - (from.top + from.height / 2)}px) scale(${mark.width / from.width})`] }, glide),
+      ]
+      // Seen through the opening window, the first screen settles back from a little closer, as a camera would.
+      const first = document.getElementById('top')
+      if (first) {
+        const box = first.getBoundingClientRect()
+        first.style.transformOrigin = `${pane.left + pane.width / 2 - box.left}px ${pane.top + pane.height / 2 - box.top}px`
+        first.animate({ scale: [1.05, 1] }, { duration: FLIGHT + 120, easing: 'cubic-bezier(.2, .8, .2, 1)' })
+      }
+      // The name slides out from behind the mark as it lands.
+      document.querySelector('[data-name]')?.animate({ clipPath: ['inset(0 100% 0 0)', 'inset(0)'], translate: ['-16px 0', '0 0'] }, { duration: 340, delay: FLIGHT - 160, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' })
+      all(moves).then(done)
+    })
+  })()
+</script>
+<!--/intro-->
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
