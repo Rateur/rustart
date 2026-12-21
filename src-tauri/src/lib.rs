@@ -454,7 +454,7 @@ mod tests {
         for game in &games {
             let size = |kind: &str, art| {
                 let file = crate::art::file(&cache, &format!("{}-{kind}", game.id), art)
-                    .unwrap_or_else(|| panic!("{} : pas de {kind}", game.name));
+                    .unwrap_or_else(|| panic!("{}: no {kind}", game.name));
                 let (width, height) = image::image_dimensions(&file)
                     .or_else(|_| {
                         image::ImageReader::open(&file)?
@@ -465,7 +465,7 @@ mod tests {
                 format!("{width}×{height} {}", file.display())
             };
             println!(
-                "{:<9} {:<45} grand visuel {:>10}  jaquette {:>9}  {} {}",
+                "{:<9} {:<45} hero {:>10}  card {:>9}  {} {}",
                 game.store,
                 game.name,
                 size("hero", &game.hero),

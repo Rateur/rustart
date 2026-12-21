@@ -26,7 +26,7 @@ pub struct Art {
 pub enum Remote {
     /// Addresses tried in order.
     Urls(Vec<String>),
-    /// Identifiant Microsoft Store : l'adresse se demande au catalogue, seulement si l'image manque.
+    /// A Microsoft Store id: the address is asked of the catalogue, only when the image is missing.
     Store { id: String, hero: bool },
 }
 
