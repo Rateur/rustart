@@ -1,0 +1,34 @@
+//! The user's choices, in `settings.json` beside the app's data. It never holds anything read from the PC.
+
+use std::{collections::BTreeSet, path::PathBuf};
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Manager};
+
+use crate::store;
+
+#[derive(Serialize, Deserialize, Default, Clone)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Settings {
+    /// The programs to close while a game runs, by their path in lower case.
+    pub close: BTreeSet<String>,
+}
+
+fn file(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("settings.json"))
+}
+
+pub fn load(app: &AppHandle) -> Settings {
+    file(app).map(|file| store::load(&file)).unwrap_or_default()
+}
+
+pub fn update(app: &AppHandle, change: impl FnOnce(&mut Settings)) -> Result<Settings, String> {
+    store::update(&file(app)?, |settings: &mut Settings| {
+        change(settings);
+        Ok(settings.clone())
+    })
+}

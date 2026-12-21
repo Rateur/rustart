@@ -1,20 +1,21 @@
 mod art;
 mod games;
 mod hidden;
+mod session;
+mod settings;
+mod store;
 
 use std::{
     collections::HashMap,
     fs,
-    os::windows::process::CommandExt,
     path::PathBuf,
-    process::Command,
     sync::{LazyLock, Mutex},
     thread,
 };
 
 use serde::Serialize;
 use tauri::{
-    AppHandle, Manager,
+    AppHandle, Manager, RunEvent,
     http::{Response, header},
 };
 
@@ -132,19 +133,46 @@ fn set_hidden(app: AppHandle, id: String, hidden: bool) -> Result<(), String> {
     })
 }
 
-#[tauri::command]
-fn play(id: String) -> Result<(), String> {
-    let (program, args) = GAMES
+/// Closes the programs chosen in the settings, then launches the game through its store and follows it.
+#[tauri::command(async)]
+fn play(app: AppHandle, id: String) -> Result<session::Closing, String> {
+    let game = GAMES
         .lock()
         .unwrap()
         .get(&id)
-        .map(|game| game.launch.clone())
-        .ok_or("Jeu inconnu")?;
-    Command::new(program)
-        .raw_arg(args)
-        .spawn()
-        .map(drop)
-        .map_err(|error| error.to_string())
+        .cloned()
+        .ok_or("Unknown game")?;
+    session::start(&app, game, &settings::load(&app).close)
+}
+
+#[tauri::command]
+fn quit_game() {
+    session::quit_game();
+}
+
+/// How the last game session ended, once: the window that comes back after a game says so.
+#[tauri::command]
+fn last_session() -> Option<session::Ended> {
+    session::take_ended()
+}
+
+/// The programs running now, biggest first, and whether each is closed during games.
+#[tauri::command(async)]
+fn programs(app: AppHandle) -> Vec<session::Program> {
+    session::programs(&settings::load(&app).close)
+}
+
+#[tauri::command]
+fn set_close(app: AppHandle, path: String, close: bool) -> Result<(), String> {
+    settings::update(&app, |settings| {
+        let path = path.to_lowercase();
+        if close {
+            settings.close.insert(path);
+        } else {
+            settings.close.remove(&path);
+        }
+    })
+    .map(drop)
 }
 
 /// `art://<id>/hero` (plein écran), `art://<id>/thumb` (le même en vignette) ou `art://<id>/card` (jaquette).
@@ -200,10 +228,28 @@ pub fn run() {
             play,
             has_password,
             unlock,
-            set_hidden
+            set_hidden,
+            quit_game,
+            last_session,
+            programs,
+            set_close
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .setup(|app| {
+            session::recover(app.handle());
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_, event| {
+            // During a game the window closes to free its memory: Rustart keeps running in the tray.
+            if let RunEvent::ExitRequested {
+                code: None, api, ..
+            } = event
+                && session::active()
+            {
+                api.prevent_exit();
+            }
+        });
 }
 
 #[cfg(test)]

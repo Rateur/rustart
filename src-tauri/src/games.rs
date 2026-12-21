@@ -37,6 +37,8 @@ pub struct Found {
     pub card: Art,
     /// Programme et arguments bruts : toujours le launcher, jamais l'exécutable du jeu.
     pub launch: (String, String),
+    /// Le dossier d'où tournent les processus du jeu, pour savoir quand il est ouvert ou fermé.
+    pub folder: Option<PathBuf>,
 }
 
 /// Installés par un launcher, mais pas des jeux.
@@ -89,12 +91,12 @@ fn steam() -> Option<Vec<Found>> {
         });
     Some(
         manifests
-            .filter_map(|path| steam_game(&fs::read_to_string(path).ok()?, &cache))
+            .filter_map(|path| steam_game(&fs::read_to_string(&path).ok()?, &cache, path.parent()?))
             .collect(),
     )
 }
 
-fn steam_game(acf: &str, cache: &Path) -> Option<Found> {
+fn steam_game(acf: &str, cache: &Path, steamapps: &Path) -> Option<Found> {
     let field = |key| values(acf, key).next();
     let appid = field("appid")?;
     let dir = cache.join(&appid);
@@ -132,6 +134,7 @@ fn steam_game(acf: &str, cache: &Path) -> Option<Found> {
         hero: art(&["library_hero.jpg"])?,
         card: art(&["library_600x900.jpg", "library_capsule.jpg"])?,
         launch: explorer(format!("steam://rungameid/{appid}")),
+        folder: field("installdir").map(|dir| steamapps.join("common").join(dir)),
     })
 }
 
@@ -173,6 +176,7 @@ fn epic() -> Option<Vec<Found>> {
             card: art("DieselGameBoxTall"),
             // L'adresse qu'Epic écrit lui-même dans ses raccourcis.
             launch: explorer(format!("com.epicgames.launcher://apps/{namespace}%3A{catalog_id}%3A{app}?action=launch&silent=true")),
+            folder: item["InstallLocation"].as_str().map(PathBuf::from),
         })
     });
     Some(games.collect())
@@ -260,6 +264,7 @@ fn gog() -> Option<Vec<Found>> {
                     client.to_string_lossy().into_owned(),
                     format!("/command=runGame /gameId={id} /path=\"{path}\""),
                 ),
+                folder: Some(PathBuf::from(&path)),
             })
         });
     Some(games.collect())
@@ -322,6 +327,7 @@ fn xbox() -> Option<Vec<Found>> {
                 r"shell:AppsFolder\{family}!{}",
                 attribute(&manifest, "<Application ", "Id")?
             )),
+            folder: Some(folder.path()),
         })
     });
     Some(games.collect())
@@ -386,6 +392,8 @@ fn modrinth() -> Option<Vec<Found>> {
                 "modrinth://launch/instance/{}",
                 utf8_percent_encode(&id, SEGMENT)
             )),
+            // Minecraft runs in Java, from the Java of the profile: followed by the Java processes it starts.
+            folder: None,
         }
     });
     Some(games.collect())
