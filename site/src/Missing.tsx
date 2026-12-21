@@ -3,8 +3,6 @@
 import { copies } from './copy'
 import { Button, Mark } from './frame'
 
-const title = 'text-[clamp(40px,5vw,72px)] leading-[0.98] tracking-[-0.03em]'
-
 /** Shown by GitHub Pages at any missing address: both languages, as the address says neither. */
 export function Missing() {
   return (
@@ -17,11 +15,11 @@ export function Missing() {
         return (
           <section key={lang} lang={lang} aria-labelledby={`missing-${lang}`}>
             {lang === 'en' ? (
-              <h1 id="missing-en" className={title}>{m.title}</h1>
+              <h1 id="missing-en" className="text-title">{m.title}</h1>
             ) : (
-              <h2 id="missing-fr" className={title}>{m.title}</h2>
+              <h2 id="missing-fr" className="text-title">{m.title}</h2>
             )}
-            <p className="mt-5 text-[clamp(20px,1.7vw,24px)]">{m.text}</p>
+            <p className="mt-5 text-lead">{m.text}</p>
             <div className="mt-8">
               <Button href={copies[lang].paths.home}>{m.back}</Button>
             </div>

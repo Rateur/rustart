@@ -177,7 +177,7 @@ function Library({ current, onOpen }: { current: Game; onOpen: (game: Game) => v
                 <img src={art(game, 'card')} alt="" loading="lazy" width={450} height={cardHeight(game)} className="aspect-[3/4] w-full object-cover transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-105 group-focus-visible:scale-105" />
               </span>
               <span className="mt-2.5 block px-1 leading-snug">
-                <span className="block truncate text-[15px] font-semibold">{game.name}</span>
+                <span className="block truncate text-small font-semibold">{game.name}</span>
                 <span className="block text-[14px] text-white/75">{game.installed ? game.store : `${game.store}, ${ui.notInstalled.toLowerCase()}`}</span>
               </span>
             </button>

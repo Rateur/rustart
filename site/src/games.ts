@@ -6,6 +6,16 @@ import type { Copy } from './copy'
 
 export type Store = 'Steam' | 'Epic Games' | 'GOG' | 'Xbox' | 'Modrinth'
 
+/** The five stores whose games Rustart reads, as the page names them, with their logo (logos.tsx; Xbox's is a name
+ * only) and the store its games carry. */
+export const STORES = [
+  { key: 'steam', name: 'Steam', logo: 'Steam', store: 'Steam' },
+  { key: 'epic', name: 'Epic Games', logo: 'Epic Games', store: 'Epic Games' },
+  { key: 'gog', name: 'GOG Galaxy', logo: 'GOG', store: 'GOG' },
+  { key: 'xbox', name: 'Xbox', logo: '', store: 'Xbox' },
+  { key: 'modrinth', name: 'Modrinth', logo: 'Modrinth', store: 'Modrinth' },
+] as const satisfies { key: string; name: string; logo: string; store: Store }[]
+
 export type Game = {
   id: string
   name: string

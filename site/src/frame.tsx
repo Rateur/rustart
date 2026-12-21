@@ -47,7 +47,7 @@ export function Button({ href, children, icon, size = 'lg', lang, quiet, dark }:
       </GlassButton>
     )
   return (
-    <a href={href} lang={lang} hrefLang={lang} className={`button ${dark ? 'button-dark' : ''} ${size === 'md' ? 'h-10 px-5 text-sm' : 'h-12 px-6 text-[15px]'}`}>
+    <a href={href} lang={lang} hrefLang={lang} className={`button ${dark ? 'button-dark' : ''} ${size === 'md' ? 'h-10 px-5 text-sm' : 'h-12 px-6 text-small'}`}>
       {icon}
       {children}
     </a>
@@ -176,7 +176,7 @@ export function DownloadButton({ dark, heading: Heading, children }: { dark?: bo
   const s = t.started
   return (
     <div data-cta className="flex flex-wrap gap-3">
-      <a href={DOWNLOAD} data-download className={`button h-12 px-6 text-[15px] ${dark ? 'button-dark' : ''}`}>
+      <a href={DOWNLOAD} data-download className={`button h-12 px-6 text-small ${dark ? 'button-dark' : ''}`}>
         <DownloadGlyph />
         <span className="download-label">
           <span>{t.get}</span>
@@ -220,7 +220,7 @@ export function Header({ where, lifted = true }: { where: Where; lifted?: boolea
   return (
     <>
       <a href="#main" className="skip">{t.skip}</a>
-      <header data-lifted={lifted || undefined} className="header sticky top-0 z-30 flex h-[76px] items-center gap-x-3 px-(--margin) text-[15px] sm:gap-x-6">
+      <header data-lifted={lifted || undefined} className="header sticky top-0 z-30 flex h-(--header) items-center gap-x-3 px-(--margin) text-small sm:gap-x-6">
         {/* The brand's horizontal lockup: the name's caps stand at a third of the mark's box, right against it. */}
         <a href={home} aria-label={t.home} className="mr-auto flex shrink-0 items-center rounded-lg">
           <Mark data-mark="" className="size-11" />
@@ -253,7 +253,7 @@ export function Header({ where, lifted = true }: { where: Where; lifted?: boolea
 function FooterList({ title, links }: { title: string; links: [label: string, href: string, lang?: string][] }) {
   return (
     <div>
-      <h2 className="mb-3 text-[15px] font-semibold tracking-normal text-cream font-stretch-normal">{title}</h2>
+      <h2 className="mb-3 text-small font-semibold tracking-normal text-cream font-stretch-normal">{title}</h2>
       <ul className="grid">
         {links.map(([label, href, lang]) => (
           <li key={href}>
@@ -270,7 +270,7 @@ export function Footer({ big, children }: { big?: boolean; children?: ReactNode 
   const t = useCopy()
   const f = t.footer
   return (
-    <footer className="overflow-hidden px-(--margin) pt-[clamp(56px,8vw,120px)] text-[15px] text-soft">
+    <footer className="overflow-hidden px-(--margin) pt-[clamp(56px,8vw,120px)] text-small text-soft">
       {children}
       {/* The file keeps the brand's clear space, 40 of its 1201.5 units on each side: widened by that much, the letters
           themselves meet the page's margins. */}

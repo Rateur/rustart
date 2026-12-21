@@ -29,7 +29,7 @@ export function useGlassOn() {
 export const useRealGlass = () => (useContext(GlassOn) ? real : undefined)
 
 const base = 'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap select-none transition-[scale,background-color] duration-150 active:scale-[.97]'
-const sizes = { sm: 'h-8 gap-1.5 px-4 text-[13px] [&_svg]:size-3.5', md: 'h-10 gap-2 px-5 text-sm [&_svg]:size-4', lg: 'h-12 gap-2 px-6 text-[15px] [&_svg]:size-[18px]', xl: 'h-16 gap-2.5 px-8 text-lg [&_svg]:size-5' }
+const sizes = { sm: 'h-8 gap-1.5 px-4 text-[13px] [&_svg]:size-3.5', md: 'h-10 gap-2 px-5 text-sm [&_svg]:size-4', lg: 'h-12 gap-2 px-6 text-small [&_svg]:size-[18px]', xl: 'h-16 gap-2.5 px-8 text-lg [&_svg]:size-5' }
 // Tinted glass takes the colour of the classes it is given; clear glass is a frosted white.
 const looks = { tinted: '', clear: 'border border-white/15 bg-white/10 text-white backdrop-blur-md hover:bg-white/15' }
 

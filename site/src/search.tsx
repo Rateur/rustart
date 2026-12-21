@@ -134,7 +134,7 @@ function Search({ dialog }: { dialog: HTMLDialogElement }) {
                 <span aria-hidden className="search-go">{t.go} ↵</span>
               </span>
               {/* Pagefind's own excerpt of the docs' text, its words found in <mark>. */}
-              <span className="mt-1 line-clamp-2 block text-[15px] text-soft" dangerouslySetInnerHTML={{ __html: row.excerpt }} />
+              <span className="mt-1 line-clamp-2 block text-small text-soft" dangerouslySetInnerHTML={{ __html: row.excerpt }} />
             </a>
           </li>
         ))}

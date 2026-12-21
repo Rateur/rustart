@@ -16,6 +16,23 @@
   --color-step: #15151b;
   /* One curve for what settles, the app's own (src/styles.css): quick out, long soft landing. */
   --ease-glide: cubic-bezier(.2, .8, .2, 1);
+  /* The sizes the pages share: `text-small` for notes, captions and labels; `text-lead` for the sentence under a title;
+     `text-subtitle` for the titles inside a section; `text-heading` for a home page section's title; `text-title` for a
+     page's own title (docs, 404). */
+  --text-small: 15px;
+  --text-lead: clamp(20px, 1.7vw, 24px);
+  --text-lead--line-height: 1.4;
+  --text-subtitle: 24px;
+  --text-subtitle--line-height: 1.15;
+  --text-subtitle--letter-spacing: -0.02em;
+  --text-heading: clamp(32px, 3.2vw, 48px);
+  --text-heading--line-height: 1.04;
+  --text-heading--letter-spacing: -0.02em;
+  --text-title: clamp(40px, 5vw, 72px);
+  --text-title--line-height: .98;
+  --text-title--letter-spacing: -0.03em;
+  /* The room between two sections of the home page (`pt-section`, `mt-section`). */
+  --spacing-section: clamp(120px, 14vw, 220px);
 }
 
 /* Until Hubot Sans arrives, Windows' own face scaled to its widths (measured: text 3 %, bold titles 8 %, the 800 / 112
@@ -26,7 +43,9 @@
 @font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Bold'), local('Arial Bold'); font-weight: 651 750; size-adjust: 108%; }
 @font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Black'), local('Arial Black'); font-weight: 751 1000; size-adjust: 112%; }
 
-:root { color-scheme: dark; --margin: clamp(20px, 3vw, 44px); }
+/* The page's side margin, and the height of the header that stays at the top (frame.tsx): what sits under it is placed
+   from it. */
+:root { color-scheme: dark; --margin: clamp(20px, 3vw, 44px); --header: 76px; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--color-ink); color: var(--color-cream); font: 430 18px/1.6 var(--font-sans); letter-spacing: .003em; -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--color-cream); color: var(--color-ink); }
@@ -41,15 +60,16 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
   :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
   /* Clear of the header that stays at the top. */
-  [id] { scroll-margin-top: 92px; }
+  [id] { scroll-margin-top: calc(var(--header) + 16px); }
 }
+
+/* The page's own pieces from here on stay outside Tailwind's layers: the glass, once loaded, declares those layers
+   again in an order of its own, which would let the base styles win over them. Their display is left to the classes
+   on the element, so `lg:hidden` still wins. */
 
 /* The header: clear over the first screen, frosted ink once the page has moved. */
 .header { transition: background-color .3s, backdrop-filter .3s; }
 .header[data-lifted], .menu-open .header { background: rgb(11 11 15 / .74); backdrop-filter: blur(18px) saturate(1.4); }
-/* The page's own pieces stay outside Tailwind's layers: the glass, once loaded, declares those layers again in an
-   order of its own, which would let the base styles win over them. Their display is left to the classes on the
-   element, so `lg:hidden` still wins. */
 
 /* The main action, one look everywhere: one fill, fully round, pressed in when pressed. */
 .button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; background: var(--color-cream); color: var(--color-ink); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color .15s, scale .15s var(--ease-glide); }
@@ -77,8 +97,8 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
 /* Its corners have the button's radius: the cross sits in its corner, where the button was, and the two curves run
    together. Its rows start below the cross, and scroll on their own when the screen is short. */
 .menu-glass { width: min(22rem, calc(100vw - 2 * var(--margin))); border-radius: 20px; padding: 8px; }
-.menu-rows { margin-top: 32px; max-height: calc(100svh - 76px - 56px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
-.menu-scrim { position: fixed; inset: 76px 0 0; z-index: 29; background: rgb(11 11 15 / .5); padding: 8px var(--margin) max(16px, env(safe-area-inset-bottom)); }
+.menu-rows { margin-top: 32px; max-height: calc(100svh - var(--header) - 56px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+.menu-scrim { position: fixed; inset: var(--header) 0 0; z-index: 29; background: rgb(11 11 15 / .5); padding: 8px var(--margin) max(16px, env(safe-area-inset-bottom)); }
 .menu-scrim[hidden] { display: none; }
 .menu-sheet { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px; border: 1px solid rgb(255 255 255 / .14); background: rgb(21 21 27 / .78); backdrop-filter: blur(24px) saturate(1.4); padding: 8px; animation: sheet-in .25s var(--ease-glide); }
 @keyframes sheet-in { from { opacity: 0; translate: 0 -8px; } }
