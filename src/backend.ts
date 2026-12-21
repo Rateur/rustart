@@ -2,6 +2,8 @@ import { getVersion } from '@tauri-apps/api/app'
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 
+import type { Mesh } from '@/components/Ambient'
+
 export type Game = {
   id: string
   name: string
@@ -19,8 +21,8 @@ export type Game = {
   hasFolder: boolean
 } & Palette
 
-/** A game's colours, darkest to lightest, taken from its art (Rust: `art::Palette`). */
-export type Palette = { deep: string; c1: string; c2: string; s2: string; light: string }
+/** A game's colours, darkest to lightest, taken from its art, and the light behind its screens (Rust: `art::Palette`). */
+export type Palette = { deep: string; c1: string; c2: string; s2: string; light: string; mesh: Mesh }
 
 /** The user's choices (Rust: `settings::Settings`), as read at start; the setters below keep it current. */
 export type Settings = { close: string[]; language: 'fr' | 'en' | null; favorites: string[]; glass: boolean; autoUpdate: boolean }

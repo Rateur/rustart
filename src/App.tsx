@@ -26,7 +26,7 @@ type View = Tab | 'settings' | 'playing'
 const TABS: Tab[] = ['home', 'library', 'launchers']
 
 /** Rustart's own colours, while there is no game to take them from. */
-const INK: Palette = { deep: '#0B0B0F', c1: '#2A2A33', c2: '#1B1B22', s2: '#3A3A44', light: '#F4F1EA' }
+const INK: Palette = { deep: '#0B0B0F', c1: '#2A2A33', c2: '#1B1B22', s2: '#3A3A44', light: '#F4F1EA', mesh: ['#0b0b0f', '#4a2414', '#1d2233', '#2c1a12'] }
 
 const newest = (a: Game, b: Game) => b.lastPlayed - a.lastPlayed || a.name.localeCompare(b.name)
 
