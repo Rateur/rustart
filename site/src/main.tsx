@@ -54,10 +54,11 @@ if (root.dataset.page === 'home') {
   )
   ;(window.rustartIntro ?? Promise.resolve()).then(() => {
     entrances()
-    // The glass comes last, when the page has nothing else to do: its code, its shaders compiled aside, then itself.
-    // Waiting for it under the logo would hold a first visit for seconds while the shaders compile; until then each
-    // control is drawn in plain CSS, close to the glass's own look (glass.tsx).
-    const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 200))
-    idle(() => loadGlass(warmGlass()), { timeout: 2000 })
+    // The glass comes last. Its shaders compile aside at once (warm.ts); its code is read and it mounts once the page
+    // has been quiet for a while, so mounting it never stands between a visitor and their first clicks. Waiting for it
+    // under the logo would hold a first visit for seconds; until then each control is drawn in plain CSS, close to
+    // the glass's own look (glass.tsx).
+    const warm = warmGlass()
+    setTimeout(() => loadGlass(warm), 6000)
   })
 }

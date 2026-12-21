@@ -3,7 +3,7 @@
 // compiled in the background (warm.ts): mounting it earlier would compile them on the spot and stop the page for
 // seconds on a cold cache.
 
-import { createContext, useContext, useState } from 'react'
+import { Children, cloneElement, createContext, useContext, useState, type ReactElement, type ReactNode } from 'react'
 
 import type { GlassActionButtonProps } from '@/components/liquid-glass/glass-action-button'
 import type { GlassButtonProps } from '@/components/liquid-glass/glass-button'
@@ -26,15 +26,27 @@ const sizes = { sm: 'h-8 gap-1.5 px-4 text-[13px] [&_svg]:size-3.5', md: 'h-10 g
 // Tinted glass takes the colour of the classes it is given; clear glass is a frosted white.
 const looks = { tinted: '', clear: 'border border-white/15 bg-white/10 text-white backdrop-blur-md hover:bg-white/15' }
 
-export function GlassButton({ children, icon, material = 'clear', size = 'md', className = '', ...rest }: GlassButtonProps) {
+export function GlassButton({ asChild, children, icon, iconPosition = 'end', material = 'clear', size = 'md', className = '', ...rest }: GlassButtonProps) {
   const glass = useReal()
-  if (glass) return <glass.GlassButton {...{ icon, material, size, className, ...rest }}>{children}</glass.GlassButton>
+  if (glass) return <glass.GlassButton {...{ asChild, icon, iconPosition, material, size, className, ...rest }}>{children}</glass.GlassButton>
+  const classes = `${base} ${sizes[size]} ${looks[material]} ${className}`
+  const content = (label: ReactNode) => (
+    <>
+      {iconPosition === 'start' && icon}
+      {label}
+      {iconPosition === 'end' && icon}
+    </>
+  )
+  // A link drawn as a button: the page's own actions (download, star, the docs) are links.
+  if (asChild) {
+    const child = Children.only(children) as ReactElement<{ className?: string; children?: ReactNode }>
+    return cloneElement(child, { className: `${classes} ${child.props.className ?? ''}` }, content(child.props.children))
+  }
   // The page's handlers read nothing from the event.
   const { onClick, disabled } = rest as { onClick?: () => void; disabled?: boolean }
   return (
-    <button type="button" className={`${base} ${sizes[size]} ${looks[material]} ${className} disabled:opacity-40`} onClick={onClick} disabled={disabled}>
-      {children}
-      {icon}
+    <button type="button" className={`${classes} disabled:opacity-40`} onClick={onClick} disabled={disabled}>
+      {content(children)}
     </button>
   )
 }

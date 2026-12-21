@@ -1,8 +1,9 @@
 // What every page shares: the mark, the header and the footer.
 
-import { useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { CONTRIBUTING, DISCUSSIONS, DOWNLOAD, ISSUES, LICENSE, RELEASES, REPO, SUMI, useCopy } from './copy'
+import { GlassButton } from './glass'
 
 /** The mark of docs/brand.md, drawn as index.html draws it, so the opening's logo lands on its exact twin. */
 export const Mark = (props: { className?: string; 'data-mark'?: string }) => (
@@ -34,10 +35,23 @@ export const ArrowIcon = ({ className = '' }: { className?: string }) => (
   </svg>
 )
 
-/** The page's own buttons, flat: the glass belongs to the launcher shown in the page. `quiet` is the second choice. */
-export function Button({ href, children, icon, quiet, small }: { href: string; children: ReactNode; icon?: ReactNode; quiet?: boolean; small?: boolean }) {
+type ButtonProps = { href: string; children: ReactNode; icon?: ReactNode; size?: 'md' | 'lg'; lang?: string; quiet?: boolean; dark?: boolean }
+
+/**
+ * The page's links drawn as buttons. The main action keeps one look everywhere, flat cream with ink (`dark`: flat
+ * ink, on the cream band): tinted glass would turn grey and take on the light behind it. The second choice
+ * (`quiet`) is the app's clear glass.
+ */
+export function Button({ href, children, icon, size = 'lg', lang, quiet, dark }: ButtonProps) {
+  const link = <a href={href} lang={lang} hrefLang={lang}>{children}</a>
+  if (quiet)
+    return (
+      <GlassButton asChild size={size} icon={icon} iconPosition="start">
+        {link}
+      </GlassButton>
+    )
   return (
-    <a href={href} className={`button ${quiet ? 'button-quiet' : ''} ${small ? 'h-10 px-5 text-[15px]' : 'h-12 px-6 text-[16px]'}`}>
+    <a href={href} lang={lang} hrefLang={lang} className={`button ${dark ? 'button-dark' : ''} ${size === 'md' ? 'h-10 px-5 text-sm' : 'h-12 px-6 text-[15px]'}`}>
       {icon}
       {children}
     </a>
@@ -47,21 +61,23 @@ export function Button({ href, children, icon, quiet, small }: { href: string; c
 /** Where the page stands: the section in view or the docs, marked in the menu, and the same page in the other language. */
 export type Where = { current?: 'stores' | 'playing' | 'docs' | 'open'; alternate: string }
 
+/** Three bars that turn into a cross while the menu is open (styles.css, `[aria-expanded]`). */
 const MenuIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-    <path d="M4 8h16M4 16h16" />
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="menu-icon">
+    <path d="M4 6.5h16" />
+    <path d="M4 12h16" />
+    <path d="M4 17.5h16" />
   </svg>
 )
 
 /**
  * Stays at the top of the screen: clear over the first screen, then a bar of frosted ink once the page has moved
- * (`lifted`; always on the pages that have no first screen). Below the desk's width, its links fold into a menu that
- * works without code.
+ * (`lifted`; always on the pages that have no first screen). Below the desk's width, its links fold into a sheet of
+ * frosted ink, run by index.html's own script so it works on every page, the static ones too.
  */
 export function Header({ where, lifted = true }: { where: Where; lifted?: boolean }) {
   const t = useCopy()
   const home = t.paths.home
-  const menu = useRef<HTMLDetailsElement>(null)
   const links = [
     ['stores', t.nav.stores, `${home}#stores`],
     ['playing', t.nav.playing, `${home}#playing`],
@@ -69,19 +85,10 @@ export function Header({ where, lifted = true }: { where: Where; lifted?: boolea
     ['open', t.nav.open, `${home}#open`],
   ] as const
   const current = (key: string) => (where.current === key ? (key === 'docs' ? 'page' : 'true') : undefined)
-  const language = (
-    <a href={where.alternate} hrefLang={t.other.lang} lang={t.other.lang} aria-label={t.other.name} className="link-quiet">
-      {t.other.label}
-    </a>
-  )
-  const star = (
-    <a href={REPO} aria-label={t.starLabel} className="link-quiet flex items-center gap-1.5 [&_svg]:size-[18px]">
-      <StarIcon />
-      {t.star}
-    </a>
-  )
   return (
-    <header data-lifted={lifted || undefined} className="header sticky top-0 z-30 flex h-[76px] items-center gap-x-6 px-(--margin) text-[15px]">
+    <>
+    <a href="#main" className="skip">{t.skip}</a>
+    <header data-lifted={lifted || undefined} className="header sticky top-0 z-30 flex h-[76px] items-center gap-x-3 px-(--margin) text-[15px] sm:gap-x-6">
       {/* The brand's horizontal lockup: the name's caps stand at a third of the mark's box, right against it. */}
       <a href={home} aria-label={t.home} className="mr-auto flex shrink-0 items-center rounded-lg">
         <Mark data-mark="" className="size-11" />
@@ -92,29 +99,36 @@ export function Header({ where, lifted = true }: { where: Where; lifted?: boolea
           <a key={key} href={href} aria-current={current(key)} className="link-quiet">{label}</a>
         ))}
       </nav>
-      <div className="hidden items-center gap-6 lg:flex">
-        {language}
-        {star}
+      <div className="hidden items-center gap-3 lg:flex">
+        <Button href={where.alternate} lang={t.other.lang} size="md" quiet>
+          <span aria-hidden>{t.other.label}</span>
+          <span className="sr-only">{t.other.name}</span>
+        </Button>
+        <Button href={REPO} size="md" icon={<StarIcon />} quiet>
+          <span aria-hidden>{t.star}</span>
+          <span className="sr-only">{t.starLabel}</span>
+        </Button>
       </div>
-      <Button href={DOWNLOAD} small>{t.download}</Button>
-      <details ref={menu} className="menu lg:hidden">
-        <summary aria-label={t.menuButton} className="grid size-10 cursor-pointer place-items-center rounded-full bg-white/10 hover:bg-white/17 [&_svg]:size-5">
-          <MenuIcon />
-        </summary>
-        {/* A link inside the page closes the menu behind it. */}
-        <div className="menu-panel" onClick={(event) => (event.target as Element).closest('a') && menu.current?.removeAttribute('open')}>
-          <nav aria-label={t.menu} className="grid">
-            {links.map(([key, label, href]) => (
-              <a key={key} href={href} aria-current={current(key)} className="menu-link">{label}</a>
-            ))}
-          </nav>
-          <div className="mt-3 flex items-center justify-between gap-6 px-3 pt-3">
-            {language}
-            {star}
-          </div>
-        </div>
-      </details>
+      <Button href={DOWNLOAD} size="md">{t.download}</Button>
+      <button type="button" data-menu-button aria-expanded="false" aria-controls="menu" aria-label={t.menuButton} className="menu-button grid lg:hidden">
+        <MenuIcon />
+      </button>
     </header>
+    {/* Over the page, below the header: index.html opens and closes it, locks the page behind and keeps the focus. */}
+    <div id="menu" data-menu hidden className="menu-scrim lg:hidden">
+      <div className="menu-sheet">
+        <nav aria-label={t.menu}>
+          {links.map(([key, label, href]) => (
+            <a key={key} href={href} aria-current={current(key)} className="menu-link">{label}</a>
+          ))}
+        </nav>
+        <div className="menu-more">
+          <a href={where.alternate} hrefLang={t.other.lang} lang={t.other.lang} className="menu-link">{t.other.name}</a>
+          <a href={REPO} className="menu-link"><StarIcon />{t.starOnGitHub}</a>
+        </div>
+      </div>
+    </div>
+    </>
   )
 }
 

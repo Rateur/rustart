@@ -19,7 +19,7 @@ const resolve = {
   dedupe: ['react', 'react-dom', '@ui-sdk/core', '@ui-sdk/react'],
 }
 
-const load = async (server: ViteDevServer) => ((await server.ssrLoadModule('/src/pages.tsx')) as typeof import('./src/pages')).pages()
+const load = async (server: ViteDevServer) => (await server.ssrLoadModule('/src/pages.tsx')) as typeof import('./src/pages')
 
 /** One page from the template: its language, its head and its body; a static page keeps none of the opening's parts. */
 function fill(template: string, page: Page) {
@@ -49,8 +49,8 @@ const sitemap = (pages: Page[]) => {
 }
 
 /**
- * Every page is drawn to HTML from src/pages.tsx: in the build, each into its own file, with the sitemap; in dev, the
- * page asked for. Only the home page keeps the opening and the code.
+ * Every page is drawn to HTML from src/pages.tsx: in the build, each into its own file, with the sitemap and
+ * llms.txt; in dev, the page asked for. Only the home page keeps the opening and the code.
  */
 function site(): Plugin {
   return {
@@ -59,7 +59,7 @@ function site(): Plugin {
       order: 'pre',
       async handler(html, { server, originalUrl = '/' }) {
         if (!server) return html
-        const pages = await load(server)
+        const pages = (await load(server)).pages()
         const path = originalUrl.split(/[?#]/)[0]
         return fill(html, pages.find((page) => page.path === path) ?? pages.find((page) => page.path === '/404.html')!)
       },
@@ -67,7 +67,8 @@ function site(): Plugin {
     async writeBundle({ dir = 'dist' }) {
       const server = await createServer({ configFile: false, root: fileURLToPath(new URL('.', import.meta.url)), plugins: [react()], resolve, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, fs: { allow: ['..'] } } })
       try {
-        const pages = await load(server)
+        const site = await load(server)
+        const pages = site.pages()
         const template = readFileSync(`${dir}/index.html`, 'utf8')
         // The static pages are complete as drawn: they keep the stylesheet and drop the code.
         const statics = template.replace(/<script type="module"[^>]*><\/script>\n?/g, '').replace(/<link rel="modulepreload"[^>]*>\n?/g, '')
@@ -77,6 +78,7 @@ function site(): Plugin {
           writeFileSync(out, fill(page.kind === 'home' ? template : statics, page))
         }
         writeFileSync(`${dir}/sitemap.xml`, sitemap(pages))
+        writeFileSync(`${dir}/llms.txt`, site.llms())
       } finally {
         await server.close()
       }

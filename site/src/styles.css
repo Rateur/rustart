@@ -35,21 +35,45 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
 
 /* The header: clear over the first screen, frosted ink once the page has moved. */
 .header { transition: background-color .3s, backdrop-filter .3s; }
-.header[data-lifted] { background: rgb(11 11 15 / .74); backdrop-filter: blur(18px) saturate(1.4); }
-.menu summary { list-style: none; }
-.menu summary::-webkit-details-marker { display: none; }
-.menu-panel { position: absolute; top: 68px; right: var(--margin); width: min(300px, calc(100vw - 2 * var(--margin))); border-radius: 20px; background: var(--color-step); padding: 8px 8px 14px; }
-.menu-link { display: block; border-radius: 12px; padding: 10px 12px; font-size: 17px; text-decoration: none; }
-.menu-link:hover, .menu-link[aria-current] { background: rgb(255 255 255 / .07); }
+.header[data-lifted], .menu-open .header { background: rgb(11 11 15 / .74); backdrop-filter: blur(18px) saturate(1.4); }
+/* The page's own pieces stay outside Tailwind's layers: the glass, once loaded, declares those layers again in an
+   order of its own, which would let the base styles win over them. Their display is left to the classes on the
+   element, so `lg:hidden` still wins. */
 
-/* The page's buttons: one fill, fully round, pressed in when pressed. The quiet one is a step of light on its ground. */
-.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; background: var(--color-cream); color: var(--color-ink); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color .15s, scale .15s var(--ease-settle); }
+/* The main action, one look everywhere: one fill, fully round, pressed in when pressed. */
+.button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; background: var(--color-cream); color: var(--color-ink); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color .15s, scale .15s var(--ease-settle); }
 .button svg { width: 18px; height: 18px; }
 .button:hover { background: #fff; }
 .button:active { scale: .97; }
 .button:focus-visible { outline-color: var(--color-cream); }
-.button-quiet { background: rgb(255 255 255 / .1); color: var(--color-cream); }
-.button-quiet:hover { background: rgb(255 255 255 / .17); }
+.button-dark { background: var(--color-ink); color: var(--color-cream); }
+.button-dark:hover { background: #24242c; }
+.button-dark:focus-visible { outline-color: var(--color-ink); }
+
+/* Skips the header for a keyboard: out of sight until it has the focus. */
+.skip { position: fixed; top: 12px; left: var(--margin); z-index: 60; border-radius: 999px; background: var(--color-cream); color: var(--color-ink); padding: 12px 20px; font-weight: 600; text-decoration: none; translate: 0 -200%; }
+.skip:focus-visible { translate: 0; outline-color: var(--color-cream); }
+
+/* The phone's menu: a round button of the same frosted ink, its bars turning into a cross, and a sheet of it that
+   scrolls on its own over the locked page (index.html). */
+.menu-button { place-items: center; width: 44px; height: 44px; flex: none; border-radius: 999px; border: 1px solid rgb(255 255 255 / .15); background: rgb(255 255 255 / .1); backdrop-filter: blur(12px); cursor: pointer; }
+.menu-button:hover { background: rgb(255 255 255 / .16); }
+.menu-icon { width: 22px; height: 22px; }
+.menu-icon path { transition: translate .25s var(--ease-settle), rotate .25s var(--ease-settle), opacity .15s; transform-origin: 12px 12px; }
+[aria-expanded='true'] .menu-icon path:nth-child(1) { translate: 0 5.5px; rotate: 45deg; }
+[aria-expanded='true'] .menu-icon path:nth-child(2) { opacity: 0; }
+[aria-expanded='true'] .menu-icon path:nth-child(3) { translate: 0 -5.5px; rotate: -45deg; }
+.menu-scrim { position: fixed; inset: 76px 0 0; z-index: 29; background: rgb(11 11 15 / .5); padding: 8px var(--margin) max(16px, env(safe-area-inset-bottom)); }
+.menu-scrim[hidden] { display: none; }
+.menu-sheet { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px; border: 1px solid rgb(255 255 255 / .14); background: rgb(21 21 27 / .78); backdrop-filter: blur(24px) saturate(1.4); padding: 8px; animation: sheet-in .25s var(--ease-settle); }
+@keyframes sheet-in { from { opacity: 0; translate: 0 -8px; } }
+.menu-link { display: flex; min-height: 52px; align-items: center; gap: 10px; border-radius: 16px; padding: 0 16px; font-size: 19px; font-weight: 600; text-decoration: none; }
+.menu-link svg { width: 20px; height: 20px; }
+.menu-link:hover, .menu-link[aria-current] { background: rgb(255 255 255 / .08); }
+.menu-more { margin-top: 6px; border-top: 1px solid rgb(255 255 255 / .1); padding-top: 6px; }
+.menu-more .menu-link { font-size: 17px; font-weight: 500; color: var(--color-soft); }
+/* The page behind the open menu stays where it is. */
+.menu-open { overflow: hidden; }
 
 /* Links within the text: underlined, a little more when pointed at. */
 .link { text-decoration: underline; text-decoration-thickness: 1px; transition: text-decoration-thickness .15s; }
@@ -124,5 +148,6 @@ body { margin: 0; background: var(--color-ink); color: var(--color-cream); font:
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .hero, .settle, .step-in, .stack-in img { animation: none; }
-  .card, .card *, .tile, .download svg { transition: none !important; }
+  .card, .card *, .tile, .download svg, .menu-icon path { transition: none !important; }
+  .menu-sheet { animation: none; }
 }

@@ -6,7 +6,7 @@ Rustart is made for a controller from the couch, and works as well with a keyboa
 
 ## Controls
 
-| | Controller | Keyboard |
+| Action | Controller | Keyboard |
 |---|---|---|
 | Move | D-pad or left stick | Arrow keys |
 | Confirm | A | Enter |

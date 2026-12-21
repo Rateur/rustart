@@ -50,7 +50,7 @@ function Frame({ docs, current, alternate, children, aside }: { docs: Doc[]; cur
             <Sidebar docs={docs} current={current} />
           </div>
         </nav>
-        <main className="min-w-0 pb-[clamp(64px,8vw,120px)]">{children}</main>
+        <main id="main" className="min-w-0 pb-[clamp(64px,8vw,120px)]">{children}</main>
         {aside && <aside className="hidden xl:block">{aside}</aside>}
       </div>
       <Footer />

@@ -25,7 +25,9 @@ const LANGS: Lang[] = ['en', 'fr']
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-type Meta = { title: string; description: string; paths?: Record<Lang, string>; article?: boolean; data?: object; hidden?: boolean }
+/** `missing`: the page GitHub Pages answers any unknown address with, under a 404 status that keeps it out of search
+ * engines by itself: it has no address of its own to name. */
+type Meta = { title: string; description: string; paths?: Record<Lang, string>; article?: boolean; data?: object; missing?: boolean }
 
 /** The page's own head: what search engines and link previews read. */
 function head(lang: Lang, path: string, meta: Meta) {
@@ -33,9 +35,8 @@ function head(lang: Lang, path: string, meta: Meta) {
   const tags = [
     `<title>${escape(meta.title)}</title>`,
     `<meta name="description" content="${escape(meta.description)}">`,
-    meta.hidden ? '' : `<link rel="canonical" href="${SITE}${path}">`,
+    meta.missing ? '' : `<link rel="canonical" href="${SITE}${path}">`,
     ...(meta.paths ? [...LANGS.map((one) => `<link rel="alternate" hreflang="${one}" href="${SITE}${meta.paths![one]}">`), `<link rel="alternate" hreflang="x-default" href="${SITE}${meta.paths.en}">`] : []),
-    meta.hidden ? '<meta name="robots" content="noindex">' : '',
     `<meta property="og:type" content="${meta.article ? 'article' : 'website'}">`,
     '<meta property="og:site_name" content="Rustart">',
     `<meta property="og:locale" content="${t.locale}">`,
@@ -77,6 +78,13 @@ const software = (lang: Lang) => ({
   author: { '@type': 'Person', name: 'Rateur', url: 'https://github.com/Rateur' },
 })
 
+/** Where a docs page sits, for search results: the site, the docs, the page. */
+const trail = (lang: Lang, steps: [name: string, path: string][]) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [['Rustart', copies[lang].paths.home] as const, ...steps].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` })),
+})
+
 export function pages(): Page[] {
   const all: Page[] = []
   const both = (pick: (lang: Lang) => string) => ({ en: pick('en'), fr: pick('fr') })
@@ -86,12 +94,20 @@ export function pages(): Page[] {
     all.push(page(lang, t.paths.home, { title: t.meta.title, description: t.meta.description, paths: both((one) => copies[one].paths.home), data: software(lang) }, <Home alternate={other.paths.home} />, 'home'))
     all.push(page(lang, t.paths.legal, { title: t.meta.legalTitle, description: t.meta.legalDescription, paths: both((one) => copies[one].paths.legal) }, <Legal alternate={other.paths.legal} />))
     const list = docs(lang)
-    all.push(page(lang, t.paths.docs, { title: `${t.docs.title} · Rustart`, description: t.docs.description, paths: both((one) => copies[one].paths.docs) }, <DocsIndex docs={list} alternate={other.paths.docs} />))
+    all.push(page(lang, t.paths.docs, { title: `${t.docs.title} · Rustart`, description: t.docs.description, paths: both((one) => copies[one].paths.docs), data: trail(lang, [[t.docs.title, t.paths.docs]]) }, <DocsIndex docs={list} alternate={other.paths.docs} />))
     for (const doc of list) {
       const paths = both((one) => `${copies[one].paths.docs}${doc.slug}/`)
-      all.push(page(lang, paths[lang], { title: `${doc.title} · Rustart`, description: doc.description, paths, article: true }, <DocPage docs={list} doc={doc} alternate={paths[t.other.lang]} />))
+      const data = trail(lang, [[t.docs.title, t.paths.docs], [doc.title, paths[lang]]])
+      all.push(page(lang, paths[lang], { title: `${doc.title} · Rustart`, description: doc.description, paths, article: true, data }, <DocPage docs={list} doc={doc} alternate={paths[t.other.lang]} />))
     }
   }
-  all.push(page('en', '/404.html', { title: 'Nothing here · Rustart', description: copies.en.missing.text, hidden: true }, <Missing />))
+  all.push(page('en', '/404.html', { title: 'Nothing here · Rustart', description: copies.en.missing.text, missing: true }, <Missing />))
   return all
+}
+
+/** The site in a few lines for language models (llmstxt.org): what Rustart is, where to get it, the docs. */
+export function llms() {
+  const t = copies.en
+  const list = docs('en').map((doc) => `- [${doc.title}](${SITE}${t.paths.docs}${doc.slug}/): ${doc.description}`)
+  return ['# Rustart', '', `> ${t.meta.description}`, '', `- [${t.get}](${DOWNLOAD})`, `- [Source code, MIT licence](${REPO})`, '', '## Docs', '', ...list, ''].join('\n')
 }

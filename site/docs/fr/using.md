@@ -6,7 +6,7 @@ Rustart est fait pour une manette depuis le canapé, et marche aussi bien au cla
 
 ## Commandes
 
-| | Manette | Clavier |
+| Action | Manette | Clavier |
 |---|---|---|
 | Se déplacer | Croix ou stick gauche | Flèches |
 | Valider | A | Entrée |

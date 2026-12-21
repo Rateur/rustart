@@ -6,7 +6,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Ambient } from '@/components/Ambient'
 
 import { useCopy } from './copy'
-import { art, cardHeight, games, type Game } from './games'
+import { art, cardHeight, games, heroes, type Game } from './games'
 import { GlassActionButton, GlassButton, Tabs } from './glass'
 
 type View = 'home' | 'library' | 'playing'
@@ -35,6 +35,7 @@ function Backdrop({ game }: { game: Game }) {
         <img
           key={one.id}
           src={art(one, 'hero')}
+          {...heroes(one)}
           alt=""
           width={1600}
           height={900}

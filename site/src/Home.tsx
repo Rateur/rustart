@@ -6,7 +6,7 @@ import { Ambient } from '@/components/Ambient'
 
 import { CONTRIBUTING, DISCUSSIONS, DOWNLOAD, ISSUES, RELEASES, REPO, useCopy } from './copy'
 import { ArrowIcon, Button, DownloadIcon, Footer, Header, StarIcon, type Where } from './frame'
-import { art, cardHeight, games, type Game, type Store } from './games'
+import { art, cardHeight, games, heroes, type Game, type Store } from './games'
 import { GlassButton, GlassCard, GlassOn, glassReady, Switch, Tabs } from './glass'
 import { CLOSED, Centered, Launcher, tint } from './Launcher'
 import { Logo } from './logos'
@@ -63,12 +63,12 @@ export function Home({ alternate }: { alternate: string }) {
   return (
     <GlassOn value={glass}>
       <Header where={{ current, alternate }} lifted={lifted} />
-      {/* Its light runs up under the header. */}
-      <div className="relative isolate -mt-[76px] pt-[76px]">
-        <Ambient mesh={game.mesh} className="-z-10" />
-        <Hero game={game} onGame={setGame} />
-      </div>
-      <main>
+      <main id="main">
+        {/* Its light runs up under the header. */}
+        <div className="relative isolate -mt-[76px] pt-[76px]">
+          <Ambient mesh={game.mesh} className="-z-10" />
+          <Hero game={game} onGame={setGame} />
+        </div>
         <Stores />
         <Playing />
         <Rest />
@@ -93,15 +93,16 @@ function Hero({ game, onGame }: { game: Game; onGame: (game: Game) => void }) {
             <Button href={DOWNLOAD} icon={<DownloadIcon />}>{t.get}</Button>
             <Button href={REPO} icon={<StarIcon />} quiet>{t.starOnGitHub}</Button>
           </div>
-          <p className="mt-4 text-[15px] text-soft">{t.note}</p>
+          {/* Over the game's light, small type stays near-white: AA over the brightest of them. */}
+          <p className="mt-4 text-[15px] text-cream/90">{t.note}</p>
         </div>
       </div>
       <figure className="m-0">
         <Launcher game={game} onGame={onGame} />
-        <figcaption className="mt-3 text-[15px] text-soft">{t.demo}</figcaption>
+        <figcaption className="mt-3 text-[15px] text-cream/90">{t.demo}</figcaption>
       </figure>
       <div className="mt-[clamp(32px,4vw,56px)] flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-10">
-        <p className="m-0 shrink-0 text-[15px] text-soft">{t.worksWith}</p>
+        <p className="m-0 shrink-0 text-[15px] text-cream/90">{t.worksWith}</p>
         <ul className="flex flex-wrap items-center gap-x-[clamp(20px,3vw,48px)] gap-y-3">
           {STORES.map((store) => (
             <li key={store.key} className="display flex items-center gap-2.5 text-[clamp(18px,1.6vw,24px)] font-bold tracking-[-0.02em]">
@@ -163,13 +164,13 @@ function Stores() {
                 onFocus={() => setActive(store)}
                 onClick={() => setActive(store)}
                 aria-pressed={store === active}
-                className={`group block min-w-0 cursor-default text-start transition-colors duration-200 lg:hover:text-cream ${store === active ? '' : 'lg:text-cream/35'}`}
+                className={`group block min-w-0 cursor-default text-start transition-colors duration-200 lg:hover:text-cream ${store === active ? '' : 'lg:text-cream/50'}`}
               >
                 <span className="display flex items-center gap-[0.22em] text-[clamp(34px,6.6vw,108px)] leading-[1.02] font-extrabold tracking-[-0.045em] [font-stretch:112%] lg:whitespace-nowrap">
                   <Logo name={store.logo} className="size-[0.66em] shrink-0" />
                   {store.name}
                 </span>
-                <span className={`mt-1 block text-[15px] text-soft transition-colors duration-200 lg:mt-0 ${store === active ? '' : 'lg:text-soft/50'}`}>
+                <span className={`mt-1 block text-[15px] text-soft transition-colors duration-200 lg:mt-0 ${store === active ? '' : 'lg:text-soft/75'}`}>
                   {s.reads} {s.list[store.key]}
                 </span>
               </button>
@@ -217,7 +218,7 @@ function Shot({ game, shown, children }: { game: Game; shown: boolean; children:
       className={`relative isolate col-start-1 row-start-1 flex min-h-[360px] flex-col overflow-hidden rounded-[24px] text-white transition-opacity duration-300 ease-out sm:aspect-video sm:min-h-0 ${shown ? '' : 'opacity-0'}`}
       style={{ background: game.deep, ...tint(game) }}
     >
-      <img src={art(game, 'hero')} alt="" loading="lazy" width={1600} height={900} className="absolute inset-0 -z-10 size-full object-cover" />
+      <img src={art(game, 'hero')} {...heroes(game)} alt="" loading="lazy" width={1600} height={900} className="absolute inset-0 -z-10 size-full object-cover" />
       <div className="absolute inset-0 -z-10" style={{ background: `linear-gradient(to top, ${game.deep} 4%, ${game.deep}cc 40%, ${game.deep}33 90%)` }} />
       {children}
     </div>
@@ -381,11 +382,13 @@ function Open() {
   const h3 = 'display text-[24px] leading-[1.15] font-bold tracking-[-0.02em]'
   return (
     <section id="open" aria-labelledby="open-title" className={`${gap} px-(--margin)`}>
-      <div className="grid overflow-hidden rounded-[24px] bg-step px-[clamp(24px,4vw,64px)] pt-[clamp(32px,4vw,64px)] lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-10">
-        <h2 id="open-title" {...rise(0)} className={`${h2} max-w-[14ch] lg:col-span-6`}>{o.title}</h2>
-        {/* The icon, the motif once more, cropped by the panel's foot: last on a phone, under the title on a desk. */}
-        <img src="/icon.svg" alt={o.icon} width={1024} height={1024} loading="lazy" className="order-last mt-4 -mb-[22%] w-[min(100%,480px)] justify-self-center lg:order-none lg:col-span-6 lg:row-start-2 lg:mt-12 lg:self-end lg:justify-self-start" />
-        <div className="grid content-start gap-12 pt-10 pb-[clamp(40px,5vw,64px)] lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:pt-2">
+      <div className="grid gap-y-10 rounded-[24px] bg-step p-[clamp(24px,4vw,64px)] lg:grid-cols-12 lg:gap-x-10">
+        {/* The title, and the icon whole under it: the motif once more, the size of the column's text beside it. */}
+        <div className="flex flex-col gap-10 lg:col-span-6">
+          <h2 id="open-title" {...rise(0)} className={`${h2} max-w-[14ch]`}>{o.title}</h2>
+          <img {...rise(1)} src="/icon.svg" alt={o.icon} width={1024} height={1024} loading="lazy" className="hidden w-[min(100%,360px)] sm:block lg:mt-auto" />
+        </div>
+        <div className="grid content-start gap-12 lg:col-span-5 lg:col-start-8">
           <div {...rise(1)}>
             <h3 className={h3}>{o.blocks[0].title}</h3>
             <p className="mt-3">{o.blocks[0].text}</p>
@@ -396,10 +399,10 @@ function Open() {
           <div {...rise(2)}>
             <h3 className={h3}>{o.blocks[1].title}</h3>
             <p className="mt-3">{o.blocks[1].text}</p>
-            <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-semibold">
-              <li><a href={ISSUES} className="link">{o.issues}</a></li>
-              <li><a href={DISCUSSIONS} className="link">{o.discussions}</a></li>
-              <li><a href={CONTRIBUTING} className="link">{o.contributing}</a></li>
+            <ul className="mt-5 flex flex-wrap gap-3">
+              <li><Button href={ISSUES} size="md" quiet>{o.issues}</Button></li>
+              <li><Button href={DISCUSSIONS} size="md" quiet>{o.discussions}</Button></li>
+              <li><Button href={CONTRIBUTING} size="md" quiet>{o.contributing}</Button></li>
             </ul>
           </div>
           <div {...rise(3)}>
@@ -437,7 +440,9 @@ function Get() {
           <div {...rise(1)}>
             <h4 className={h3}>{g.releases.title}</h4>
             <p className="mt-2">{g.releases.text}</p>
-            <a href={RELEASES} className="link mt-3 inline-block font-semibold">{g.releases.link}</a>
+            <div className="mt-4">
+              <Button href={RELEASES} size="md" dark>{g.releases.link}</Button>
+            </div>
           </div>
           <div {...rise(2)}>
             <h4 className={h3}>{g.source.title}</h4>

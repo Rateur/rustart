@@ -9,6 +9,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-small.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <!--intro-->
 <script>
   // Once per visit: not when coming from another page of the site, nor on a reload or a step back.
@@ -133,6 +134,33 @@
   })()
 </script>
 <!--/intro-->
+<script>
+  // The phone's menu (frame.tsx), on every page, the static ones too. Opening it locks the page behind, moves the
+  // focus into it, and Escape, a link, a tap outside or the button close it and give the focus back. Listened to
+  // from the document, so it keeps working once React has taken the page over.
+  (() => {
+    const html = document.documentElement
+    const button = () => document.querySelector('[data-menu-button]')
+    const sheet = () => document.getElementById('menu')
+    const isOpen = () => button()?.getAttribute('aria-expanded') === 'true'
+    const set = (open, focusBack) => {
+      button().setAttribute('aria-expanded', String(open))
+      sheet().hidden = !open
+      html.classList.toggle('menu-open', open)
+      if (open) sheet().querySelector('a').focus()
+      else if (focusBack) button().focus()
+    }
+    addEventListener('click', (event) => {
+      if (event.target.closest('[data-menu-button]')) return set(!isOpen(), true)
+      if (!isOpen()) return
+      // A link inside the sheet, or the scrim around it.
+      if (event.target.closest('#menu a') || event.target === sheet()) set(false, false)
+    })
+    addEventListener('keydown', (event) => event.key === 'Escape' && isOpen() && set(false, true))
+    // Wide enough for the header's own links: the sheet has no place any more.
+    matchMedia('(min-width: 1024px)').addEventListener('change', (wide) => wide.matches && isOpen() && set(false, false))
+  })()
+</script>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

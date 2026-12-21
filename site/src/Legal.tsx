@@ -1,7 +1,7 @@
 // The legal notice, and the page shown at an address that doesn't exist. Static: they ship no code.
 
 import { copies, useCopy } from './copy'
-import { Footer, Header, Mark } from './frame'
+import { Button, Footer, Header, Mark } from './frame'
 
 const GITHUB_PRIVACY = 'https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement'
 
@@ -11,7 +11,7 @@ export function Legal({ alternate }: { alternate: string }) {
   return (
     <>
       <Header where={{ alternate }} />
-      <main className="px-(--margin) pt-[clamp(32px,5vw,80px)] pb-[clamp(64px,8vw,120px)]">
+      <main id="main" className="px-(--margin) pt-[clamp(32px,5vw,80px)] pb-[clamp(64px,8vw,120px)]">
         <h1 className="text-[clamp(40px,5vw,72px)] leading-[0.98] font-bold tracking-[-0.04em]">{l.title}</h1>
         <div className="mt-[clamp(40px,5vw,72px)] grid gap-[clamp(40px,4vw,56px)]">
           {l.sections.map((section, i) => (
@@ -49,7 +49,9 @@ export function Missing() {
               <h2 id="missing-fr" className="text-[clamp(40px,5vw,72px)] leading-[0.98] font-bold tracking-[-0.04em]">{m.title}</h2>
             )}
             <p className="mt-5 text-[clamp(20px,1.7vw,24px)]">{m.text}</p>
-            <a href={copies[lang].paths.home} className="button mt-8 h-12 px-6">{m.back}</a>
+            <div className="mt-8">
+              <Button href={copies[lang].paths.home}>{m.back}</Button>
+            </div>
           </section>
         )
       })}
