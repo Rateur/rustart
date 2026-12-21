@@ -1,19 +1,24 @@
 name: Site
 
-# rustart.rateur.fr, on GitHub Pages. The site draws with the app's own glass and tabs (src/components).
+# rustart.rateur.fr, on GitHub Pages. The site draws with the app's own glass, tabs and motion (src/), built with the
+# app's shader plugin (vite.glass.ts) and its lockfile: a change to any of them can break it. A pull request builds it;
+# only main, or a run by hand, deploys it.
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'src/components/**', '.github/workflows/site.yml']
+    paths: &site ['site/**', 'src/**', 'vite.glass.ts', 'package-lock.json', '.node-version', '.github/workflows/site.yml']
+  pull_request:
+    branches: [dev, main]
+    paths: *site
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One deployment at a time, and a running one is never cut off halfway.
+# One deployment at a time, and a running one is never cut off halfway; a pull request's newer build replaces its older.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('site-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -39,12 +44,14 @@ jobs:
         working-directory: .
       - run: npm ci
       - run: npm run build
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site/dist
 
   deploy:
     name: Deploy
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:
