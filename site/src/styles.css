@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+/* The glass and the app's own components live outside this folder: Tailwind must read their classes too. */
+@source '../../src/components';
+
+/* Like the launcher, the site is always dark. */
+@custom-variant dark (&);
+
+@theme {
+  --font-sans: 'Mona Sans Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Hubot Sans Variable', 'Mona Sans Variable', 'Segoe UI Variable', sans-serif;
+  /* docs/brand.md: ink and cream carry the page; ember and oxide stay in the mark. */
+  --color-ink: #0b0b0f;
+  --color-cream: #f4f1ea;
+  --color-soft: #b9b4aa;
+  --color-step: #15151b;
+}
+
+:root { color-scheme: dark; --margin: clamp(20px, 3vw, 44px); }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--color-ink); color: var(--color-cream); font: 18px/1.55 var(--font-sans); -webkit-font-smoothing: antialiased; }
+/* Titles in Hubot Sans, the logo's typeface, a little wide as in the app; the rest in Mona Sans. */
+h1, h2, .display { font-family: var(--font-display); font-stretch: 106%; text-wrap: balance; }
+::selection { background: var(--color-cream); color: var(--color-ink); }
+/* In the base layer, so a component's own focus ring (the glass buttons') still wins. */
+@layer base {
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+  a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+}
+
+/* The launcher's own card focus (src/styles.css), inside the preview. */
+.card:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+@keyframes hero-in { from { opacity: 0; } }
+.hero { animation: hero-in .5s ease-out; }
+
+/* Entrances: the parts of a section rise in order as it arrives. Hidden only once the script says it will show them. */
+.motion [data-rise] { opacity: 0; translate: 0 24px; transition: opacity .6s cubic-bezier(.2, .8, .2, 1), translate .6s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--i, 0) * 80ms); }
+.motion .in [data-rise], .motion [data-rise].in { opacity: 1; translate: 0 0; }
+
+/* The name at the foot settles as it arrives, on the scroll itself where the browser can. */
+@supports (animation-timeline: view()) {
+  .settle { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; transform-origin: 50% 100%; }
+  @keyframes settle { from { scale: .92; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .hero, .settle { animation: none; }
+  .card, .card * { transition: none !important; }
+}

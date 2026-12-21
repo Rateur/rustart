@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="theme-color" content="#0B0B0F">
+<link rel="canonical" href="{{url}}">
+<link rel="alternate" hreflang="en" href="https://rustart.rateur.fr/">
+<link rel="alternate" hreflang="fr" href="https://rustart.rateur.fr/fr/">
+<link rel="alternate" hreflang="x-default" href="https://rustart.rateur.fr/">
+<!-- Tabs are 16 px: the two-pane icon, whose gaps stay open at that size. The .ico holds 16 to 256 px. -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-small.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rustart">
+<meta property="og:locale" content="{{locale}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="https://rustart.rateur.fr/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="{{logo}}">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+  // Once per visit: a page reloaded or reached from the other language opens at once.
+  try { if (sessionStorage.getItem('rustart-intro')) document.documentElement.dataset.intro = 'seen' } catch {}
+</script>
+<style>
+  /* The opening draws from this file, before the code runs: it covers the loading instead of showing it (src/intro.ts). */
+  html { background: #0B0B0F; }
+  /* Three layers: the ink, the page above it (seen through the front pane as it opens), the logo above both. */
+  #intro { position: fixed; inset: 0; z-index: 40; background: #0B0B0F; }
+  #root { position: relative; z-index: 45; clip-path: inset(50%); }
+  #intro-logo { position: fixed; z-index: 50; left: 50%; top: 50%; width: min(30vmin, 220px); aspect-ratio: 1; translate: -50% -50%; }
+  /* One svg per piece, all on the logo's 804 box: HTML elements animate on the compositor, so the panes keep moving while the page's code loads. */
+  #intro-logo svg { position: absolute; inset: 0; overflow: visible; }
+  [data-intro='seen'] #intro, [data-intro='seen'] #intro-logo { display: none; }
+  [data-intro='seen'] #root { clip-path: none; }
+  /* The header's mark waits for the big one to land in its place. */
+  html:not([data-intro='seen']) [data-mark] { opacity: 0; }
+  /* The app's opening (docs/brand.md), quicker. Each piece grows from its own centre, in % of the 804 box. */
+  .pane, .play { animation: pane-in .4s cubic-bezier(.2, .8, .2, 1) both; }
+  .back { --shift: -34px; transform-origin: 39% 39%; animation-delay: 30ms; }
+  .middle { --shift: -17px; transform-origin: 49.2% 49.2%; animation-delay: 80ms; }
+  .front { --shift: 0px; transform-origin: 60.2% 60.2%; animation-delay: 130ms; }
+  .play { transform-origin: 64.8% 60.2%; animation: play-in .26s cubic-bezier(.2, .8, .2, 1) .3s both; }
+  @keyframes pane-in { from { opacity: 0; translate: var(--shift) var(--shift); scale: .94; } }
+  @keyframes play-in { from { opacity: 0; scale: .5; } }
+  @media (prefers-reduced-motion: reduce) { .pane, .play { animation: none; } }
+</style>
+<noscript><style>#intro, #intro-logo { display: none; } #root { clip-path: none; }</style></noscript>
+</head>
+<body>
+<div id="intro" aria-hidden="true"></div>
+<div id="intro-logo" aria-hidden="true">
+  <svg class="pane back" viewBox="0 0 804 804"><path fill="#8A2F17" transform="translate(-110 -102)" d="M300 184H560A108 108 0 0 1 655 240.6A134 134 0 0 0 642 240H382A134 134 0 0 0 248 374V634A134 134 0 0 0 248.6 647A108 108 0 0 1 192 552V292A108 108 0 0 1 300 184Z"/></svg>
+  <svg class="pane middle" viewBox="0 0 804 804"><path fill="#E4602E" transform="translate(-110 -102)" d="M382 266H642A108 108 0 0 1 737 322.6A134 134 0 0 0 724 322H464A134 134 0 0 0 330 456V716A134 134 0 0 0 330.6 729A108 108 0 0 1 274 634V374A108 108 0 0 1 382 266Z"/></svg>
+  <svg class="pane front" viewBox="0 0 804 804"><path fill="#F4F1EA" transform="translate(-110 -102)" d="M464 348H724A108 108 0 0 1 832 456V716A108 108 0 0 1 724 824H464A108 108 0 0 1 356 716V456A108 108 0 0 1 464 348Z"/></svg>
+  <svg class="play" viewBox="0 0 804 804"><path fill="#0B0B0F" transform="translate(-110 -102)" d="M539.8 504V668Q539.8 692 560.6 680L702.6 598Q723.4 586 702.6 574L560.6 492Q539.8 480 539.8 504Z"/></svg>
+</div>
+<div id="root"></div>
+<noscript>
+  <p style="font: 18px/1.5 system-ui, sans-serif; color: #F4F1EA; padding: 24px; max-width: 40em">
+    {{noscript}}
+    <a style="color: inherit" href="https://github.com/Rateur/rustart/releases/latest/download/Rustart-setup.exe">{{download}}</a> ·
+    <a style="color: inherit" href="https://github.com/Rateur/rustart">GitHub</a>
+  </p>
+</noscript>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
