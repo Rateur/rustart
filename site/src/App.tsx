@@ -162,10 +162,11 @@ function Playing() {
     watch.observe(section.current!)
     return () => watch.disconnect()
   }, [])
-  const [corvel, saltglass, , , , tidewright] = games
+  // The first games of the preview's library, each in one step: launched, behind the programs to close, being played.
+  const [launched, closing, , , , played] = games
   const memory = (one: (typeof programs)[number]) => `${one.memory.toLocaleString(document.documentElement.lang)} ${t.ui[one.unit]}`
   const shots = [
-    <Shot key="programs" game={saltglass} label={p.programsShown}>
+    <Shot key="programs" game={closing} label={p.programsShown}>
       <div className="m-auto w-full max-w-[25rem] p-5">
         <GlassCard className="rounded-[30px] p-5">
           <p className="text-lg font-semibold">{p.programs}</p>
@@ -182,27 +183,27 @@ function Playing() {
         </GlassCard>
       </div>
     </Shot>,
-    <Shot key="launch" game={corvel} label={p.launchShown}>
+    <Shot key="launch" game={launched} label={p.launchShown}>
       <div className="mt-auto p-6 sm:p-8">
-        <p className="display text-[clamp(30px,3vw,40px)] leading-none font-bold tracking-[-0.035em]">{corvel.name}</p>
-        <p className="mt-2 text-white/85">{t.ui.opening(corvel.store)}</p>
+        <p className="display text-[clamp(30px,3vw,40px)] leading-none font-bold tracking-[-0.035em]">{launched.name}</p>
+        <p className="mt-2 text-white/85">{t.ui.opening(launched.store)}</p>
         <GlassButton size="lg" material="tinted" className="mt-5 bg-white text-[17px] text-black" icon={<Spinner />}>{t.ui.preparing}</GlassButton>
       </div>
     </Shot>,
-    <Shot key="playing" game={tidewright} label={p.playingShown}>
+    <Shot key="playing" game={played} label={p.playingShown}>
       <div className="relative min-h-[300px] flex-1">
         <Centered>
-          <p className="display text-[clamp(30px,3vw,40px)] leading-none font-bold tracking-[-0.035em]">{tidewright.name}</p>
+          <p className="display text-[clamp(30px,3vw,40px)] leading-none font-bold tracking-[-0.035em]">{played.name}</p>
           <p className="max-w-[40ch] text-[15px] text-white/85">{t.ui.running(t.ui.clock(42 * 60 + 7))}</p>
           <GlassButton size="lg" className="text-[17px]">{t.ui.quit}</GlassButton>
         </Centered>
       </div>
     </Shot>,
-    <Shot key="ended" game={corvel} label={p.endedShown}>
+    <Shot key="ended" game={launched} label={p.endedShown}>
       <div className="mt-auto p-5 sm:p-8">
         <GlassCard className="max-w-[23rem] rounded-[24px] px-5 py-4">
           <p className="font-semibold">{p.over}</p>
-          <p className="text-[15px] opacity-85">{t.ui.summary(corvel.name, 42, ['Wallpaper Engine', 'Discord'])}</p>
+          <p className="text-[15px] opacity-85">{t.ui.summary(launched.name, 42, ['Wallpaper Engine', 'Discord'])}</p>
         </GlassCard>
       </div>
     </Shot>,

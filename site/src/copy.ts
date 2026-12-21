@@ -15,7 +15,7 @@ const en = {
   get: 'Download for Windows',
   source: 'Source on GitHub',
   note: 'Windows 10 and 11. Free, MIT licence.',
-  demo: 'The real interface, with invented games. Pick one under Continue, or open the Library.',
+  demo: 'The real interface, with games from my own library. Pick one under Continue, or open the Library.',
   demoLabel: 'A working preview of Rustart',
 
   ui: {
@@ -163,7 +163,7 @@ const fr: typeof en = {
   get: 'Télécharger pour Windows',
   source: 'Code sur GitHub',
   note: 'Windows 10 et 11. Gratuit, licence MIT.',
-  demo: 'La vraie interface, avec des jeux inventés. Choisis-en un sous Reprendre, ou ouvre la Bibliothèque.',
+  demo: 'La vraie interface, avec des jeux de ma bibliothèque. Choisis-en un sous Reprendre, ou ouvre la Bibliothèque.',
   demoLabel: 'Un aperçu de Rustart qui fonctionne',
 
   ui: {

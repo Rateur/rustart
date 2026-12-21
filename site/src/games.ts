@@ -1,4 +1,5 @@
-// The preview's library: invented games on original landscapes (public/art), with the colours the app would pick from them.
+// The preview's library: games from the author's own library, as Rustart shows them, with the colours it picked from
+// their art (public/art). Names and art belong to their publishers.
 
 import { t } from './copy'
 
@@ -17,23 +18,23 @@ export type Game = {
 const day = t.ui.days
 
 export const games: Game[] = [
-  { id: 'corvel-heights', name: 'Corvel Heights', store: 'Steam', installed: true, last: day.today, deep: '#0b1a38', c1: '#6f8fc0', c2: '#31538f', light: '#ffdc8c' },
-  { id: 'saltglass', name: 'Saltglass', store: 'Steam', installed: true, last: day.today, deep: '#04252f', c1: '#3f9aa0', c2: '#12667a', light: '#ffe9a8' },
-  { id: 'amber-ward', name: 'Amber Ward', store: 'Epic', installed: true, last: day.yesterday, deep: '#2b0e0d', c1: '#cf7d4a', c2: '#8a3d2a', light: '#ffe3a3' },
-  { id: 'pale-meridian', name: 'Pale Meridian', store: 'GOG', installed: true, last: day.dec10, deep: '#211e16', c1: '#b3a98c', c2: '#6f6753', light: '#f5ebc8' },
-  { id: 'veloce-coast', name: 'Veloce Coast', store: 'Xbox', installed: true, last: day.dec3, deep: '#08242f', c1: '#6fa6bd', c2: '#2c6a7c', light: '#ffd45e' },
-  { id: 'tidewright', name: 'Tidewright', store: 'Steam', installed: true, last: day.nov26, deep: '#0c1b2e', c1: '#6f7f9c', c2: '#33506f', light: '#ffdfae' },
-  { id: 'glasshaven', name: 'Glasshaven', store: 'Epic', installed: true, last: day.nov26, deep: '#0c1d30', c1: '#7ea3bf', c2: '#3c6184', light: '#d3f1ff' },
-  { id: 'velvet-grid', name: 'Velvet Grid', store: 'GOG', installed: true, last: '', deep: '#1c0a2c', c1: '#a53a7c', c2: '#5a2468', light: '#ffe08f' },
-  { id: 'cairnfield', name: 'Cairnfield', store: 'Steam', installed: true, last: '', deep: '#0f2423', c1: '#8aa8a8', c2: '#466a69', light: '#f0f5c6' },
-  { id: 'marisol-bay', name: 'Marisol Bay', store: 'Epic', installed: true, last: '', deep: '#101a33', c1: '#8a6f93', c2: '#3c4c78', light: '#ffd08a' },
-  { id: 'ashen-pines', name: 'Ashen Pines', store: 'Steam', installed: true, last: '', deep: '#240714', c1: '#b5344a', c2: '#6d1a35', light: '#ffc98a' },
-  { id: 'lantern-wood', name: 'Lantern Wood', store: 'GOG', installed: true, last: '', deep: '#17133a', c1: '#8a7cc0', c2: '#4c4690', light: '#ffe58f' },
-  { id: 'altitude-club', name: 'Altitude Club', store: 'Epic', installed: true, last: '', deep: '#150f3d', c1: '#7a86e6', c2: '#4a3fa8', light: '#ffe36b' },
-  { id: 'mossrun-valley', name: 'Mossrun Valley', store: 'Modrinth', installed: true, last: '', deep: '#10301a', c1: '#8cc07a', c2: '#4c8f4a', light: '#f2e0a6' },
-  { id: 'fernwick', name: 'Fernwick', store: 'Xbox', installed: true, last: '', deep: '#0c2a22', c1: '#6fae8a', c2: '#2f7a5c', light: '#ffe6a0' },
-  { id: 'basalt-line', name: 'Basalt Line', store: 'Steam', installed: true, last: '', deep: '#17181a', c1: '#9b9383', c2: '#55544f', light: '#ffe07a' },
-  { id: 'orchard-moon', name: 'Orchard Moon', store: 'Steam', installed: false, last: '', deep: '#11261d', c1: '#7f9f8a', c2: '#3f6f55', light: '#ffe2a0' },
+  { id: 'clair-obscur', name: 'Clair Obscur: Expedition 33', store: 'Steam', installed: true, last: day.today, deep: '#171614', c1: '#6b6456', c2: '#424038', light: '#cfc2a0' },
+  { id: 'fortnite', name: 'Fortnite', store: 'Epic', installed: true, last: day.today, deep: '#231833', c1: '#9cb9d7', c2: '#4d4f60', light: '#fcfffb' },
+  { id: 'cyberpunk-2077', name: 'Cyberpunk 2077', store: 'GOG', installed: true, last: day.yesterday, deep: '#070a0a', c1: '#292529', c2: '#191517', light: '#857258' },
+  { id: 'spider-man', name: 'Marvel’s Spider-Man Remastered', store: 'Steam', installed: true, last: day.yesterday, deep: '#2c0102', c1: '#7f0203', c2: '#520101', light: '#b0464b' },
+  { id: 'gta-v', name: 'Grand Theft Auto V Enhanced', store: 'Epic', installed: true, last: day.dec10, deep: '#010102', c1: '#8e6953', c2: '#533228', light: '#dbddc8' },
+  { id: 'minecraft', name: 'Minecraft for Windows', store: 'Xbox', installed: true, last: day.dec3, deep: '#1b1d12', c1: '#84a4d3', c2: '#435355', light: '#dee4fd' },
+  { id: 'forza-horizon-6', name: 'Forza Horizon 6', store: 'Steam', installed: true, last: day.nov26, deep: '#28191a', c1: '#fafafa', c2: '#4e5051', light: '#fefefe' },
+  { id: 'kid-a-mnesia', name: 'KID A MNESIA EXHIBITION', store: 'Epic', installed: true, last: '', deep: '#12100e', c1: '#87534c', c2: '#4c261e', light: '#fcfaf2' },
+  { id: 'death-stranding', name: 'DEATH STRANDING', store: 'Steam', installed: true, last: '', deep: '#030708', c1: '#191e1e', c2: '#0f1314', light: '#605543' },
+  { id: 'detroit', name: 'Detroit: Become Human', store: 'Steam', installed: true, last: '', deep: '#141c32', c1: '#b392aa', c2: '#4f4e68', light: '#eee9ee' },
+  { id: 'cult-of-the-lamb', name: 'Cult of the Lamb', store: 'Steam', installed: true, last: '', deep: '#3e1314', c1: '#d1c3b5', c2: '#5e4d47', light: '#f6efdf' },
+  { id: 'modrinth-classic', name: 'Classic', store: 'Modrinth', installed: true, last: '', deep: '#191835', c1: '#3b5e58', c2: '#23283e', light: '#81cd64' },
+  { id: 'nier-automata', name: 'NieR:Automata™', store: 'Steam', installed: true, last: '', deep: '#171d23', c1: '#6e7e8c', c2: '#44525d', light: '#deeaee' },
+  { id: 'dispatch', name: 'Dispatch', store: 'Steam', installed: true, last: '', deep: '#231a1e', c1: '#848672', c2: '#4c505a', light: '#c7caa3' },
+  { id: 'castle-crashers', name: 'Castle Crashers', store: 'Steam', installed: true, last: '', deep: '#341331', c1: '#9c8b67', c2: '#704936', light: '#ecf18b' },
+  { id: 'maneater', name: 'Maneater', store: 'Steam', installed: true, last: '', deep: '#131e23', c1: '#75b1bd', c2: '#35575e', light: '#b9dfdc' },
+  { id: 'lego-the-hobbit', name: 'LEGO® The Hobbit™', store: 'Steam', installed: false, last: '', deep: '#121720', c1: '#67676c', c2: '#403847', light: '#e7cf9f' },
 ]
 
 export const art = (game: Game, kind: 'hero' | 'card') => `/art/${game.id}-${kind}.webp`
