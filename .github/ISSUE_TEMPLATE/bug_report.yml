@@ -1,0 +1,65 @@
+name: Bug report
+description: Something doesn't work as it should.
+labels: ["bug", "needs triage"]
+body:
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you report
+      options:
+        - label: I searched open and closed issues, and this isn't one of them.
+          required: true
+        - label: I reproduced it myself on the version below.
+          required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the library
+        2. Pick a game installed with Epic
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game and store
+      description: The game it happens with, and the store that installed it.
+      placeholder: "Cyberpunk 2077, GOG Galaxy"
+  - type: input
+    id: version
+    attributes:
+      label: Rustart version
+      description: Settings → About, or Windows Settings → Apps → Installed apps → Rustart.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win+R and run `winver`.
+      placeholder: "Windows 11 24H2 (26100.2033)"
+    validations:
+      required: true
+  - type: dropdown
+    id: input
+    attributes:
+      label: How you drive Rustart
+      options:
+        - Controller
+        - Keyboard and mouse
+        - Both
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: A screenshot or a short video helps.

@@ -19,11 +19,24 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Le fichier à afficher : la version nette déjà en cache, sinon téléchargée maintenant, sinon la copie locale du launcher.
 pub fn file(cache: &Path, name: &str, art: &Art) -> Option<PathBuf> {
-    let name: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
+    let name: String = name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
     // Le nom suit la source : quand le launcher change d'image, la nouvelle est téléchargée.
     let found = match &art.remote {
-        Remote::Urls(urls) => fetch(&cache.join(format!("{name}-{:016x}", hash(urls))), || urls.clone()),
-        Remote::Store { id, hero } => fetch(&cache.join(format!("{name}-{id}")), || store_image(id, *hero).into_iter().collect()),
+        Remote::Urls(urls) => fetch(&cache.join(format!("{name}-{:016x}", hash(urls))), || {
+            urls.clone()
+        }),
+        Remote::Store { id, hero } => fetch(&cache.join(format!("{name}-{id}")), || {
+            store_image(id, *hero).into_iter().collect()
+        }),
     };
     found.or_else(|| art.local.clone())
 }
@@ -56,8 +69,16 @@ fn fetch(file: &Path, urls: impl FnOnce() -> Vec<String>) -> Option<PathBuf> {
 /// Une copie large de `width` pixels, faite une fois : une vignette n'a pas à décoder une image de 3840 px,
 /// ni le verre à la redessiner.
 pub fn sized(cache: &Path, file: PathBuf, width: u32) -> PathBuf {
-    let reader = || image::ImageReader::open(&file).ok()?.with_guessed_format().ok();
-    if reader().and_then(|reader| reader.into_dimensions().ok()).is_none_or(|(w, _)| w <= width) {
+    let reader = || {
+        image::ImageReader::open(&file)
+            .ok()?
+            .with_guessed_format()
+            .ok()
+    };
+    if reader()
+        .and_then(|reader| reader.into_dimensions().ok())
+        .is_none_or(|(w, _)| w <= width)
+    {
         return file;
     }
     let modified = fs::metadata(&file).and_then(|meta| meta.modified()).ok();
@@ -71,9 +92,16 @@ pub fn sized(cache: &Path, file: PathBuf, width: u32) -> PathBuf {
         let mut bytes = Vec::new();
         // Une image transparente (icône de profil) reste en PNG : le JPEG noircirait la transparence.
         if image.color().has_alpha() {
-            image.write_with_encoder(image::codecs::png::PngEncoder::new(&mut bytes)).ok()?;
+            image
+                .write_with_encoder(image::codecs::png::PngEncoder::new(&mut bytes))
+                .ok()?;
         } else {
-            image.to_rgb8().write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 90)).ok()?;
+            image
+                .to_rgb8()
+                .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
+                    &mut bytes, 90,
+                ))
+                .ok()?;
         }
         let part = part(&small);
         let saved = fs::write(&part, bytes).is_ok() && fs::rename(&part, &small).is_ok();
@@ -86,13 +114,22 @@ pub fn sized(cache: &Path, file: PathBuf, width: u32) -> PathBuf {
 /// Un fichier temporaire à part pour chaque écriture : deux requêtes peuvent préparer la même image en même temps.
 fn part(file: &Path) -> PathBuf {
     static PART: AtomicUsize = AtomicUsize::new(0);
-    PathBuf::from(format!("{}.{}.part", file.display(), PART.fetch_add(1, Ordering::Relaxed)))
+    PathBuf::from(format!(
+        "{}.{}.part",
+        file.display(),
+        PART.fetch_add(1, Ordering::Relaxed)
+    ))
 }
 
 /// `Some(false)` : l'image n'existe pas. `None` : pas de réseau, à réessayer plus tard.
 fn download(url: &str, to: &Path) -> Option<bool> {
     let part = part(to);
-    let out = curl().args(["-sL", "--max-time", "30", "-w", "%{http_code}", "-o"]).arg(&part).arg(url).output().ok()?;
+    let out = curl()
+        .args(["-sL", "--max-time", "30", "-w", "%{http_code}", "-o"])
+        .arg(&part)
+        .arg(url)
+        .output()
+        .ok()?;
     let code = String::from_utf8_lossy(&out.stdout).into_owned();
     if code == "200" && fs::rename(&part, to).is_ok() {
         return Some(true);
@@ -110,12 +147,25 @@ fn curl() -> Command {
 
 /// Le catalogue public du Microsoft Store, sans compte.
 fn store_image(id: &str, hero: bool) -> Option<String> {
-    let url = format!("https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={id}&market=FR&languages=fr-fr");
-    let out = curl().args(["-sf", "--max-time", "15", &url]).output().ok()?;
+    let url = format!(
+        "https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={id}&market=FR&languages=fr-fr"
+    );
+    let out = curl()
+        .args(["-sf", "--max-time", "15", &url])
+        .output()
+        .ok()?;
     let product: Value = serde_json::from_slice(&out.stdout).ok()?;
     let images = product["Products"][0]["LocalizedProperties"][0]["Images"].as_array()?;
-    let purposes: &[&str] = if hero { &["SuperHeroArt", "TitledHeroArt", "Screenshot"] } else { &["Poster", "BoxArt"] };
-    let image = purposes.iter().find_map(|purpose| images.iter().find(|image| image["ImagePurpose"] == *purpose))?;
+    let purposes: &[&str] = if hero {
+        &["SuperHeroArt", "TitledHeroArt", "Screenshot"]
+    } else {
+        &["Poster", "BoxArt"]
+    };
+    let image = purposes.iter().find_map(|purpose| {
+        images
+            .iter()
+            .find(|image| image["ImagePurpose"] == *purpose)
+    })?;
     Some(format!("https:{}", image["Uri"].as_str()?))
 }
 
@@ -138,12 +188,23 @@ pub struct Palette {
 impl Default for Palette {
     fn default() -> Self {
         let hex = |text: &str| text.to_string();
-        Palette { deep: hex("#0b1220"), c2: hex("#2a3550"), c1: hex("#56688f"), s2: hex("#a9b6d3"), light: hex("#e6ecf7") }
+        Palette {
+            deep: hex("#0b1220"),
+            c2: hex("#2a3550"),
+            c1: hex("#56688f"),
+            s2: hex("#a9b6d3"),
+            light: hex("#e6ecf7"),
+        }
     }
 }
 
 pub fn palette_of(path: &Path) -> Option<Palette> {
-    let image = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?.decode().ok()?;
+    let image = image::ImageReader::open(path)
+        .ok()?
+        .with_guessed_format()
+        .ok()?
+        .decode()
+        .ok()?;
     palette(&image.thumbnail(64, 64).to_rgb8())
 }
 
@@ -161,7 +222,9 @@ fn palette(image: &RgbImage) -> Option<Palette> {
         let slice = &pixels[start..((to * n) as usize).clamp(start + 1, pixels.len())];
         let (mut sum, mut total) = ([0.0; 3], 0.0);
         for pixel in slice {
-            let weight = pixel.iter().copied().fold(0.0, f32::max) - pixel.iter().copied().fold(255.0, f32::min) + 8.0;
+            let weight = pixel.iter().copied().fold(0.0, f32::max)
+                - pixel.iter().copied().fold(255.0, f32::min)
+                + 8.0;
             (0..3).for_each(|i| sum[i] += pixel[i] * weight);
             total += weight;
         }
@@ -170,7 +233,13 @@ fn palette(image: &RgbImage) -> Option<Palette> {
         let [r, g, b] = color.map(|channel| (channel * scale).round() as u8);
         format!("#{r:02x}{g:02x}{b:02x}")
     };
-    Some(Palette { deep: band(0.0, 0.2, 28.0), c2: band(0.3, 0.5, 80.0), c1: band(0.5, 0.75, 255.0), s2: band(0.8, 0.95, 255.0), light: band(0.95, 1.0, 255.0) })
+    Some(Palette {
+        deep: band(0.0, 0.2, 28.0),
+        c2: band(0.3, 0.5, 80.0),
+        c1: band(0.5, 0.75, 255.0),
+        s2: band(0.8, 0.95, 255.0),
+        light: band(0.95, 1.0, 255.0),
+    })
 }
 
 fn luma(color: &[f32; 3]) -> f32 {
@@ -188,7 +257,13 @@ mod tests {
 
     #[test]
     fn keeps_white_text_readable() {
-        let bright = RgbImage::from_fn(20, 10, |x, _| if x < 10 { Rgb([230, 90, 60]) } else { Rgb([250, 250, 250]) });
+        let bright = RgbImage::from_fn(20, 10, |x, _| {
+            if x < 10 {
+                Rgb([230, 90, 60])
+            } else {
+                Rgb([250, 250, 250])
+            }
+        });
         let colors = palette(&bright).unwrap();
         assert!(luma(&parse(&colors.deep)) <= 28.5, "{}", colors.deep);
         assert!(luma(&parse(&colors.c2)) <= 80.5, "{}", colors.c2);
@@ -198,12 +273,17 @@ mod tests {
 
     #[test]
     fn shrinks_only_large_images() {
-        let dir = std::env::temp_dir().join("launcher-jeux").join("sized-test");
+        let dir = std::env::temp_dir()
+            .join("launcher-jeux")
+            .join("sized-test");
         fs::create_dir_all(&dir).unwrap();
         let (large, small) = (dir.join("large.png"), dir.join("small.png"));
         RgbImage::new(1000, 500).save(&large).unwrap();
         RgbImage::new(300, 450).save(&small).unwrap();
-        let shrunk = image::ImageReader::open(sized(&dir, large, 600)).unwrap().with_guessed_format().unwrap();
+        let shrunk = image::ImageReader::open(sized(&dir, large, 600))
+            .unwrap()
+            .with_guessed_format()
+            .unwrap();
         assert_eq!(shrunk.into_dimensions().unwrap(), (600, 300));
         assert_eq!(sized(&dir, small.clone(), 600), small);
     }
