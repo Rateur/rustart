@@ -65,7 +65,7 @@ export function Home({ alternate }: { alternate: string }) {
       <main id="main">
         {/* Its light runs up under the header. */}
         <div className="relative isolate -mt-[76px] pt-[76px]">
-          <Ambient mesh={game.mesh} className="-z-10" />
+          <Ambient mesh={game.mesh} className="-z-10 [mask-image:linear-gradient(#000_70%,transparent)]" />
           <Hero game={game} onGame={setGame} />
         </div>
         <Stores />
@@ -424,13 +424,11 @@ function Get() {
   const h3 = 'font-semibold'
   return (
     <section id="download" aria-labelledby="download-title" className="mt-[clamp(120px,14vw,220px)] bg-cream text-ink">
-      {/* On the hero's grid: the button, the hero's own (frame.tsx), stands in the same column as the one at the top. */}
-      <div className="grid gap-6 px-(--margin) pt-[clamp(56px,7vw,112px)] lg:grid-cols-12 lg:gap-x-10">
-        <div className="lg:col-span-6">
-          <h2 id="download-title" className={h2}>{g.title}</h2>
-          <p className="mt-4 max-w-[46ch]">{g.sentence}</p>
-        </div>
-        <div className="lg:col-span-5 lg:col-start-8 lg:self-end">
+      {/* The button is the hero's own (frame.tsx). */}
+      <div className="px-(--margin) pt-[clamp(56px,7vw,112px)]">
+        <h2 id="download-title" className={h2}>{g.title}</h2>
+        <p className="mt-4 max-w-[46ch]">{g.sentence}</p>
+        <div className="mt-7">
           <DownloadButton dark heading="h3" />
         </div>
       </div>
@@ -447,7 +445,7 @@ function Get() {
           <div {...rise(2)}>
             <h4 className={h3}>{g.source.title}</h4>
             <p className="mt-2">{g.source.text}</p>
-            <pre className="mt-3 overflow-x-auto rounded-[14px] bg-ink px-4 py-3 text-[14px] leading-[1.7] text-cream"><code>{`git clone ${REPO}\ncd rustart\nnpm install\nnpm run tauri build`}</code></pre>
+            <pre className="mt-3 overflow-x-auto rounded-[14px] bg-ink px-3.5 py-3 text-[12px] sm:px-4 sm:text-[14px] leading-[1.7] text-cream"><code>{`git clone ${REPO}\ncd rustart\nnpm install\nnpm run tauri build`}</code></pre>
           </div>
           <div {...rise(3)}>
             <h4 className={h3}>{g.unsigned.title}</h4>

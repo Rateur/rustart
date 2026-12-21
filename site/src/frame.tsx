@@ -252,10 +252,10 @@ function FooterList({ title, links }: { title: string; links: [label: string, hr
   return (
     <div>
       <h2 className="mb-3 text-[15px] font-semibold tracking-normal text-cream font-stretch-normal">{title}</h2>
-      <ul className="grid gap-1.5">
+      <ul className="grid">
         {links.map(([label, href, lang]) => (
           <li key={href}>
-            <a href={href} lang={lang} hrefLang={lang} className="link-quiet">{label}</a>
+            <a href={href} lang={lang} hrefLang={lang} className="link-quiet inline-block py-1.5">{label}</a>
           </li>
         ))}
       </ul>
@@ -270,7 +270,9 @@ export function Footer({ big, children }: { big?: boolean; children?: ReactNode 
   return (
     <footer className="overflow-hidden px-(--margin) pt-[clamp(56px,8vw,120px)] text-[15px] text-soft">
       {children}
-      {big && <img src="/wordmark-dark.svg" alt="Rustart" width={1201.5} height={344} loading="lazy" className="settle mb-[clamp(48px,6vw,96px)] block h-auto w-full" />}
+      {/* The file keeps the brand's clear space, 40 of its 1201.5 units on each side: widened by that much, the letters
+          themselves meet the page's margins. */}
+      {big && <img src="/wordmark-dark.svg" alt="Rustart" width={1201.5} height={344} loading="lazy" className="settle mb-[clamp(48px,6vw,96px)] -mx-[3.567%] block h-auto w-[107.13%] max-w-none" />}
       <div className="grid grid-cols-2 gap-x-10 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
         <FooterList title={f.project} links={[[f.releases, RELEASES], [t.nav.docs, t.paths.docs], [f.licence, LICENSE], [t.open.contributing, CONTRIBUTING]]} />
         <FooterList title={f.community} links={[[t.starOnGitHub, REPO], [t.open.issues, ISSUES], [t.open.discussions, DISCUSSIONS]]} />
