@@ -112,7 +112,7 @@ const en = {
   quitting: 'Closing…',
   sessionEnded: (game: string, minutes: number, reopened: string[]) => ({
     title: 'Game over',
-    description: `${game}, ${minutes} min.${reopened.length ? ` Reopened: ${reopened.join(', ')}.` : ''}`,
+    description: `${game}, ${played(minutes)}.${reopened.length ? ` Reopened: ${reopened.join(', ')}.` : ''}`,
   }),
   neverStarted: (game: string, reopened: string[]) => ({
     title: `${game} didn’t start`,
@@ -276,7 +276,7 @@ const fr: typeof en = {
   quitting: 'Fermeture…',
   sessionEnded: (game, minutes, reopened) => ({
     title: 'Partie terminée',
-    description: `${game}, ${minutes} min.${reopened.length ? ` Rouverts : ${reopened.join(', ')}.` : ''}`,
+    description: `${game}, ${played(minutes)}.${reopened.length ? ` Rouverts : ${reopened.join(', ')}.` : ''}`,
   }),
   neverStarted: (game, reopened) => ({
     title: `${game} ne s’est pas lancé`,
@@ -362,6 +362,9 @@ export function size(bytes: number) {
   const [value, unit] = bytes >= 2 ** 40 ? [bytes / 2 ** 40, t.terabytes] : bytes >= 2 ** 30 ? [bytes / 2 ** 30, t.gigabytes] : [bytes / 2 ** 20, t.megabytes]
   return `${value.toLocaleString(t.locale, { maximumFractionDigits: unit === t.megabytes ? 0 : 1 })} ${unit}`
 }
+
+/** How long one session lasted, to the minute: “45 min”, “2 h 14 min”. */
+export const played = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`)
 
 /** A duration of play: “45 min”, “12 h”. */
 export const duration = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60).toLocaleString(t.locale)} h`)
