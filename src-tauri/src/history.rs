@@ -8,7 +8,7 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 use crate::store;
 
@@ -21,12 +21,12 @@ pub struct Played {
     pub minutes: u64,
 }
 
-fn file(app: &AppHandle) -> Option<PathBuf> {
-    Some(app.path().app_data_dir().ok()?.join("history.json"))
+fn file(app: &AppHandle) -> Result<PathBuf, String> {
+    store::path(app, "history.json")
 }
 
 pub fn add(app: &AppHandle, game: &str, minutes: u64) {
-    let Some(file) = file(app) else { return };
+    let Ok(file) = file(app) else { return };
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_secs());

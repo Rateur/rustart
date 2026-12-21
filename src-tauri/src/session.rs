@@ -335,8 +335,8 @@ pub fn take_ended() -> Option<Ended> {
         .take()
 }
 
-fn pending_file(app: &AppHandle) -> Option<PathBuf> {
-    Some(app.path().app_data_dir().ok()?.join("session.json"))
+fn pending_file(app: &AppHandle) -> Result<PathBuf, String> {
+    store::path(app, "session.json")
 }
 
 #[derive(Serialize)]
@@ -364,7 +364,7 @@ pub fn start(app: &AppHandle, game: Found, close: &BTreeSet<String>) -> Result<C
     paths.sort();
     paths.dedup();
     // Written before anything closes: if Rustart stops halfway, its next start reopens them.
-    let pending = pending_file(app).ok_or("No data folder")?;
+    let pending = pending_file(app)?;
     store::write(
         &pending,
         &Pending {
@@ -541,7 +541,7 @@ fn finish(app: &AppHandle, started: Option<Instant>) {
             reopened.push(display_name(path));
         }
     }
-    if let Some(file) = pending_file(app) {
+    if let Ok(file) = pending_file(app) {
         let _ = std::fs::remove_file(file);
     }
     if let Some(at) = started {
@@ -592,7 +592,7 @@ pub fn quit_game() {
 
 /// After a crash or a forced close of Rustart during a game: reopens what that session had closed.
 pub fn recover(app: &AppHandle) {
-    let Some(file) = pending_file(app) else {
+    let Ok(file) = pending_file(app) else {
         return;
     };
     if !file.exists() {

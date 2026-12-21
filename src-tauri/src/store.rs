@@ -1,8 +1,23 @@
-//! A JSON file of Rustart's own (settings, hidden games, a game session), read and rewritten in one piece.
+//! The JSON files Rustart keeps (settings, hidden games, history, a game session, the genres cache), each read and
+//! rewritten in one piece.
 
-use std::{fs, path::Path, sync::Mutex};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
 
 use serde::{Serialize, de::DeserializeOwned};
+use tauri::{AppHandle, Manager};
+
+/// A file in the app's data folder.
+pub fn path(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
+    Ok(app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?
+        .join(name))
+}
 
 /// The file's content, or the default when it is missing or unreadable.
 pub fn load<S: DeserializeOwned + Default>(file: &Path) -> S {
