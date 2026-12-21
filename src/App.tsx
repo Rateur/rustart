@@ -6,6 +6,7 @@ import { setGlassTempo } from '@/components/liquid-glass'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import { PadHints } from '@/components/PadHints'
 import { Tabs } from '@/components/Tabs'
+import { t } from '@/i18n'
 import { useNavigation } from '@/navigation'
 import { Home } from '@/screens/Home'
 import { Library } from '@/screens/Library'
@@ -45,13 +46,15 @@ export default function App() {
     setGames(rest)
     setUnlocked((now) => now && [...now, picked].sort(newest))
     if (rest[0]) setGame(rest[0])
-    toast.success('Jeu masqué', { description: `${picked.name} est rangé dans Bibliothèque, Masqués.` })
+    const { title, description } = t.hidden(picked.name)
+    toast.success(title, { description })
   }
   const show = async (picked: Game) => {
     await setHidden(picked, false)
     setUnlocked((now) => now && now.filter((one) => one.id !== picked.id))
     setGames((now) => [...now, picked].sort(newest))
-    toast.success('Jeu affiché', { description: `${picked.name} est de retour dans la bibliothèque.` })
+    const { title, description } = t.shown(picked.name)
+    toast.success(title, { description })
   }
   const refreshPrograms = () => runningPrograms().then(setPrograms)
   const toggleProgram = (program: Program, close: boolean) => {
@@ -64,9 +67,13 @@ export default function App() {
     const report = (ended: Ended | null) => {
       if (!ended) return
       setView('home')
-      const reopened = ended.reopened.length ? ` Rouverts : ${ended.reopened.join(', ')}.` : ''
-      if (ended.started) toast.success('Partie terminée', { description: `${ended.game}, ${ended.minutes} min.${reopened}` })
-      else toast.info(`${ended.game} ne s’est pas lancé`, { description: `Rustart a cessé de l’attendre.${reopened}` })
+      if (ended.started) {
+        const { title, description } = t.sessionEnded(ended.game, ended.minutes, ended.reopened)
+        toast.success(title, { description })
+      } else {
+        const { title, description } = t.neverStarted(ended.game, ended.reopened)
+        toast.info(title, { description })
+      }
     }
     lastSession().then(report)
     refreshPrograms()
@@ -105,12 +112,12 @@ export default function App() {
             aria-label="Navigation"
             value={view}
             onValueChange={(next) => setView(next as View)}
-            options={[{ value: 'home', label: 'Accueil' }, { value: 'library', label: 'Bibliothèque' }]}
+            options={[{ value: 'home', label: t.home }, { value: 'library', label: t.library }]}
           />
         </nav>
       )}
       {pad && view !== 'playing' && <PadHints />}
-      <GlassToaster aria-label="Notifications" labels={{ less: 'Réduire', clear: 'Tout effacer' }} />
+      <GlassToaster aria-label="Notifications" labels={{ less: t.showLess, clear: t.clearAll }} />
     </div>
   )
 }

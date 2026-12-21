@@ -7,6 +7,7 @@ import { GlassActionButton, GlassButton } from '@/components/liquid-glass'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
 import { toast } from '@/components/liquid-glass/glass-toast'
+import { lastPlayed, memory, message, t } from '@/i18n'
 
 export type HomeProps = {
   game: Game
@@ -24,9 +25,10 @@ export type HomeProps = {
 export function Home({ game, games, hidden, onHide, onShow, onPick, programs, onProgram, onPrograms, onPlaying }: HomeProps) {
   const [step, setStep] = useState('')
   const toClose = programs.filter((program) => program.close)
-  const recent = games.filter((one) => one.last).slice(0, 7)
+  const recent = games.filter((one) => one.lastPlayed).slice(0, 7)
   const shelf = recent.includes(game) ? recent : [game, ...recent.slice(0, 6)]
-  const facts = !game.installed ? `${game.store}, pas encore installé` : game.last ? `${game.store}, joué ${game.last}` : game.store
+  const when = lastPlayed(game.lastPlayed)
+  const facts = !game.installed ? t.notInstalled(game.store) : when ? t.played(game.store, when) : game.store
 
   return (
     <main className="absolute inset-0 flex flex-col justify-end gap-10 px-[clamp(20px,5vw,80px)] pb-10">
@@ -43,15 +45,22 @@ export function Home({ game, games, hidden, onHide, onShow, onPick, programs, on
                 material="tinted"
                 className="bg-white text-[17px] text-black"
                 icon={<HugeiconsIcon icon={PlayIcon} />}
-                pendingLabel="Préparation"
-                successLabel="C’est parti"
+                pendingLabel={t.preparing}
+                successLabel={t.started}
                 onAction={async () => {
-                  const refused = await launch(game, setStep)
-                  if (refused.length) toast.info(`Resté${refused.length > 1 ? 's' : ''} ouvert${refused.length > 1 ? 's' : ''} : ${refused.join(', ')}`, { description: 'Ils n’ont pas voulu se fermer, sans doute pour garder ton travail.' })
+                  const refused = await launch(game).catch((error) => {
+                    toast.error(message(error))
+                    throw error
+                  })
+                  setStep(t.openingWith(game.store))
+                  if (refused.length) {
+                    const { title, description } = t.stillOpen(refused)
+                    toast.info(title, { description })
+                  }
                 }}
                 sweep={{ from: 'center', colors: [game.deep, game.c1, game.s2, game.light], change: onPlaying }}
               >
-                Jouer
+                {t.play}
               </GlassActionButton>
               <Programs programs={programs} onChange={onProgram} onOpen={onPrograms} count={toClose.length} />
               <GlassButton
@@ -61,7 +70,7 @@ export function Home({ game, games, hidden, onHide, onShow, onPick, programs, on
                 icon={<HugeiconsIcon icon={hidden ? ViewIcon : ViewOffSlashIcon} />}
                 onClick={hidden ? onShow : onHide}
               >
-                {hidden ? 'Afficher' : 'Masquer'}
+                {hidden ? t.show : t.hide}
               </GlassButton>
             </>
           ) : (
@@ -71,16 +80,19 @@ export function Home({ game, games, hidden, onHide, onShow, onPick, programs, on
               material="tinted"
               className="bg-white text-[17px] text-black"
               icon={<HugeiconsIcon icon={CloudDownloadIcon} />}
-              onClick={() => toast.info(`Ouverture de ${game.store}`, { description: `L’installation de ${game.name} se fait dans ${game.store}.` })}
+              onClick={() => {
+                const { title, description } = t.installHint(game.store, game.name)
+                toast.info(title, { description })
+              }}
             >
-              Installer avec {game.store}
+              {t.installWith(game.store)}
             </GlassButton>
           )}
         </div>
       </section>
 
-      <section aria-label="Reprendre">
-        <h2 className="mb-3 text-[22px] font-semibold tracking-[-0.015em]">Reprendre</h2>
+      <section aria-label={t.continuePlaying}>
+        <h2 className="mb-3 text-[22px] font-semibold tracking-[-0.015em]">{t.continuePlaying}</h2>
         {/* The negative margin leaves room for the zoom and the focus ring. */}
         <div className="-m-3 flex gap-4 overflow-x-auto p-3 [scrollbar-width:none]">
           {shelf.map((one, i) => (
@@ -104,17 +116,15 @@ export function Home({ game, games, hidden, onHide, onShow, onPick, programs, on
   )
 }
 
-const memory = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go` : `${Math.round(bytes / 1e6)} Mo`)
-
 type ProgramsProps = { programs: Program[]; onChange: (program: Program, close: boolean) => void; onOpen: () => void; count: number }
 
 function Programs({ programs, onChange, onOpen, count }: ProgramsProps) {
   return (
     <GlassPopover onOpenChange={(open) => open && onOpen()}>
-      <GlassPopoverTrigger data-glass-fill="" className="bg-(--glass-tint)! text-[17px]">{count ? `Ferme ${count} programme${count > 1 ? 's' : ''}` : 'Ne ferme rien'}</GlassPopoverTrigger>
+      <GlassPopoverTrigger data-glass-fill="" className="bg-(--glass-tint)! text-[17px]">{t.closes(count)}</GlassPopoverTrigger>
       <GlassPopoverContent className="w-[23rem] rounded-[30px] p-5">
-        <GlassPopoverTitle className="text-lg">Fermer avant de jouer</GlassPopoverTitle>
-        <GlassPopoverDescription>Les programmes ouverts, du plus gourmand au plus léger. Ceux que tu coches se ferment au lancement et sont rouverts à la fin.</GlassPopoverDescription>
+        <GlassPopoverTitle className="text-lg">{t.closeTitle}</GlassPopoverTitle>
+        <GlassPopoverDescription>{t.closeDescription}</GlassPopoverDescription>
         <ul className="my-3">
           {programs.map((program) => (
             <li key={program.path} className="flex h-11 items-center gap-3 text-[15px]">
@@ -126,7 +136,7 @@ function Programs({ programs, onChange, onOpen, count }: ProgramsProps) {
             </li>
           ))}
         </ul>
-        <GlassPopoverClose variant="solid">Terminé</GlassPopoverClose>
+        <GlassPopoverClose variant="solid">{t.done}</GlassPopoverClose>
       </GlassPopoverContent>
     </GlassPopover>
   )

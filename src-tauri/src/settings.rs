@@ -12,6 +12,23 @@ use crate::store;
 pub struct Settings {
     /// The programs to close while a game runs, by their path in lower case.
     pub close: BTreeSet<String>,
+    /// `fr` or `en`; none follows Windows' display language.
+    pub language: Option<String>,
+}
+
+impl Settings {
+    /// The language in use: the one chosen, else Windows' display language when it's French, else English.
+    pub fn french(&self) -> bool {
+        match self.language.as_deref() {
+            Some(language) => language == "fr",
+            // LANG_FRENCH is 0x0C in the low ten bits of a language id.
+            None => {
+                let language =
+                    unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() };
+                language & 0x3ff == 0x0c
+            }
+        }
+    }
 }
 
 fn file(app: &AppHandle) -> Result<PathBuf, String> {
