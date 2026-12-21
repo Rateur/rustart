@@ -40,7 +40,7 @@
   .back { --shift: -34px; transform-origin: 39% 39%; animation-delay: 30ms; }
   .middle { --shift: -17px; transform-origin: 49.2% 49.2%; animation-delay: 80ms; }
   .front { --shift: 0px; transform-origin: 60.2% 60.2%; animation-delay: 130ms; }
-  .play { transform-origin: 64.8% 60.2%; animation: play-in .24s cubic-bezier(.2, .8, .2, 1) .3s both; }
+  .play { transform-origin: 64.8% 60.2%; animation: play-in .2s cubic-bezier(.2, .8, .2, 1) .26s both; }
   @keyframes pane-in { from { translate: var(--shift) var(--shift); scale: .94; } }
   @keyframes fade-in { from { opacity: 0; } }
   @keyframes play-in { from { opacity: 0; scale: .5; } }
@@ -70,7 +70,7 @@
     if (html.dataset.intro === 'seen') return
     const veil = document.getElementById('intro')
     const logo = document.getElementById('intro-logo')
-    const FLIGHT = 560 // ms, the glide and the window opening with it
+    const FLIGHT = 520 // ms, the glide and the window opening with it
     const CEILING = 2400 // ms from the start of the visit: a slow connection never keeps the logo waiting longer
     const EASE = 'cubic-bezier(.65, 0, .2, 1)'
     const PANE_RADIUS = 108 / 476 // corner over width, from the logo's construction (docs/brand.md)

@@ -1,6 +1,7 @@
 // The preview's library: well-known games from each store, with each store's own art (public/art, resized once to
 // WebP), the colours Rustart picks from it (src-tauri/src/art.rs, the same bands), and the page's own: clusters of the
-// art in OKLab, the vivid and plentiful first. Names and art belong to their publishers.
+// art in OKLab, the vivid and plentiful first (ELDEN RING's set by eye, its gold over its teal). Names and art belong
+// to their publishers.
 
 import type { Copy } from './copy'
 
@@ -22,7 +23,7 @@ export type Game = {
 
 // The first seven, played lately, fill the Continue shelf: one store after the other, so the mix shows at once.
 export const games: Game[] = [
-  { id: 'elden-ring', name: 'ELDEN RING', store: 'Steam', installed: true, last: 'today', deep: '#061918', c2: '#0d2d2e', mesh: ['#021b15', '#764b00', '#13413d', '#4a5c3f'] },
+  { id: 'elden-ring', name: 'ELDEN RING', store: 'Steam', installed: true, last: 'today', deep: '#061918', c2: '#0d2d2e', mesh: ['#06120f', '#7a4c08', '#0f3a37', '#3d2b0b'] },
   { id: 'fortnite', name: 'Fortnite', store: 'Epic Games', installed: true, last: 'today', deep: '#3b026c', c2: '#8816ca', mesh: ['#170d1b', '#782f8e', '#491a81', '#77463e'] },
   { id: 'cyberpunk-2077', name: 'Cyberpunk 2077', store: 'GOG', installed: true, last: 'yesterday', deep: '#241b10', c2: '#595501', mesh: ['#110811', '#824500', '#5a3b2d', '#3b243a'] },
   { id: 'forza-horizon-5', name: 'Forza Horizon 5', store: 'Xbox', installed: true, last: 'yesterday', deep: '#2d1810', c2: '#654c3b', mesh: ['#1c1504', '#9b1d26', '#724b2c', '#165a85'] },

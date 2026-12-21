@@ -43,7 +43,8 @@ export function Ambient({ game }: { game: Game }) {
   return (
     <div aria-hidden className="absolute inset-0 -z-10" style={{ background: css(colors) }}>
       <MeshGradient
-        colors={[...colors]}
+        // The deep base twice: the dark carries the screen, the art's colours glow in it rather than flood it.
+        colors={[colors[0], colors[1], colors[2], colors[0], colors[3]]}
         distortion={0.7}
         swirl={0.15}
         grainOverlay={0.09}

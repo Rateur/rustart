@@ -162,9 +162,9 @@ function Stores() {
                 onFocus={() => setActive(store)}
                 onClick={() => setActive(store)}
                 aria-pressed={store === active}
-                className={`group block cursor-default text-start transition-colors duration-200 lg:hover:text-cream ${store === active ? '' : 'lg:text-cream/35'}`}
+                className={`group block min-w-0 cursor-default text-start transition-colors duration-200 lg:hover:text-cream ${store === active ? '' : 'lg:text-cream/35'}`}
               >
-                <span className="display flex items-center gap-[0.22em] text-[clamp(44px,6.6vw,108px)] leading-[1.02] font-extrabold tracking-[-0.045em] whitespace-nowrap [font-stretch:112%]">
+                <span className="display flex items-center gap-[0.22em] text-[clamp(34px,6.6vw,108px)] leading-[1.02] font-extrabold tracking-[-0.045em] [font-stretch:112%] lg:whitespace-nowrap">
                   <Logo name={store.logo} className="size-[0.66em] shrink-0" />
                   {store.name}
                 </span>
@@ -187,6 +187,7 @@ function Stores() {
         <h3 {...rise(0)} className="display text-[24px] leading-[1.15] font-bold tracking-[-0.02em] lg:col-span-5">{s.others}</h3>
         <div {...rise(1)} className="lg:col-span-7">
           <p className="max-w-[56ch]">{s.othersText}</p>
+          <a href={`${t.paths.docs}stores/`} className="link mt-3 inline-block font-semibold">{s.detail}</a>
           <ul className="mt-6 flex flex-wrap gap-x-7 gap-y-3 font-semibold text-soft">
             {LAUNCHERS.map((name) => (
               <li key={name} className="flex items-center gap-2">
@@ -299,7 +300,7 @@ function Playing() {
               <Shot key={i} game={game} shown={i === step}>{shot}</Shot>
             ))}
           </div>
-          <div className="mt-5 flex justify-center">
+          <div data-ui className="mt-5 flex justify-center">
             <Tabs aria-label={p.stepsLabel} value={String(step)} onValueChange={(next) => setStep(Number(next))} options={p.steps.map((one, i) => ({ value: String(i), label: one.tab }))} />
           </div>
         </div>
@@ -415,7 +416,7 @@ function Open() {
 }
 
 function Get() {
-  const g = useCopy().ways
+  const { ways: g, paths: { docs } } = useCopy()
   const h3 = 'font-semibold'
   return (
     <section id="download" aria-labelledby="download-title" className="mt-[clamp(120px,14vw,220px)] bg-cream text-ink">
@@ -431,7 +432,7 @@ function Get() {
       </a>
       <div className="px-(--margin) pt-[clamp(48px,6vw,96px)] pb-[clamp(64px,8vw,128px)]">
         <h3 {...rise(0)} className="display text-[24px] leading-[1.15] font-bold tracking-[-0.02em]">{g.others}</h3>
-        <div className="mt-8 grid gap-x-10 gap-y-10 lg:grid-cols-3">
+        <div className="mt-8 grid gap-x-10 gap-y-10 lg:grid-cols-3 [&>*]:min-w-0">
           <div {...rise(1)}>
             <h4 className={h3}>{g.releases.title}</h4>
             <p className="mt-2">{g.releases.text}</p>
@@ -445,6 +446,7 @@ function Get() {
           <div {...rise(3)}>
             <h4 className={h3}>{g.unsigned.title}</h4>
             <p className="mt-2">{g.unsigned.text}</p>
+            <a href={`${docs}getting-started/`} className="link mt-3 inline-block font-semibold">{g.unsigned.link}</a>
           </div>
         </div>
       </div>

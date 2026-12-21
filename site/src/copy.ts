@@ -96,6 +96,7 @@ const en = {
     games: (store: string) => `Games from ${store} in the preview`,
     others: 'The others open from the Launchers tab',
     othersText: 'Every store installed on your PC gets a tile there, to install or update a game. Games from the EA app, Ubisoft Connect, Battle.net, Amazon Games and itch.io come to the library next: they are on the roadmap.',
+    detail: 'Every store, in detail',
     art: 'Each game gets its store’s own artwork, downloaded once in a sharper version, and the interface takes on its colours.',
     launch: 'Play goes through the store, as the game’s own shortcut would. Rustart never starts a game by its .exe.',
   },
@@ -189,12 +190,12 @@ const en = {
   ways: {
     word: 'Download',
     // The word's width in em, so it spans the band exactly (Home.tsx).
-    fit: 5.03,
+    fit: 5.26,
     sentence: 'Rustart-setup.exe, the latest version, for Windows 10 and 11. It installs for your account only, with no admin rights.',
     others: 'Other ways to get it',
     releases: { title: 'Every version', text: 'Each release with its changes, on GitHub.', link: 'Releases page' },
     source: { title: 'Build it yourself', text: 'With Node.js 24, Rust and the Microsoft C++ Build Tools:' },
-    unsigned: { title: 'Not signed yet', text: 'Your browser may hold the installer as rarely downloaded: keep it from the downloads list. Windows then warns about an unknown publisher: click More info, then Run anyway.' },
+    unsigned: { title: 'Not signed yet', text: 'Your browser may hold the installer as rarely downloaded: keep it from the downloads list. Windows then warns about an unknown publisher: click More info, then Run anyway.', link: 'Installing, step by step' },
   },
 
   footer: {
@@ -263,7 +264,7 @@ const fr: Copy = {
   star: 'Star',
   starLabel: 'Mettre une étoile à Rustart sur GitHub',
 
-  title: 'Tous tes jeux, une seule fenêtre.',
+  title: 'Tous tes jeux, une fenêtre.',
   lead: 'Rustart est un launcher plein écran pour Windows, gratuit, qui réunit tes jeux Steam, Epic Games, GOG Galaxy, Xbox et Modrinth, et se pilote à la manette ou au clavier.',
   get: 'Télécharger pour Windows',
   starOnGitHub: 'Une étoile sur GitHub',
@@ -313,6 +314,7 @@ const fr: Copy = {
     games: (store) => `Des jeux ${store} de l’aperçu`,
     others: 'Les autres s’ouvrent depuis l’onglet Launchers',
     othersText: 'Chaque launcher installé sur ton PC y a sa tuile, pour installer ou mettre à jour un jeu. Les jeux de l’EA app, d’Ubisoft Connect, de Battle.net, d’Amazon Games et d’itch.io arrivent ensuite dans la bibliothèque : ils sont sur la feuille de route.',
+    detail: 'Chaque launcher, en détail',
     art: 'Chaque jeu a les images de son launcher, téléchargées une fois en plus net, et l’interface prend ses couleurs.',
     launch: 'Jouer passe par le launcher, comme le ferait le raccourci du jeu. Rustart ne lance jamais un jeu par son .exe.',
   },
@@ -377,13 +379,13 @@ const fr: Copy = {
     facts: [
       ['Compte', 'Aucun'],
       ['Télémétrie', 'Aucune : ni statistiques, ni rapports de plantage'],
-      ['Réseau', 'Les images, depuis les serveurs des launchers, les genres, depuis leurs catalogues publics, et les mises à jour, depuis GitHub'],
+      ['Réseau', 'Les images des launchers, les genres de leurs catalogues publics, les mises à jour de GitHub'],
       ['Mot de passe', 'Seule son empreinte Argon2 est gardée'],
     ],
   },
 
   open: {
-    title: 'Gratuit, et construit au grand jour',
+    title: 'Gratuit, et open source',
     icon: 'L’icône de Rustart : trois vitres sur une tuile encre, celle de devant avec un triangle de lecture.',
     blocks: [
       { title: 'Une étoile l’aide à se faire connaître', text: 'Rustart a un seul mainteneur et pas de pub. Une étoile sur GitHub te coûte un clic, et aide le prochain joueur qui cherche un launcher à le trouver.' },
@@ -405,12 +407,12 @@ const fr: Copy = {
 
   ways: {
     word: 'Télécharger',
-    fit: 5.95,
+    fit: 6.21,
     sentence: 'Rustart-setup.exe, la dernière version, pour Windows 10 et 11. Il s’installe pour ton compte seulement, sans droits d’administrateur.',
     others: 'Les autres façons de l’avoir',
     releases: { title: 'Toutes les versions', text: 'Chaque version avec ses changements, sur GitHub.', link: 'Page des versions' },
     source: { title: 'Le compiler toi-même', text: 'Avec Node.js 24, Rust et les Microsoft C++ Build Tools :' },
-    unsigned: { title: 'Pas encore signé', text: 'Ton navigateur peut bloquer l’installateur comme rarement téléchargé : garde-le depuis la liste des téléchargements. Windows prévient ensuite d’un éditeur inconnu : clique sur Informations complémentaires, puis Exécuter quand même.' },
+    unsigned: { title: 'Pas encore signé', text: 'Ton navigateur peut bloquer l’installateur comme rarement téléchargé : garde-le depuis la liste des téléchargements. Windows prévient ensuite d’un éditeur inconnu : clique sur Informations complémentaires, puis Exécuter quand même.', link: 'L’installation, pas à pas' },
   },
 
   footer: {

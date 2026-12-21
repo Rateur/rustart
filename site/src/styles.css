@@ -21,12 +21,12 @@
 :root { color-scheme: dark; --margin: clamp(20px, 3vw, 44px); }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--color-ink); color: var(--color-cream); font: 430 18px/1.6 var(--font-sans); letter-spacing: .003em; -webkit-font-smoothing: antialiased; }
-/* Titles a little wide and tight, as the wordmark (weight 800, width 112); text at the family's plain width. */
-h1, h2, .display { font-family: var(--font-display); font-stretch: 106%; letter-spacing: normal; text-wrap: balance; }
-:where(strong, b, h3, h4, dt, summary, button, label) { font-weight: 600; }
 ::selection { background: var(--color-cream); color: var(--color-ink); }
-/* In the base layer, so a component's own focus ring (the glass buttons') still wins. */
+/* In the base layer, so the classes on an element (and the glass buttons' own focus ring) still win. */
 @layer base {
+  /* Titles a little wide, as the wordmark (weight 800, width 112); text at the family's plain width. */
+  h1, h2, .display { font-family: var(--font-display); font-stretch: 106%; letter-spacing: normal; text-wrap: balance; }
+  strong, b, h3, h4, dt, summary, button, label { font-weight: 600; }
   :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
   /* Clear of the header that stays at the top. */
