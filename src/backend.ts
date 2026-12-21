@@ -15,9 +15,6 @@ export type Game = {
   playtime: number
   /** Genre keys shared by every store (`action`, `rpg`…). */
   genres: string[]
-  developer: string | null
-  /** Bytes on disk, when the store says. */
-  size: number | null
   hasFolder: boolean
 } & Palette
 
@@ -25,20 +22,20 @@ export type Game = {
 export type Palette = { deep: string; c1: string; c2: string; s2: string; light: string; mesh: Mesh }
 
 /** The user's choices (Rust: `settings::Settings`), as read at start; the setters below keep it current. */
-export type Settings = { close: string[]; language: 'fr' | 'en' | null; favorites: string[]; glass: boolean; autoUpdate: boolean }
+export type Settings = { language: 'fr' | 'en' | null; glass: boolean; autoUpdate: boolean }
 
 export const settings = await invoke<Settings>('settings')
 /** The installed games that aren't hidden, most recently played first: read again whenever asked. */
 export const loadGames = () => invoke<Game[]>('games')
 export const library = await loadGames()
-/** Genres and studios, asking the stores' catalogues for the games that don't have them on disk. */
-export const loadMeta = () => invoke<Record<string, { genres: string[]; developer: string | null }>>('meta')
+/** Genres, asking the stores' catalogues for the games that don't have them on disk. */
+export const loadMeta = () => invoke<Record<string, { genres: string[] }>>('meta')
 
 export const setFavorite = (game: Game, favorite: boolean) => invoke('set_favorite', { id: game.id, favorite })
 export const openFolder = (game: Game) => invoke('open_folder', { id: game.id })
 
 /** A store installed on this PC (Rust: `launchers::Launcher`). */
-export type Launcher = { id: string; name: string }
+export type Launcher = { id: string; name: string; store: string | null }
 export const launchers = () => invoke<Launcher[]>('launchers')
 export const openLauncher = (launcher: Launcher) => invoke('open_launcher', { id: launcher.id })
 /** The store's icon, drawn by Windows as in Explorer. */
@@ -62,7 +59,7 @@ export const setClose = (program: Program, close: boolean) => invoke('set_close'
 
 /** Closes the chosen programs, then launches the game through its store. Returns the programs that refused to close. */
 export async function launch(game: Game) {
-  const { refused } = await invoke<{ closed: string[]; refused: string[] }>('play', { id: game.id })
+  const { refused } = await invoke<{ refused: string[] }>('play', { id: game.id })
   return refused
 }
 

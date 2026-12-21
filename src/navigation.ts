@@ -39,6 +39,30 @@ export function move(direction: Direction) {
 
 const ARROWS: Record<string, Direction> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
 
+/** What a controller can ask for: a direction, or one of the four things its buttons do. */
+type PadAction = Direction | 'ok' | 'back' | 'tab' | 'menu'
+
+/** The standard layout's buttons (DualShock 4, DualSense, Xbox) and what they do. In this order they win when several
+ * are held; the stick counts as the pad's arrows. */
+const BUTTONS: [index: number, action: PadAction][] = [
+  [14, 'left'], [15, 'right'], [12, 'up'], [13, 'down'], // the pad's arrows
+  [0, 'ok'], // A, Cross
+  [1, 'back'], // B, Circle
+  [4, 'tab'], [5, 'tab'], // L1, R1
+  [9, 'menu'], // Menu, Options
+]
+/** How far the stick leans, from 0 to 1, before it counts as a press. */
+const STICK = 0.6
+/** Held, a direction repeats: first after this long, then every REPEAT ms. */
+const FIRST_REPEAT = 380 // ms
+const REPEAT = 120 // ms
+
+/** What the controller is asking for now, or nothing. */
+function read({ buttons, axes: [x = 0, y = 0] }: Gamepad): PadAction | '' {
+  const leaning: Partial<Record<PadAction, boolean>> = { left: x < -STICK, right: x > STICK, up: y < -STICK, down: y > STICK }
+  return BUTTONS.find(([index, action]) => buttons[index]?.pressed || leaning[action])?.[1] ?? ''
+}
+
 /** Arrow keys and controllers (standard layout: DualShock 4, DualSense, Xbox). */
 export function useNavigation(actions: { onTab: () => void; onBack: () => void; onMenu: () => void }) {
   const latest = useRef(actions)
@@ -77,9 +101,9 @@ export function useNavigation(actions: { onTab: () => void; onBack: () => void; 
     addEventListener('keydown', onCapture, true)
 
     let frame = 0
-    let held = ''
+    let held: PadAction | '' = ''
     let since = 0
-    const press = (action: string) => {
+    const press = (action: PadAction) => {
       const active = document.activeElement as HTMLElement | null
       const key = (name: string) => active?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
       // An open list is walked with its own keys.
@@ -97,15 +121,10 @@ export function useNavigation(actions: { onTab: () => void; onBack: () => void; 
       frame = requestAnimationFrame(poll)
       // A game in front keeps the controller for itself.
       if (!document.hasFocus()) return
-      const down = (i: number) => gamepad.buttons[i]?.pressed
-      const [x = 0, y = 0] = gamepad.axes
-      const action =
-        down(14) || x < -0.6 ? 'left' : down(15) || x > 0.6 ? 'right' : down(12) || y < -0.6 ? 'up' : down(13) || y > 0.6 ? 'down'
-        : down(0) ? 'ok' : down(1) ? 'back' : down(4) || down(5) ? 'tab' : down(9) ? 'menu' : ''
-      // Held, a direction repeats: first after 380 ms, then every 120 ms.
+      const action = read(gamepad)
       const again = action === held
-      if (again && !(Object.values(ARROWS).includes(action as Direction) && now - since > 380)) return
-      since = again ? now - 260 : now
+      if (again && !(Object.values(ARROWS).includes(action as Direction) && now - since > FIRST_REPEAT)) return
+      since = again ? now - (FIRST_REPEAT - REPEAT) : now
       held = action
       if (!action) return
       setPad(true)

@@ -4,6 +4,8 @@ mod hidden;
 mod history;
 mod launchers;
 mod meta;
+mod palette;
+mod processes;
 mod session;
 mod settings;
 mod store;
@@ -13,8 +15,8 @@ mod updates;
 use std::{
     collections::{BTreeSet, HashMap},
     fs,
-    path::PathBuf,
-    sync::{LazyLock, Mutex},
+    path::{Path, PathBuf},
+    sync::{LazyLock, Mutex, MutexGuard, PoisonError},
     thread,
 };
 
@@ -24,12 +26,23 @@ use tauri::{
     http::{Response, header},
 };
 
-use games::Found;
+use games::{Art, Found};
 
-/// The games of the last read: Play and the images only serve those.
-static GAMES: LazyLock<Mutex<HashMap<String, Found>>> = LazyLock::new(Default::default);
-/// The same, ready for the interface: hidden ones only leave with the password.
-static LIST: Mutex<Vec<Game>> = Mutex::new(Vec::new());
+/// A lock left poisoned by a panic elsewhere still holds its data: take it anyway.
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What the last read of the stores found.
+#[derive(Default)]
+struct Library {
+    /// The games as found: Play and the images only serve those.
+    found: HashMap<String, Found>,
+    /// The same, ready for the interface: hidden ones only leave with the password.
+    list: Vec<Game>,
+}
+
+static LIBRARY: LazyLock<Mutex<Library>> = LazyLock::new(Default::default);
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -43,19 +56,37 @@ struct Game {
     /// Minutes played: what the store counted, plus what Rustart did.
     playtime: u64,
     genres: Vec<String>,
-    developer: Option<String>,
-    size: Option<u64>,
     has_folder: bool,
     #[serde(flatten)]
-    palette: art::Palette,
+    palette: palette::Palette,
+}
+
+impl Game {
+    /// What the interface shows of a game; `minutes` are the ones Rustart counted, on top of the store's.
+    fn new(
+        found: &Found,
+        palette: palette::Palette,
+        meta: meta::Meta,
+        favorite: bool,
+        minutes: u64,
+    ) -> Game {
+        Game {
+            id: found.id.clone(),
+            name: found.name.clone(),
+            store: found.store,
+            installed: found.installed,
+            last_played: found.last_played,
+            favorite,
+            playtime: found.playtime + minutes,
+            genres: meta.genres,
+            has_folder: found.folder.as_ref().is_some_and(|folder| folder.is_dir()),
+            palette,
+        }
+    }
 }
 
 fn hidden_file(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?
-        .join("hidden.json"))
+    store::path(app, "hidden.json")
 }
 
 /// The ids of the hidden games.
@@ -71,35 +102,40 @@ fn cache(app: &AppHandle) -> Option<PathBuf> {
     Some(dir)
 }
 
-#[tauri::command(async)]
-fn games(app: AppHandle) -> Vec<Game> {
-    let found = games::all();
-    let cache = cache(&app);
-    // Colours come from the local image when there is one: nothing to download to show the list.
-    let palettes: Vec<_> = thread::scope(|scope| {
+/// The colours of a game's hero art, from the local image when there is one: nothing to download to show the list.
+fn palette_of(game: &Found, cache: Option<&Path>) -> Option<palette::Palette> {
+    let file = game
+        .hero
+        .local
+        .clone()
+        .or_else(|| art::file(cache?, &format!("{}-hero", game.id), &game.hero))?;
+    // Read from a 64 px copy kept in the cache: the full art is decoded once, not at each read.
+    let small = match cache {
+        Some(cache) => art::sized(cache, file, 64),
+        None => file,
+    };
+    palette::palette_of(&small)
+}
+
+/// One palette per game, read in parallel; a game whose art can't be read gets the default one.
+fn palettes(found: &[Found], cache: Option<&Path>) -> Vec<palette::Palette> {
+    thread::scope(|scope| {
         let workers: Vec<_> = found
             .iter()
-            .map(|game| {
-                let cache = cache.as_deref();
-                scope.spawn(move || {
-                    let file =
-                        game.hero.local.clone().or_else(|| {
-                            art::file(cache?, &format!("{}-hero", game.id), &game.hero)
-                        })?;
-                    // Read from a 64 px copy kept in the cache: the full art is decoded once, not at each read.
-                    let small = match cache {
-                        Some(cache) => art::sized(cache, file, 64),
-                        None => file,
-                    };
-                    art::palette_of(&small)
-                })
-            })
+            .map(|game| scope.spawn(move || palette_of(game, cache)))
             .collect();
         workers
             .into_iter()
             .map(|worker| worker.join().ok().flatten().unwrap_or_default())
             .collect()
-    });
+    })
+}
+
+#[tauri::command(async)]
+fn games(app: AppHandle) -> Vec<Game> {
+    let found = games::all();
+    let cache = cache(&app);
+    let palettes = palettes(&found, cache.as_deref());
     let settings = settings::load(&app);
     let played = history::minutes(&app);
     // Only what's on disk or already cached: the catalogues are asked by `meta`, after the library shows.
@@ -111,28 +147,22 @@ fn games(app: AppHandle) -> Vec<Game> {
         .iter()
         .zip(palettes)
         .map(|(game, palette)| {
-            let meta = metas.get(&game.id).cloned().unwrap_or_default();
-            Game {
-                id: game.id.clone(),
-                name: game.name.clone(),
-                store: game.store,
-                installed: game.installed,
-                last_played: game.last_played,
-                favorite: settings.favorites.contains(&game.id),
-                playtime: game.playtime + played.get(&game.id).copied().unwrap_or(0),
-                genres: meta.genres,
-                developer: meta.developer,
-                size: game.size,
-                has_folder: game.folder.as_ref().is_some_and(|folder| folder.is_dir()),
+            Game::new(
+                game,
                 palette,
-            }
+                metas.get(&game.id).cloned().unwrap_or_default(),
+                settings.favorites.contains(&game.id),
+                played.get(&game.id).copied().unwrap_or(0),
+            )
         })
         .collect();
-    *GAMES.lock().unwrap() = found
-        .into_iter()
-        .map(|game| (game.id.clone(), game))
-        .collect();
-    *LIST.lock().unwrap() = list.clone();
+    *lock(&LIBRARY) = Library {
+        found: found
+            .into_iter()
+            .map(|game| (game.id.clone(), game))
+            .collect(),
+        list: list.clone(),
+    };
     let hidden = hidden_ids(&app);
     list.into_iter()
         .filter(|game| !hidden.contains(&game.id))
@@ -150,9 +180,8 @@ fn unlock(app: AppHandle, password: String) -> Result<Vec<Game>, String> {
     let ids = hidden::update(&hidden_file(&app)?, |hidden| {
         hidden.check(&password).map(|_| hidden.games.clone())
     })?;
-    Ok(LIST
-        .lock()
-        .unwrap()
+    Ok(lock(&LIBRARY)
+        .list
         .iter()
         .filter(|game| ids.contains(&game.id))
         .cloned()
@@ -174,9 +203,8 @@ fn set_hidden(app: AppHandle, id: String, hidden: bool) -> Result<(), String> {
 /// Closes the programs chosen in the settings, then launches the game through its store and follows it.
 #[tauri::command(async)]
 fn play(app: AppHandle, id: String) -> Result<session::Closing, String> {
-    let game = GAMES
-        .lock()
-        .unwrap()
+    let game = lock(&LIBRARY)
+        .found
         .get(&id)
         .cloned()
         .ok_or("unknown-game")?;
@@ -203,7 +231,7 @@ fn programs(app: AppHandle) -> Vec<session::Program> {
 /// Genres and studios, asking the stores' catalogues for those not on disk yet.
 #[tauri::command(async)]
 fn meta(app: AppHandle) -> HashMap<String, meta::Meta> {
-    let found: Vec<Found> = GAMES.lock().unwrap().values().cloned().collect();
+    let found: Vec<Found> = lock(&LIBRARY).found.values().cloned().collect();
     cache(&app)
         .map(|cache| meta::all(&cache, &found, true))
         .unwrap_or_default()
@@ -222,9 +250,8 @@ fn set_favorite(app: AppHandle, id: String, favorite: bool) -> Result<(), String
 
 #[tauri::command(async)]
 fn open_folder(id: String) -> Result<(), String> {
-    let folder = GAMES
-        .lock()
-        .unwrap()
+    let folder = lock(&LIBRARY)
+        .found
         .get(&id)
         .and_then(|game| game.folder.clone())
         .ok_or("unknown-game")?;
@@ -275,9 +302,8 @@ fn set_autostart(app: AppHandle, on: bool) -> Result<(), String> {
 #[tauri::command(async)]
 fn storage(app: AppHandle) -> Vec<system::DriveUse> {
     let hidden = hidden_ids(&app);
-    let games: Vec<(system::Stored, PathBuf)> = GAMES
-        .lock()
-        .unwrap()
+    let games: Vec<(system::Stored, PathBuf)> = lock(&LIBRARY)
+        .found
         .values()
         .filter(|game| !hidden.contains(&game.id))
         .filter_map(|game| {
@@ -323,7 +349,7 @@ fn settings(app: AppHandle) -> settings::Settings {
 #[tauri::command(async)]
 fn set_close(app: AppHandle, path: String, close: bool) -> Result<(), String> {
     settings::update(&app, |settings| {
-        let path = path.to_lowercase();
+        let path = session::key(Path::new(&path));
         if close {
             settings.close.insert(path);
         } else {
@@ -332,7 +358,42 @@ fn set_close(app: AppHandle, path: String, close: bool) -> Result<(), String> {
     })
 }
 
-/// `art://<id>/hero` (fullscreen), `art://<id>/thumb` (the same as a thumbnail) or `art://<id>/card` (cover).
+/// What `art://<id>/<kind>` asks for: the hero art (fullscreen), the same as a thumbnail, or the cover.
+#[derive(Clone, Copy)]
+enum Kind {
+    Hero,
+    Thumb,
+    Card,
+}
+
+impl Kind {
+    fn parse(kind: &str) -> Option<Kind> {
+        match kind {
+            "hero" => Some(Kind::Hero),
+            "thumb" => Some(Kind::Thumb),
+            "card" => Some(Kind::Card),
+            _ => None,
+        }
+    }
+
+    /// The game's art it is cut from, and the name that art is cached under.
+    fn source(self, game: &Found) -> (&'static str, Art) {
+        match self {
+            Kind::Hero | Kind::Thumb => ("hero", game.hero.clone()),
+            Kind::Card => ("card", game.card.clone()),
+        }
+    }
+
+    /// The width served: twice the largest size shown, to stay sharp on a 200 % screen.
+    fn width(self) -> Option<u32> {
+        match self {
+            Kind::Hero => None,
+            Kind::Thumb => Some(1280),
+            Kind::Card => Some(600),
+        }
+    }
+}
+
 fn image(app: &AppHandle, path: &str) -> Option<(Vec<u8>, &'static str)> {
     let path = percent_encoding::percent_decode_str(path.trim_start_matches('/'))
         .decode_utf8()
@@ -351,23 +412,11 @@ fn image(app: &AppHandle, path: &str) -> Option<(Vec<u8>, &'static str)> {
         };
         return Some((bytes, "image/png"));
     }
-    // Widths served: twice the largest size shown, to stay sharp on a 200 % screen.
-    let (source, width) = match kind {
-        "hero" => ("hero", None),
-        "thumb" => ("hero", Some(1280)),
-        "card" => ("card", Some(600)),
-        _ => return None,
-    };
-    let art = GAMES.lock().ok()?.get(id).map(|game| {
-        if source == "hero" {
-            game.hero.clone()
-        } else {
-            game.card.clone()
-        }
-    })?;
+    let kind = Kind::parse(kind)?;
+    let (source, art) = kind.source(lock(&LIBRARY).found.get(id)?);
     let cache = cache(app)?;
     let file = art::file(&cache, &format!("{id}-{source}"), &art)?;
-    let file = match width {
+    let file = match kind.width() {
         Some(width) => art::sized(&cache, file, width),
         None => file,
     };
@@ -454,7 +503,7 @@ mod tests {
         for game in &games {
             let size = |kind: &str, art| {
                 let file = crate::art::file(&cache, &format!("{}-{kind}", game.id), art)
-                    .unwrap_or_else(|| panic!("{} : pas de {kind}", game.name));
+                    .unwrap_or_else(|| panic!("{}: no {kind}", game.name));
                 let (width, height) = image::image_dimensions(&file)
                     .or_else(|_| {
                         image::ImageReader::open(&file)?
@@ -465,7 +514,7 @@ mod tests {
                 format!("{width}×{height} {}", file.display())
             };
             println!(
-                "{:<9} {:<45} grand visuel {:>10}  jaquette {:>9}  {} {}",
+                "{:<9} {:<45} hero {:>10}  card {:>9}  {} {}",
                 game.store,
                 game.name,
                 size("hero", &game.hero),

@@ -2,12 +2,9 @@ import { useEffect, useState } from 'react'
 
 import { art, launcherIcon, launchers as loadLaunchers, openLauncher, type Game, type Launcher, type Palette } from '@/backend'
 import { GlassButton, GlassCard } from '@/components/liquid-glass'
-import { toast } from '@/components/liquid-glass/glass-toast'
 import { Screen } from '@/components/Screen'
-import { message, t } from '@/i18n'
-
-/** The library's store name for each launcher, to count its games and pick its banner. */
-const STORE: Record<string, string> = { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', modrinth: 'Modrinth' }
+import { t } from '@/i18n'
+import { report } from '@/notify'
 
 /** The stores installed on this PC: open one, install a game there, and it shows up in the library on its own. */
 export function Launchers({ colors, games, onGame }: { colors: Palette; games: Game[]; onGame: (game: Game) => void }) {
@@ -17,7 +14,7 @@ export function Launchers({ colors, games, onGame }: { colors: Palette; games: G
     <Screen colors={colors} title={t.launchersTitle} hint={t.launchersHint}>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(clamp(260px,26vw,380px),1fr))] gap-6">
         {list.map((launcher, i) => {
-          const own = games.filter((game) => game.store === STORE[launcher.id])
+          const own = games.filter((game) => game.store === launcher.store)
           return <Tile key={launcher.id} launcher={launcher} count={own.length} banner={own[0]} first={i === 0} onGame={onGame} />
         })}
       </div>
@@ -31,7 +28,7 @@ type TileProps = { launcher: Launcher; count: number; banner?: Game; first: bool
  * actions say what they do: see that game in Rustart, or open the launcher. */
 function Tile({ launcher, count, banner, first, onGame }: TileProps) {
   const icon = launcherIcon(launcher)
-  const zoom = 'transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-105 group-has-[:focus-visible]:scale-105'
+  const zoom = 'transition-transform duration-500 ease-glide group-hover:scale-105 group-has-[:focus-visible]:scale-105'
   return (
     <article aria-label={launcher.name} className="group relative isolate aspect-[16/9] overflow-hidden rounded-[28px] bg-white/5">
       {banner ? (
@@ -59,7 +56,7 @@ function Tile({ launcher, count, banner, first, onGame }: TileProps) {
           size="md"
           material="tinted"
           className="bg-white text-black"
-          onClick={() => openLauncher(launcher).catch((error) => toast.error(message(error)))}
+          onClick={() => openLauncher(launcher).catch(report)}
         >
           {t.open}
         </GlassButton>

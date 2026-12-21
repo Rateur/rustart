@@ -1,5 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 
+import { reducedMotion } from '../motion'
+
 /** The art's dark base, then three of its vivid colours (Rust: `art::Palette::mesh`). */
 export type Mesh = [string, string, string, string]
 
@@ -28,19 +30,21 @@ const LIGHT = [
   'var(--mesh-base)',
 ].join(', ')
 
+// `--ease-glide` is the app's theme token; the fallback is for the website, which draws this without the app's theme.
+
 /** The light behind a screen, from the game shown. Plain CSS: nothing runs while it is still, nothing for the GPU to
  * draw again, and the app and the website's preview of it show the same one. */
 export function Ambient({ mesh: [base, a, b, c], className = '' }: { mesh: Mesh; className?: string }) {
   // Read once shown, so a page rendered at build time and the live one start the same.
   const [still, setStill] = useState(false)
-  useEffect(() => setStill(matchMedia('(prefers-reduced-motion: reduce)').matches), [])
+  useEffect(() => setStill(reducedMotion()), [])
   const style = {
     '--mesh-base': base,
     '--mesh-a': a,
     '--mesh-b': b,
     '--mesh-c': c,
     background: LIGHT,
-    transition: still ? 'none' : COLOURS.map((name) => `${name} .8s cubic-bezier(.2,.8,.2,1)`).join(', '),
+    transition: still ? 'none' : COLOURS.map((name) => `${name} .8s var(--ease-glide, cubic-bezier(.2,.8,.2,1))`).join(', '),
   } as CSSProperties
   return <div aria-hidden className={`absolute inset-0 ${className}`} style={style} />
 }

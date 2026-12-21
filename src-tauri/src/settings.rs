@@ -3,7 +3,7 @@
 use std::{collections::BTreeSet, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 use crate::store;
 
@@ -50,11 +50,7 @@ impl Settings {
 }
 
 fn file(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?
-        .join("settings.json"))
+    store::path(app, "settings.json")
 }
 
 pub fn load(app: &AppHandle) -> Settings {

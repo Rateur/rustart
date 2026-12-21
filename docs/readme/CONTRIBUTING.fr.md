@@ -41,30 +41,42 @@ Rustart s'ouvre en plein écran avec les jeux installés sur ton PC. Alt+F4 le f
 
 ## Comment le code est organisé
 
-- `src/App.tsx` garde ce que les écrans partagent (les jeux, celui affiché, la vue) et passe d'un écran à l'autre dans `src/screens/` : accueil, bibliothèque, launchers, réglages, le jeu en cours.
-- `src/components/` contient les pièces que les écrans partagent : le cadre de page, le fond, les interrupteurs, le bouton pour quitter.
+- `src/App.tsx` garde la vue et passe d'un écran à l'autre dans `src/screens/` : accueil, bibliothèque, launchers, réglages, le jeu en cours. `src/useLibrary.ts` garde ce qu'ils partagent : les jeux, les jeux masqués tant qu'ils sont ouverts, et celui affiché.
+- `src/components/` contient les pièces que les écrans partagent : `Screen` (une page sous les onglets), `Tabs`, `Ambient` (la lumière derrière un écran, aux couleurs du jeu), `Backdrop` (l'illustration plein écran), `Toggle`, `PasswordField`, `QuitButton`, et `PadHints` (les boutons de la manette, affichés quand on en utilise une).
 - `src/i18n.ts` contient chaque mot affiché par l'interface, en anglais et en français.
-- `src/navigation.ts` déplace le focus à la manette ou aux flèches du clavier.
+- `src/navigation.ts` déplace le focus à la manette ou aux flèches du clavier. Il lit la page lui-même : voir [Ce que la navigation attend de la page](#ce-que-la-navigation-attend-de-la-page).
+- `src/notify.ts` affiche en notifications les erreurs venues du Rust et les textes `{ title, description }` de l'interface. `src/motion.ts` dit si le système demande de réduire les animations.
+- `src/glass.ts` donne au liquid glass la teinte du jeu, lui demande de regarder à nouveau la page, et le coupe quand les réglages le disent. `src/warm.ts` compile ses shaders pendant l'ouverture, et `src/intro.ts` joue cette ouverture, le logo qui s'ouvre sur le launcher. `vite.glass.ts` lit les sources des shaders dans la bibliothèque au build et les sert à `src/warm.ts` comme le module `virtual:glass-shaders`. `src/color.ts` mélange deux couleurs.
 - `src/backend.ts` est le seul fichier qui parle au Rust : les commandes, les événements et les images `art://`.
 - `src/components/liquid-glass/` est [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT), copié tel quel. Ne le modifie pas : mets-le à jour depuis l'original.
 - `src-tauri/src/lib.rs` démarre l'appli et liste les commandes que la page peut appeler.
 - `src-tauri/src/games.rs` lit les jeux installés par chaque launcher, dans ses propres fichiers sur le disque.
-- `src-tauri/src/art.rs` trouve les illustrations de chaque jeu, télécharge une fois la version la plus nette, la sert à la taille dont l'écran a besoin et en tire les couleurs de l'interface.
-- `src-tauri/src/meta.rs` trouve les genres et le studio de chaque jeu, sur le disque ou dans les catalogues publics des launchers.
+- `src-tauri/src/art.rs` trouve les illustrations de chaque jeu, télécharge une fois la version la plus nette et la sert à la taille dont l'écran a besoin. `src-tauri/src/palette.rs` en tire les couleurs de l'interface.
+- `src-tauri/src/meta.rs` trouve les genres de chaque jeu, sur le disque ou dans les catalogues publics des launchers.
 - `src-tauri/src/launchers.rs` trouve les launchers installés sur le PC, les ouvre et dessine leurs icônes.
-- `src-tauri/src/session.rs` fait tourner une partie : il ferme les programmes choisis, suit le jeu jusqu'à ce qu'il se termine, puis les rouvre.
+- `src-tauri/src/session.rs` fait tourner une partie : il ferme les programmes choisis, suit le jeu jusqu'à ce qu'il se termine, puis les rouvre. `src-tauri/src/processes.rs` lui liste les processus et leurs fenêtres.
 - `src-tauri/src/history.rs` garde le temps de jeu, jeu par jeu.
 - `src-tauri/src/settings.rs` et `src-tauri/src/hidden.rs` gardent les choix de l'utilisateur, et les jeux masqués avec l'empreinte de leur mot de passe ; `src-tauri/src/store.rs` écrit ces fichiers sans risque de les abîmer.
 - `src-tauri/src/system.rs` demande à Windows ce qui n'est pas un jeu : démarrer avec Windows, l'espace des disques.
 - `src-tauri/src/updates.rs` demande à GitHub s'il y a un Rustart plus récent et l'installe.
 
+## Ce que la navigation attend de la page
+
+`src/navigation.ts` lit le DOM : un écran garde donc ceci.
+
+- `data-first` marque l'élément qui prend le focus quand aucun ne l'a, en général le premier bouton de l'écran.
+- `data-play` marque le bouton Jouer de l'accueil : valider sur une jaquette de l'étagère y déplace le focus au lieu de lancer.
+- `[role=dialog]` : tant qu'une boîte est ouverte, le focus y reste, et Retour la ferme.
+- `[role=listbox]`, et un `[role=combobox]` déplié : une liste ouverte se parcourt avec ses propres touches, et la navigation la laisse tranquille.
+- `main` : le `<main>` de chaque écran est une zone. Le focus s'y déplace d'abord, et une direction où il n'y a plus rien à focaliser la fait défiler.
+
 ## Ce que je regarde en relecture
 
 - Ça fait une seule chose, avec des tests pour la logique.
 - Ça échoue en silence. Un launcher absent, un fichier déplacé ou un appel qui échoue laisse ce launcher de côté ; l'appli continue. Pas de `unwrap()` sur ce qui est lu sur le disque ou auprès de Windows.
-- C'est correct envers les jeux et les launchers. Rustart lance un jeu par son launcher, jamais par son `.exe`. Il ne lit jamais les identifiants, jetons ou cookies d'un launcher, ne touche jamais au processus ni à la mémoire d'un jeu (anti-triche), et ne change jamais le mode d'alimentation ni les réglages du processeur.
+- C'est correct envers les jeux et les launchers. Rustart lance un jeu par son launcher, jamais par son `.exe`. Il ne lit jamais les identifiants, jetons ou cookies d'un launcher, ne lit ni n'écrit jamais la mémoire d'un jeu et n'y injecte rien (anti-triche), et ne change jamais le mode d'alimentation ni les réglages du processeur. Il voit seulement quels processus tournent depuis le dossier d'un jeu, et les termine quand l'utilisateur appuie sur Quitter le jeu.
 - Ça coûte peu : aucun minuteur ni animation qui tourne quand rien ne change, et la mémoire vérifiée par rapport aux chiffres du README.
-- Ça garde ton PC privé. Pas de télémétrie, de statistiques ni de rapports de plantage. Le réseau ne sert qu'aux illustrations, aux genres et aux studios, depuis les serveurs des launchers, et à demander à GitHub un Rustart plus récent une fois au démarrage, ce que les réglages peuvent couper.
+- Ça garde ton PC privé. Pas de télémétrie, de statistiques ni de rapports de plantage. Le réseau ne sert qu'aux illustrations et aux genres, depuis les serveurs des launchers, et à demander à GitHub un Rustart plus récent une fois au démarrage, ce que les réglages peuvent couper.
 - Ça n'ajoute ni dépendance, ni requête réseau, ni permission Tauri (`src-tauri/capabilities/`) sans que l'issue l'ait validé.
 - L'interface marche à la manette, avec les animations réduites, et garde un contraste AA.
 - Ça se lit comme le code autour. Rust : `snake_case`, `CamelCase` pour les types, `UPPER_CASE` pour les constantes. TypeScript : `camelCase`, `PascalCase` pour les composants et les types. Les commentaires sont courts, en anglais, et disent pourquoi, pas quoi. Un nouveau fichier Rust commence par un commentaire `//!` qui dit ce qu'il fait.

@@ -5,11 +5,14 @@ import { useState } from 'react'
 import { art, launch, openFolder, type Game, type Program } from '@/backend'
 import { GlassActionButton, GlassButton } from '@/components/liquid-glass'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
-import { toast } from '@/components/liquid-glass/glass-toast'
 import { Toggle } from '@/components/Toggle'
-import { duration, lastPlayed, message, size, t } from '@/i18n'
+import { duration, lastPlayed, size, t } from '@/i18n'
+import { notify, report } from '@/notify'
 
-export type HomeProps = {
+/** How many games the shelf holds, the one shown included. */
+const SHELF = 7
+
+type HomeProps = {
   game: Game
   games: Game[]
   hidden: boolean
@@ -27,9 +30,9 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
   const [step, setStep] = useState('')
   const toClose = programs.filter((program) => program.close)
   // Favourites first, then the most recently played.
-  const recent = [...games.filter((one) => one.favorite), ...games.filter((one) => one.lastPlayed && !one.favorite)].slice(0, 7)
+  const recent = [...games.filter((one) => one.favorite), ...games.filter((one) => one.lastPlayed && !one.favorite)].slice(0, SHELF)
   const current = (one: Game) => one.id === game.id
-  const shelf = recent.some(current) ? recent : [game, ...recent.slice(0, 6)]
+  const shelf = recent.some(current) ? recent : [game, ...recent.slice(0, SHELF - 1)]
   const when = lastPlayed(game.lastPlayed)
   const facts = [
     !game.installed ? t.notInstalled(game.store) : when ? t.played(game.store, when) : game.store,
@@ -39,9 +42,9 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
     .join(' · ')
 
   return (
-    <main className="absolute inset-0 flex flex-col justify-end gap-10 px-[clamp(20px,5vw,80px)] pb-10">
+    <main className="absolute inset-0 flex flex-col justify-end gap-10 px-gutter pb-10">
       <section>
-        <h1 className="max-w-[15em] text-[clamp(40px,5.4vw,84px)] leading-[1.02] font-bold tracking-[-0.035em] text-balance">{game.name}</h1>
+        <h1 className="display-title max-w-[15em] text-balance">{game.name}</h1>
         <p role="status" className="mt-3 text-xl text-white/85">{step || facts}</p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
           {game.installed ? (
@@ -57,14 +60,11 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
                 successLabel={t.started}
                 onAction={async () => {
                   const refused = await launch(game).catch((error) => {
-                    toast.error(message(error))
+                    report(error)
                     throw error
                   })
                   setStep(t.openingWith(game.store))
-                  if (refused.length) {
-                    const { title, description } = t.stillOpen(refused)
-                    toast.info(title, { description })
-                  }
+                  if (refused.length) notify('info', t.stillOpen(refused))
                 }}
                 sweep={{ from: 'center', colors: [game.deep, game.c1, game.s2, game.light], change: onPlaying }}
               >
@@ -95,7 +95,7 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
                   material="tinted"
                   className="bg-(--glass-tint) text-[17px]"
                   icon={<HugeiconsIcon icon={FolderOpenIcon} />}
-                  onClick={() => openFolder(game).catch((error) => toast.error(message(error)))}
+                  onClick={() => openFolder(game).catch(report)}
                 >
                   {t.openFolder}
                 </GlassButton>
@@ -108,10 +108,7 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
               material="tinted"
               className="bg-white text-[17px] text-black"
               icon={<HugeiconsIcon icon={CloudDownloadIcon} />}
-              onClick={() => {
-                const { title, description } = t.installHint(game.store, game.name)
-                toast.info(title, { description })
-              }}
+              onClick={() => notify('info', t.installHint(game.store, game.name))}
             >
               {t.installWith(game.store)}
             </GlassButton>
@@ -133,7 +130,7 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
               onFocus={() => onPick(one)}
               // The focus already picked the game: confirming goes to Play, so nothing launches by mistake.
               onClick={() => document.querySelector<HTMLElement>('[data-play]')?.focus()}
-              className={`card relative isolate h-[clamp(120px,20vh,176px)] min-w-[120px] basis-0 cursor-pointer overflow-hidden rounded-[22px] bg-white/5 transition-[flex-grow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${current(one) ? 'grow-[2.1] after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_3px_#fff]' : 'grow'}`}
+              className={`card relative isolate h-[clamp(120px,20vh,176px)] min-w-[120px] basis-0 cursor-pointer overflow-hidden rounded-[22px] bg-white/5 transition-[flex-grow] duration-300 ease-glide ${current(one) ? 'grow-[2.1] after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_3px_#fff]' : 'grow'}`}
             >
               <img src={art(one, 'thumb')} alt="" crossOrigin="anonymous" className={`absolute inset-0 -z-10 size-full object-cover ${current(one) ? '' : 'brightness-90'}`} style={{ objectPosition: '68% 50%' }} />
             </button>
@@ -172,8 +169,8 @@ function Programs({ programs, onChange, onOpen, count }: ProgramsProps) {
 /** Home on a PC with no game installed yet: where to get one. */
 export function NoGames({ onLaunchers }: { onLaunchers: () => void }) {
   return (
-    <main className="absolute inset-0 flex flex-col justify-end gap-3 px-[clamp(20px,5vw,80px)] pb-24">
-      <h1 className="text-[clamp(40px,5.4vw,84px)] leading-[1.02] font-bold tracking-[-0.035em]">{t.noGames}</h1>
+    <main className="absolute inset-0 flex flex-col justify-end gap-3 px-gutter pb-24">
+      <h1 className="display-title">{t.noGames}</h1>
       <p className="max-w-[40em] text-xl text-white/85">{t.noGamesHint}</p>
       <GlassButton data-first="" size="lg" material="tinted" className="mt-4 self-start bg-white text-[17px] text-black" onClick={onLaunchers}>
         {t.seeLaunchers}

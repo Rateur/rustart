@@ -16,7 +16,7 @@ use winreg::{RegKey, enums::*};
 use crate::meta::{Catalog, Meta, genres};
 
 /// An image: the sharpest version to download, then the store's local copy.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct Art {
     pub local: Option<PathBuf>,
     pub remote: Remote,
@@ -26,11 +26,17 @@ pub struct Art {
 pub enum Remote {
     /// Addresses tried in order.
     Urls(Vec<String>),
-    /// Identifiant Microsoft Store : l'adresse se demande au catalogue, seulement si l'image manque.
+    /// A Microsoft Store id: the address is asked of the catalogue, only when the image is missing.
     Store { id: String, hero: bool },
 }
 
-#[derive(Clone)]
+impl Default for Remote {
+    fn default() -> Self {
+        Remote::Urls(Vec::new())
+    }
+}
+
+#[derive(Clone, Default)]
 pub struct Found {
     pub id: String,
     pub name: String,
@@ -43,7 +49,7 @@ pub struct Found {
     pub launch: (String, String),
     /// The folder the game's processes run from, to know when it's open or closed.
     pub folder: Option<PathBuf>,
-    /// Genres and studio, when the store keeps them on disk.
+    /// Genres, when the store keeps them on disk.
     pub meta: Meta,
     /// Where to ask for them otherwise.
     pub catalog: Option<Catalog>,
@@ -62,7 +68,7 @@ const NOT_GAMES: [&str; 3] = [
 
 const STEAM_CDN: &str = "https://shared.steamstatic.com/store_item_assets/steam/apps";
 const MINECRAFT_JAVA: &str = "9PJ8266BHFWN";
-/// The Store has no hero art for Java Edition, only captioned screenshots: we take the Minecraft Launcher's, which launches it.
+/// The Minecraft Launcher, which launches Java Edition: where its hero art comes from.
 const MINECRAFT_LAUNCHER: &str = "9PGW18NPBZV5";
 
 /// One read at a time: two would copy the stores' databases over each other.
@@ -153,8 +159,7 @@ fn steam_game(acf: &str, cache: &Path, steamapps: &Path) -> Option<Found> {
         folder: field("installdir").map(|dir| steamapps.join("common").join(dir)),
         size: field("SizeOnDisk").and_then(|size| size.parse().ok()),
         catalog: Some(Catalog::Steam(appid)),
-        meta: Meta::default(),
-        playtime: 0,
+        ..Default::default()
     })
 }
 
@@ -198,17 +203,7 @@ fn epic() -> Option<Vec<Found>> {
             launch: explorer(format!("com.epicgames.launcher://apps/{namespace}%3A{catalog_id}%3A{app}?action=launch&silent=true")),
             folder: item["InstallLocation"].as_str().map(PathBuf::from),
             size: item["InstallSize"].as_u64(),
-            // Epic's catalogue cache has the studio but no genres.
-            meta: Meta {
-                genres: vec![],
-                developer: catalog
-                    .iter()
-                    .find(|entry| entry["id"] == catalog_id)
-                    .and_then(|entry| entry["developer"].as_str())
-                    .map(String::from),
-            },
-            catalog: None,
-            playtime: 0,
+            ..Default::default()
         })
     });
     Some(games.collect())
@@ -241,20 +236,27 @@ fn gog() -> Option<Vec<Found>> {
     let mut query = copy.db.prepare(&sql).ok()?;
     let rows = query
         .query_map([], |row| {
-            Ok((
-                row.get::<_, i64>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<String>>(3)?,
-                row.get::<_, Option<i64>>(4)?,
-                row.get::<_, Option<String>>(5)?,
-                row.get::<_, Option<i64>>(6)?,
-            ))
+            Ok(GogRow {
+                id: row.get(0)?,
+                path: row.get(1)?,
+                title: row.get(2)?,
+                images: row.get(3)?,
+                last_played: row.get(4)?,
+                meta: row.get(5)?,
+                minutes: row.get(6)?,
+            })
         })
         .ok()?;
-    let games = rows
-        .flatten()
-        .filter_map(|(id, path, title, images, last, meta, minutes)| {
+    let games = rows.flatten().filter_map(
+        |GogRow {
+             id,
+             path,
+             title,
+             images,
+             last_played: last,
+             meta,
+             minutes,
+         }| {
             let title: Value = serde_json::from_str(&title?).ok()?;
             let images: Value =
                 serde_json::from_str(&images.unwrap_or_default()).unwrap_or_default();
@@ -312,15 +314,25 @@ fn gog() -> Option<Vec<Found>> {
                                 .flatten()
                                 .filter_map(Value::as_str),
                         ),
-                        developer: meta["developers"][0].as_str().map(String::from),
                     }
                 },
-                catalog: None,
-                size: None,
                 playtime: minutes.unwrap_or(0).max(0) as u64,
+                ..Default::default()
             })
-        });
+        },
+    );
     Some(games.collect())
+}
+
+/// One installed product of GOG Galaxy's database, with the pieces it keeps as JSON.
+struct GogRow {
+    id: i64,
+    path: String,
+    title: Option<String>,
+    images: Option<String>,
+    last_played: Option<i64>,
+    meta: Option<String>,
+    minutes: Option<i64>,
 }
 
 fn xbox() -> Option<Vec<Found>> {
@@ -354,37 +366,21 @@ fn xbox() -> Option<Vec<Found>> {
             .split_once("</StoreId>")?
             .0
             .trim();
-        let art = |hero| {
-            let id = if hero && store_id == MINECRAFT_JAVA {
-                MINECRAFT_LAUNCHER
-            } else {
-                store_id
-            };
-            Art {
-                local: None,
-                remote: Remote::Store {
-                    id: id.to_string(),
-                    hero,
-                },
-            }
-        };
         Some(Found {
             id: format!("xbox-{name}"),
             name: attribute(&config, "<ShellVisuals", "DefaultDisplayName")?.to_string(),
             store: "Xbox",
             installed: true,
             last_played: 0,
-            hero: art(true),
-            card: art(false),
+            hero: store_art(store_id, true),
+            card: store_art(store_id, false),
             launch: explorer(format!(
                 r"shell:AppsFolder\{family}!{}",
                 attribute(&manifest, "<Application ", "Id")?
             )),
             folder: Some(folder.path()),
             catalog: Some(Catalog::Microsoft(store_id.to_string())),
-            meta: Meta::default(),
-            size: None,
-            playtime: 0,
+            ..Default::default()
         })
     });
     Some(games.collect())
@@ -418,18 +414,6 @@ fn modrinth() -> Option<Vec<Found>> {
         .add(b'/')
         .add(b'%');
     let games = rows.flatten().map(|(id, name, icon, last)| {
-        let java = |hero| Art {
-            local: None,
-            remote: Remote::Store {
-                id: if hero {
-                    MINECRAFT_LAUNCHER
-                } else {
-                    MINECRAFT_JAVA
-                }
-                .to_string(),
-                hero,
-            },
-        };
         Found {
             id: format!("modrinth-{id}"),
             name,
@@ -437,13 +421,13 @@ fn modrinth() -> Option<Vec<Found>> {
             installed: true,
             last_played: last.unwrap_or(0),
             // A Modrinth profile is Minecraft: Java Edition: its hero art, and the profile's icon as the cover.
-            hero: java(true),
+            hero: store_art(MINECRAFT_JAVA, true),
             card: match icon.map(PathBuf::from).filter(|icon| icon.is_file()) {
                 Some(icon) => Art {
                     local: Some(icon),
-                    remote: Remote::Urls(vec![]),
+                    remote: Remote::default(),
                 },
-                None => java(false),
+                None => store_art(MINECRAFT_JAVA, false),
             },
             launch: explorer(format!(
                 "modrinth://launch/instance/{}",
@@ -453,14 +437,28 @@ fn modrinth() -> Option<Vec<Found>> {
             folder: None,
             meta: Meta {
                 genres: vec!["sandbox".into()],
-                developer: Some("Mojang Studios".into()),
             },
-            catalog: None,
-            size: None,
-            playtime: 0,
+            ..Default::default()
         }
     });
     Some(games.collect())
+}
+
+/// An image asked of the Microsoft Store's catalogue. Java Edition has no hero art there, only captioned
+/// screenshots, so its hero is the Minecraft Launcher's.
+fn store_art(id: &str, hero: bool) -> Art {
+    let id = if hero && id == MINECRAFT_JAVA {
+        MINECRAFT_LAUNCHER
+    } else {
+        id
+    };
+    Art {
+        local: None,
+        remote: Remote::Store {
+            id: id.to_string(),
+            hero,
+        },
+    }
 }
 
 /// Explorer opens `steam://` and `shell:AppsFolder\…` addresses like a double-click, without a console.
