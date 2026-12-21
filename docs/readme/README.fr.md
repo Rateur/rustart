@@ -11,7 +11,7 @@
   <p><a href="../../README.md">English</a> · <b>Français</b> · <a href="https://rustart.rateur.fr/fr/">Site</a></p>
 </div>
 
-![L'accueil de Rustart : l'illustration d'un jeu remplit l'écran, son nom et l'endroit où il a été joué en dessous, un bouton Jouer, et les jeux joués récemment en bas de l'écran](../../.github/assets/home.jpg)
+![L'accueil de Rustart sur ELDEN RING : son illustration remplit l'écran ; sous son nom, sa boutique, quand il a été joué et ses heures de jeu ; puis le bouton Jouer, et les jeux joués récemment, venus de Steam, Epic Games, GOG, Xbox et Modrinth](../../.github/assets/home.jpg)
 
 <sub>Les jeux de cette image sont inventés. Sur ton PC, Rustart montre les tiens, avec leurs propres illustrations.</sub>
 
