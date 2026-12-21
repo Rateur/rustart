@@ -227,7 +227,7 @@ fn launchers() -> Vec<launchers::Launcher> {
 
 #[tauri::command]
 fn open_launcher(id: String) -> Result<(), String> {
-    games::open(launchers::link(&id).ok_or("unknown-launcher")?)
+    games::open(&launchers::link(&id).ok_or("unknown-launcher")?)
 }
 
 #[tauri::command]
@@ -254,6 +254,19 @@ fn image(app: &AppHandle, path: &str) -> Option<(Vec<u8>, &'static str)> {
         .decode_utf8()
         .ok()?;
     let (id, kind) = path.rsplit_once('/')?;
+    // `art://launcher-steam/icon`: a store's icon, drawn once by Windows and kept.
+    if let Some(launcher) = id.strip_prefix("launcher-") {
+        let file = cache(app)?.join(format!("{id}.png"));
+        let bytes = match fs::read(&file) {
+            Ok(bytes) => bytes,
+            Err(_) => {
+                let png = launchers::icon(launcher)?;
+                let _ = fs::write(&file, &png);
+                png
+            }
+        };
+        return Some((bytes, "image/png"));
+    }
     // Widths served: twice the largest size shown, to stay sharp on a 200 % screen.
     let (source, width) = match kind {
         "hero" => ("hero", None),

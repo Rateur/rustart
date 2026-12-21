@@ -40,6 +40,8 @@ export const openFolder = (game: Game) => invoke('open_folder', { id: game.id })
 export type Launcher = { id: string; name: string }
 export const launchers = () => invoke<Launcher[]>('launchers')
 export const openLauncher = (launcher: Launcher) => invoke('open_launcher', { id: launcher.id })
+/** The store's icon, drawn by Windows as in Explorer. */
+export const launcherIcon = (launcher: Launcher) => convertFileSrc(`launcher-${launcher.id}/icon`, 'art')
 
 export const hasPassword = () => invoke<boolean>('has_password')
 /** The hidden games. Rejects with an error code (`wrong-password`). With no password yet, this one becomes it. */
