@@ -1,0 +1,255 @@
+@import 'tailwindcss';
+/* The glass and the app's own components live outside this folder: Tailwind must read their classes too. */
+@source '../../src/components';
+
+/* Like the launcher, the site is always dark. */
+@custom-variant dark (&);
+
+@theme {
+  /* One family, the logo's: Hubot Sans, heavy and wide for titles, at its plain width and a light weight for text. */
+  --font-sans: 'Hubot Sans Variable', 'Hubot Fallback', system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  /* docs/brand.md: ink and cream carry the page; ember and oxide stay in the mark. */
+  --color-ink: #0b0b0f;
+  --color-cream: #f4f1ea;
+  --color-soft: #b9b4aa;
+  --color-step: #15151b;
+  /* One curve for what settles, the app's own (src/styles.css): quick out, long soft landing. */
+  --ease-glide: cubic-bezier(.2, .8, .2, 1);
+  /* The sizes the pages share: `text-small` for notes, captions and labels; `text-lead` for the sentence under a title;
+     `text-subtitle` for the titles inside a section; `text-heading` for a home page section's title; `text-title` for a
+     page's own title (docs, 404). */
+  --text-small: 15px;
+  --text-lead: clamp(20px, 1.7vw, 24px);
+  --text-lead--line-height: 1.4;
+  --text-subtitle: 24px;
+  --text-subtitle--line-height: 1.15;
+  --text-subtitle--letter-spacing: -0.02em;
+  --text-heading: clamp(32px, 3.2vw, 48px);
+  --text-heading--line-height: 1.04;
+  --text-heading--letter-spacing: -0.02em;
+  /* 40 px on a phone, down to where its longest word ("Troubleshooting") still fits a 320 px screen; 72 px on a desk. */
+  --text-title: max(min(40px, 12vw - 7px), min(5vw, 72px));
+  --text-title--line-height: .98;
+  --text-title--letter-spacing: -0.03em;
+  /* The room between two sections of the home page (`pt-section`, `mt-section`). */
+  --spacing-section: clamp(120px, 14vw, 220px);
+}
+
+/* Until Hubot Sans arrives (index.html preloads it), Windows' own face cut to its measure, so the swap moves nothing:
+   as wide (measured over the docs' text: 2.5 % wider than Segoe UI, 5 % at semibold, 6.7 % at the docs' bold 650, 8 %
+   for the bold titles at 106 %, 12 % for the 800 / 112 titles over Segoe UI Black), and as tall (Hubot's ascent is 1.09 of the size, its
+   descent 0.32, no line gap; size-adjust scales these overrides too, so each is divided by it). */
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI'), local('Arial'); font-weight: 100 500; size-adjust: 102.5%; ascent-override: 106.3%; descent-override: 31.2%; line-gap-override: 0%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Semibold'), local('Arial Bold'); font-weight: 501 620; size-adjust: 105%; ascent-override: 103.8%; descent-override: 30.5%; line-gap-override: 0%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Semibold'), local('Arial Bold'); font-weight: 621 650; size-adjust: 106.7%; ascent-override: 102.2%; descent-override: 30%; line-gap-override: 0%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Bold'), local('Arial Bold'); font-weight: 651 750; size-adjust: 108%; ascent-override: 100.9%; descent-override: 29.6%; line-gap-override: 0%; }
+@font-face { font-family: 'Hubot Fallback'; src: local('Segoe UI Black'), local('Arial Black'); font-weight: 751 1000; size-adjust: 112%; ascent-override: 97.3%; descent-override: 28.6%; line-gap-override: 0%; }
+
+/* The page's side margin, and the height of the header that stays at the top (frame.tsx): what sits under it is placed
+   from it. Past 1600 px of content the margin grows instead: every band pads its content with it, so the content stays
+   1600 px wide and centred (the type scale tops out there, and the launcher's art is 1600 px wide) while the bands'
+   own backgrounds still run edge to edge. */
+:root { color-scheme: dark; --margin: max(clamp(20px, 3vw, 44px), (100vw - 1600px) / 2); --header: 76px; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--color-ink); color: var(--color-cream); font: 430 18px/1.6 var(--font-sans); letter-spacing: .003em; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--color-cream); color: var(--color-ink); }
+/* In the base layer, so the classes on an element (and the glass buttons' own focus ring) still win. */
+@layer base {
+  h1, h2, .display { font-family: var(--font-display); letter-spacing: normal; text-wrap: balance; }
+  /* The titles in the wordmark's own cut, weight 800 and width 112 (docs/brand.md); the smaller titles a little wide;
+     the text at the family's plain width and a light weight. */
+  h1, h2 { font-weight: 800; font-stretch: 112%; }
+  .display { font-stretch: 106%; }
+  strong, b, h3, h4, dt, summary, button, label { font-weight: 600; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+  a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  /* Clear of the header that stays at the top. */
+  [id] { scroll-margin-top: calc(var(--header) + 16px); }
+}
+
+/* The page's own pieces from here on stay outside Tailwind's layers: the glass, once loaded, declares those layers
+   again in an order of its own, which would let the base styles win over them. Their display is left to the classes
+   on the element, so `lg:hidden` still wins. */
+
+/* The header: clear over the first screen, frosted ink once the page has moved. */
+.header { transition: background-color .3s, backdrop-filter .3s; }
+.header[data-lifted], .menu-open .header { background: rgb(11 11 15 / .74); backdrop-filter: blur(18px) saturate(1.4); }
+
+/* The main action, one look everywhere: one fill, fully round, pressed in when pressed. */
+.button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; background: var(--color-cream); color: var(--color-ink); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color .15s, scale .15s var(--ease-glide); }
+.button svg { width: 18px; height: 18px; }
+.button:hover { background: #fff; }
+.button:active { scale: .97; }
+.button:focus-visible { outline-color: var(--color-cream); }
+.button-dark { background: var(--color-ink); color: var(--color-cream); }
+.button-dark:hover { background: #24242c; }
+.button-dark:focus-visible { outline-color: var(--color-ink); }
+
+/* Skips the header for a keyboard: out of sight until it has the focus. */
+.skip { position: fixed; top: 12px; left: var(--margin); z-index: 60; border-radius: 999px; background: var(--color-cream); color: var(--color-ink); padding: 12px 20px; font-weight: 600; text-decoration: none; translate: 0 -200%; }
+.skip:focus-visible { translate: 0; outline-color: var(--color-cream); }
+
+/* The phone's menu (frame.tsx). Before the glass: the glass button's own fallback, its bars turning into a cross,
+   and a frosted sheet that scrolls on its own over the locked page (index.html). With the glass: the library's
+   popover, over its button, the same rows inside. */
+.menu-icon { display: grid; }
+.menu-icon svg, .menu-glyph { width: 20px !important; height: 20px !important; }
+.menu-icon svg { grid-area: 1 / 1; transition: opacity .18s, rotate .3s var(--ease-glide), scale .3s var(--ease-glide); }
+.menu-icon svg + svg, [aria-expanded='true'] .menu-icon svg:first-child { opacity: 0; rotate: -90deg; scale: .6; }
+[aria-expanded='true'] .menu-icon svg:first-child { rotate: 90deg; }
+[aria-expanded='true'] .menu-icon svg + svg { opacity: 1; rotate: 0deg; scale: 1; }
+/* Its corners have the button's radius: the cross sits in its corner, where the button was, and the two curves run
+   together. Its rows start below the cross, and scroll on their own when the screen is short. */
+.menu-glass { width: min(22rem, calc(100vw - 2 * var(--margin))); border-radius: 20px; padding: 8px; }
+.menu-rows { margin-top: 32px; max-height: calc(100svh - var(--header) - 56px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+.menu-scrim { position: fixed; inset: var(--header) 0 0; z-index: 29; background: rgb(11 11 15 / .5); padding: 8px var(--margin) max(16px, env(safe-area-inset-bottom)); }
+.menu-scrim[hidden] { display: none; }
+.menu-sheet { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px; border: 1px solid rgb(255 255 255 / .14); background: rgb(21 21 27 / .78); backdrop-filter: blur(24px) saturate(1.4); padding: 8px; animation: sheet-in .25s var(--ease-glide); }
+@keyframes sheet-in { from { opacity: 0; translate: 0 -8px; } }
+.menu-link { display: flex; color: inherit; min-height: 52px; align-items: center; gap: 10px; border-radius: 16px; padding: 0 16px; font-size: 19px; font-weight: 600; text-decoration: none; }
+.menu-link svg { width: 20px; height: 20px; }
+.menu-link:hover, .menu-link[aria-current] { background: rgb(255 255 255 / .08); }
+.menu-more { margin-top: 6px; border-top: 1px solid rgb(255 255 255 / .1); padding-top: 6px; }
+.menu-more .menu-link { font-size: 17px; font-weight: 500; color: var(--color-soft); }
+.menu-glass .menu-more .menu-link { color: inherit; opacity: .78; }
+
+/* The download button (frame.tsx, DownloadButton). Still until pointed at, when its arrow dips 2 px. Pressed (index.html
+   sets `data-started`), in one move of about 600 ms: the arrow drops into its tray and fades as a check draws itself
+   in; the label crossfades to say the download started, in the same place, so the button keeps its width; the next
+   steps unfold under it. */
+.download-glyph path { transition: translate .15s var(--ease-glide); }
+[data-download]:is(:hover, :focus-visible):not([data-started]) .glyph-arrow { translate: 0 2px; }
+.glyph-check { stroke-dasharray: 1; stroke-dashoffset: 1; }
+[data-started] .glyph-arrow { translate: 0 6px; opacity: 0; transition: translate .26s var(--ease-glide), opacity .14s linear .12s; }
+[data-started] .glyph-check { stroke-dashoffset: 0; transition: stroke-dashoffset .34s var(--ease-glide) .22s; }
+.download-label { display: grid; }
+.download-label > * { grid-area: 1 / 1; transition: opacity .2s linear; }
+.download-label > :last-child, [data-started] .download-label > :first-child { opacity: 0; }
+[data-started] .download-label > :last-child { opacity: 1; transition-delay: .16s; }
+/* Height from nothing (Chromium; elsewhere, the fade alone), the row's gap taken back so nothing jumps as it starts.
+   It never moves the page: the steps grow down. */
+.download-steps { display: flow-root; margin-top: -12px; interpolate-size: allow-keywords; overflow: clip; transition: height .42s var(--ease-glide) .18s, opacity .3s linear .26s; }
+.download-steps > :first-child { margin-top: 18px; }
+@starting-style { .download-steps { height: 0; opacity: 0; } }
+
+/* The docs' search (DocsPage.tsx, search.tsx): a field-like button, and the panel it opens at the top of the screen
+   over the dimmed page. */
+.search-button { display: flex; align-items: center; gap: 10px; min-height: 48px; border-radius: 14px; border: 1px solid rgb(255 255 255 / .1); background: var(--color-step); padding: 0 14px; color: var(--color-soft); font-size: 16px; text-align: left; cursor: pointer; transition: border-color .15s, color .15s; }
+.search-button:hover { border-color: rgb(255 255 255 / .22); color: var(--color-cream); }
+.search-button kbd, .search-close kbd { border-radius: 6px; border: 1px solid rgb(255 255 255 / .14); padding: 1px 6px; font: 600 12px/1.5 var(--font-sans); }
+.search { width: min(40rem, calc(100vw - 2 * var(--margin))); max-width: none; max-height: min(36rem, calc(100svh - 24px)); margin: max(12px, 10svh) auto auto; overflow: hidden; border-radius: 24px; border: 1px solid rgb(255 255 255 / .14); background: rgb(21 21 27 / .94); padding: 0; color: var(--color-cream); box-shadow: 0 32px 80px -16px rgb(0 0 0 / .7); opacity: 1; translate: 0; transition: opacity .2s, translate .3s var(--ease-glide), display .3s allow-discrete, overlay .3s allow-discrete; }
+.search:not([open]) { opacity: 0; translate: 0 -8px; }
+@starting-style { .search[open] { opacity: 0; translate: 0 -8px; } }
+.search::backdrop { background: rgb(11 11 15 / .6); backdrop-filter: blur(4px); }
+html:has(.search[open]) { overflow: hidden; }
+.search-panel { display: flex; max-height: inherit; flex-direction: column; }
+.search-close { display: grid; place-items: center; min-width: 44px; height: 44px; border-radius: 12px; color: var(--color-soft); cursor: pointer; }
+.search-close:hover { color: var(--color-cream); }
+.search-found { overflow-y: auto; overscroll-behavior: contain; padding: 8px; }
+.search-found:empty { display: none; }
+.search-row { display: block; border-radius: 14px; padding: 12px 14px; text-decoration: none; }
+.search-row[aria-selected='true'] { background: rgb(255 255 255 / .08); }
+.search-go { visibility: hidden; flex: none; border-radius: 6px; background: var(--color-cream); padding: 1px 8px; color: var(--color-ink); font-size: 12px; font-weight: 600; }
+.search-row[aria-selected='true'] .search-go { visibility: visible; }
+/* A keyboard's hint: no use to a finger. */
+@media (width < 64rem) { .search-go { display: none; } }
+.search-row mark { border-radius: 4px; background: rgb(244 241 234 / .16); padding: 0 2px; color: var(--color-cream); }
+/* The page behind the open menu stays where it is. */
+.menu-open { overflow: hidden; }
+
+/* Links within the text: underlined, a little more when pointed at. */
+.link { text-decoration: underline; text-decoration-thickness: 1px; transition: text-decoration-thickness .15s; }
+.link:hover { text-decoration-thickness: 2px; }
+
+/* Links that read as words until pointed at. */
+.link-quiet { text-decoration: none; transition: color .15s; }
+.link-quiet:hover, .link-quiet[aria-current] { color: var(--color-cream); text-decoration: underline; }
+
+/* The launcher's own card focus (src/styles.css), inside the preview. */
+.card:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+@keyframes hero-in { from { opacity: 0; } }
+.hero { animation: hero-in .5s ease-out; }
+
+/* A new step, a new detail: it settles in place. */
+@keyframes step-in { from { opacity: 0; translate: 0 8px; } }
+.step-in { animation: step-in .32s var(--ease-glide) both; }
+.step-in + .step-in { animation-delay: 50ms; }
+/* A store's stack comes forward, pane by pane, front last. */
+@keyframes pane-forward { from { opacity: 0; translate: -18px -14px; } }
+.stack-in img { animation: pane-forward .42s var(--ease-glide) both; }
+.stack-in img:nth-child(2) { animation-delay: 50ms; }
+.stack-in img:nth-child(3) { animation-delay: 100ms; }
+
+
+/* The documentation's sidebar and tiles. */
+.side-link { display: block; border-radius: 12px; padding: 6px 12px; color: var(--color-soft); text-decoration: none; transition: color .15s, background-color .15s; }
+.side-link:hover { color: var(--color-cream); background: var(--color-step); }
+.side-link.is-current { color: var(--color-ink); background: var(--color-cream); }
+.side-link[aria-current='true'] { color: var(--color-cream); }
+.tile { transition: background-color .2s, scale .2s var(--ease-glide); }
+.tile:hover { background: #1d1d25; }
+.tile:active { scale: .99; }
+
+/* The documentation's text, from Markdown (src/docs.ts). */
+.prose { max-width: 46rem; }
+.prose > * + * { margin-top: 1em; }
+.prose h2 { margin-top: 2.4em; font-size: clamp(26px, 2.2vw, 32px); line-height: 1.1; letter-spacing: -0.01em; }
+.prose h3 { margin-top: 2em; font-family: var(--font-display); font-size: 21px; line-height: 1.2; font-weight: 700; letter-spacing: -0.015em; }
+.prose h2 + *, .prose h3 + * { margin-top: .6em; }
+.prose :is(h2, h3) a { text-decoration: none; }
+.prose :is(h2, h3) a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.prose a { text-decoration: underline; }
+.prose strong { font-weight: 650; }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li + li { margin-top: .4em; }
+.prose li::marker { color: var(--color-soft); }
+.prose code { font: .88em/1.5 ui-monospace, 'Cascadia Code', Consolas, monospace; background: var(--color-step); border-radius: 6px; padding: .12em .4em; }
+.prose pre { overflow-x: auto; border-radius: 16px; background: var(--color-step); padding: 16px 20px; }
+.prose pre code { background: none; padding: 0; font-size: 15px; line-height: 1.7; }
+.prose blockquote { border-radius: 16px; background: var(--color-step); padding: 16px 20px; }
+/* A note or a warning (docs.ts): a card of its own, named, its icon in front of its name. */
+.prose .callout { border-radius: 16px; border: 1px solid rgb(255 255 255 / .1); background: var(--color-step); padding: 16px 20px; }
+.prose .callout[data-kind='warning'] { border-color: rgb(244 241 234 / .45); }
+.callout-title { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+.callout-title svg { width: 20px; height: 20px; flex: none; }
+.prose .callout > * + * { margin-top: .5em; }
+/* Its copy button in the corner, for a pointer that comes near or a keyboard that reaches it. */
+.prose .code { position: relative; }
+.prose .code pre { padding-right: 84px; }
+.prose .code button { position: absolute; top: 10px; right: 10px; border-radius: 8px; background: rgb(255 255 255 / .08); padding: 4px 10px; color: var(--color-soft); font-size: 13px; cursor: pointer; transition: background-color .15s, color .15s; }
+.prose .code button:hover { background: rgb(255 255 255 / .14); color: var(--color-cream); }
+.prose .table { overflow-x: auto; }
+.prose table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.prose th { text-align: left; font-weight: 650; }
+.prose :is(th, td) { padding: 10px 16px 10px 0; vertical-align: top; border-bottom: 1px solid #2a2a33; }
+
+/* The home page's sections below its first screen, and the footer, are laid out as they come near rather than with
+   the first screen, which was most of the first frame's work. Until then each keeps the room it last took, or a
+   screen's height. */
+.deferred { content-visibility: auto; contain-intrinsic-size: auto 100svh; }
+/* A jump to a section is measured on the page laid out whole (index.html). */
+.laid-out .deferred { content-visibility: visible; }
+
+/* Entrances: the parts of a section rise in order as it arrives. Hidden only once the script says it will show them. */
+[data-rise] { transition: opacity .6s var(--ease-glide), translate .6s var(--ease-glide); transition-delay: calc(var(--i, 0) * 80ms); }
+[data-rise].below { opacity: 0; translate: 0 24px; }
+
+/* The name at the foot settles as it arrives, on the scroll itself where the browser can. */
+@supports (animation-timeline: view()) {
+  .settle { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; transform-origin: 50% 100%; }
+  @keyframes settle { from { scale: .92; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  /* The glass's own reduced motion swaps a spinner's turn for an endless breathing (glass-layer.tsx): still, here. */
+  [data-glass-spin] { animation: none !important; }
+  .hero, .settle, .step-in, .stack-in img { animation: none; }
+  /* At once: the menu's icons, the download button's icon and label, its steps (no unfolding). */
+  .card, .card *, .tile, .menu-icon svg, [data-cta] *, .download-steps { transition: none !important; }
+  .menu-sheet { animation: none; }
+  .search { translate: none !important; }
+}

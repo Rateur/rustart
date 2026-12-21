@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* The website (site/) has its own styles. */
+@source not '../site';
 
 /* The app is always dark, whatever the system's theme. */
 @custom-variant dark (&);

@@ -7,6 +7,7 @@ Pull requests target `dev`, from a `type/what` branch such as `fix/epic-launch-u
 ```bash
 npm run check && npm test && npm run build
 cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+cd site && npm ci && npm run build
 ```
 
 Never:

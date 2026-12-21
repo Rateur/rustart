@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--head-->
+<meta name="theme-color" content="#0B0B0F">
+<!-- Tabs are 16 px: the two-pane icon, whose gaps stay open at that size. The .ico holds 16 to 256 px. -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-small.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<!--intro-->
+<script>
+  // Once per visit: not when coming from another page of the site, nor on a reload or a step back.
+  try {
+    const inside = document.referrer && new URL(document.referrer).origin === location.origin
+    const again = performance.getEntriesByType('navigation')[0]?.type !== 'navigate'
+    if (inside || again) document.documentElement.dataset.intro = 'seen'
+  } catch {}
+</script>
+<style>
+  /* The opening, drawn from this file before any code arrives. The page is already drawn underneath it; the cover
+     opens onto it through the front pane while the logo glides to its place in the header (the script below). */
+  html { background: #0B0B0F; }
+  #intro { position: fixed; inset: 0; z-index: 40; background: #0B0B0F; }
+  #intro-logo { position: fixed; z-index: 50; left: 50%; top: 50%; width: min(30vmin, 220px); aspect-ratio: 1; translate: -50% -50%; }
+  /* One svg per piece, all on the logo's 804 box: HTML elements animate on the compositor, whatever the page does. */
+  #intro-logo svg { position: absolute; inset: 0; overflow: visible; }
+  [data-intro='seen'] #intro, [data-intro='seen'] #intro-logo { display: none; }
+  /* Should the script never run, the cover still goes. */
+  #intro, #intro-logo { animation: gone 0s 5s forwards; }
+  @keyframes gone { to { visibility: hidden; } }
+  /* The app's opening (docs/brand.md), quicker: the panes come together from behind, one after the other, then the
+     triangle. Each piece grows from its own centre, in % of the 804 box. */
+  /* Each pane is solid within an eighth of a second, then keeps settling: never a grey half-pane. */
+  .pane { animation: pane-in .5s cubic-bezier(.16, 1, .3, 1) both, fade-in .12s linear both; }
+  .back { --shift: -34px; transform-origin: 39% 39%; animation-delay: 30ms; }
+  .middle { --shift: -17px; transform-origin: 49.2% 49.2%; animation-delay: 80ms; }
+  .front { --shift: 0px; transform-origin: 60.2% 60.2%; animation-delay: 130ms; }
+  .play { transform-origin: 64.8% 60.2%; animation: play-in .2s cubic-bezier(.2, .8, .2, 1) .26s both; }
+  @keyframes pane-in { from { translate: var(--shift) var(--shift); scale: .94; } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes play-in { from { opacity: 0; scale: .5; } }
+  @media (prefers-reduced-motion: reduce) { .pane, .play { animation: none; } }
+</style>
+<noscript><style>#intro, #intro-logo { display: none; }</style></noscript>
+<!--/intro-->
+</head>
+<body>
+<!--intro-->
+<div id="intro" aria-hidden="true"></div>
+<div id="intro-logo" aria-hidden="true">
+  <svg class="pane back" viewBox="0 0 804 804"><path fill="#8A2F17" transform="translate(-110 -102)" d="M300 184H560A108 108 0 0 1 655 240.6A134 134 0 0 0 642 240H382A134 134 0 0 0 248 374V634A134 134 0 0 0 248.6 647A108 108 0 0 1 192 552V292A108 108 0 0 1 300 184Z"/></svg>
+  <svg class="pane middle" viewBox="0 0 804 804"><path fill="#E4602E" transform="translate(-110 -102)" d="M382 266H642A108 108 0 0 1 737 322.6A134 134 0 0 0 724 322H464A134 134 0 0 0 330 456V716A134 134 0 0 0 330.6 729A108 108 0 0 1 274 634V374A108 108 0 0 1 382 266Z"/></svg>
+  <svg class="pane front" viewBox="0 0 804 804"><path fill="#F4F1EA" transform="translate(-110 -102)" d="M464 348H724A108 108 0 0 1 832 456V716A108 108 0 0 1 724 824H464A108 108 0 0 1 356 716V456A108 108 0 0 1 464 348Z"/></svg>
+  <svg class="play" viewBox="0 0 804 804"><path fill="#0B0B0F" transform="translate(-110 -102)" d="M539.8 504V668Q539.8 692 560.6 680L702.6 598Q723.4 586 702.6 574L560.6 492Q539.8 480 539.8 504Z"/></svg>
+</div>
+<!--/intro-->
+<div id="root" data-page="{{page}}"><!--app--></div>
+<!--intro-->
+<script>
+  // The opening's second half. Once the panes are together and the page is ready, the cover opens like a window
+  // through the front pane while the logo glides into the header's mark (FLIP: its last box is measured, and it is
+  // played from the first one). Any key, click, wheel or touch ends it at once.
+  (() => {
+    const html = document.documentElement
+    if (html.dataset.intro === 'seen') return
+    const veil = document.getElementById('intro')
+    const logo = document.getElementById('intro-logo')
+    // The header's mark waits for the big one to land in its place.
+    const mark = document.querySelector('[data-mark]')
+    mark.style.opacity = '0'
+    const FLIGHT = 520 // ms, the glide and the window opening with it
+    const CEILING = 2400 // ms from the start of the visit: a slow connection never keeps the logo waiting longer
+    const EASE = 'cubic-bezier(.65, 0, .2, 1)'
+    const PANE_RADIUS = 108 / 476 // corner over width, from the logo's construction (docs/brand.md)
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    // main.tsx calls rustartLive once it has taken the page over, and waits for rustartIntro, the end of the opening.
+    let over
+    window.rustartIntro = new Promise((resolve) => (over = resolve))
+    const live = new Promise((resolve) => (window.rustartLive = resolve))
+    const listening = new AbortController()
+    const done = () => {
+      if (!veil.isConnected) return
+      listening.abort()
+      document.querySelector('[data-name]')?.getAnimations().forEach((animation) => animation.finish())
+      veil.remove()
+      logo.remove()
+      // Only the mark changes: touching the page's root would restyle all of it in the same frame.
+      mark.style.opacity = ''
+      over()
+    }
+    for (const type of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventListener(type, done, { signal: listening.signal, passive: true })
+    // Ready means it looks and behaves loaded once uncovered: the typeface in, every picture on the first screen
+    // decoded, the page live. The first screen's pictures are the ones not left to load lazily: found without
+    // measuring the page, which would make it lay itself out here, all at once. Below, pictures come as they near.
+    const eager = (img) => img.loading !== 'lazy'
+    const ready = () =>
+      Promise.race([
+        Promise.all([
+          document.fonts.load('700 1em "Hubot Sans Variable"', 'Rustart'),
+          ...[...document.images].filter(eager).map((img) => img.decode().catch(() => {})),
+          live,
+        ]),
+        wait(CEILING - performance.now()),
+      ])
+    const all = (animations) => Promise.all(animations.map((animation) => animation.finished))
+
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // No travel: the still logo and its cover fade.
+      ready().then(() => all([veil, logo].map((el) => el.animate({ opacity: [1, 0] }, { duration: 200, fill: 'forwards' })))).then(done)
+      return
+    }
+
+    // The glide starts as the triangle lands: the panes' long settle goes on under it.
+    all(logo.querySelector('.play').getAnimations()).then(ready).then(() => {
+      if (!veil.isConnected) return
+      const target = mark.getBoundingClientRect()
+      const from = logo.getBoundingClientRect()
+      const pane = logo.querySelector('.front path').getBoundingClientRect()
+      const [w, h] = [html.clientWidth, innerHeight]
+      // The cover with a rounded window cut through it: from the front pane's box to past the screen's edges.
+      const cut = (x, y, width, height, r) =>
+        `path(evenodd, "M0 0H${w}V${h}H0Z M${x + r} ${y}H${x + width - r}A${r} ${r} 0 0 1 ${x + width} ${y + r}V${y + height - r}A${r} ${r} 0 0 1 ${x + width - r} ${y + height}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + height - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z")`
+      const glide = { duration: FLIGHT, easing: EASE, fill: 'forwards' }
+      const moves = [
+        veil.animate({ clipPath: [cut(pane.left, pane.top, pane.width, pane.height, pane.width * PANE_RADIUS), cut(-48, -48, w + 96, h + 96, 48)] }, glide),
+        logo.animate({ transform: ['none', `translate(${target.left + target.width / 2 - (from.left + from.width / 2)}px, ${target.top + target.height / 2 - (from.top + from.height / 2)}px) scale(${target.width / from.width})`] }, glide),
+      ]
+      // The name slides out from behind the mark as it lands.
+      document.querySelector('[data-name]')?.animate({ clipPath: ['inset(0 100% 0 0)', 'inset(0)'], translate: ['-16px 0', '0 0'] }, { duration: 340, delay: FLIGHT - 160, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' })
+      all(moves).then(done)
+    })
+  })()
+</script>
+<!--/intro-->
+<script>
+  // The phone's menu (frame.tsx), on every page, the static ones too. Opening it locks the page behind and puts it out
+  // of reach (inert: Tab stays in the sheet), moves the focus into it, and Escape, a link, a tap outside or the button
+  // close it and give the focus back. Listened to from the document, so it keeps working once React has taken the
+  // page over.
+  (() => {
+    const html = document.documentElement
+    const button = () => document.querySelector('[data-menu-button]')
+    const sheet = () => document.getElementById('menu')
+    const isOpen = () => button()?.getAttribute('aria-expanded') === 'true'
+    // The page's parts but the header holding the button, and the sheet itself.
+    const behind = () => [...document.getElementById('root').children].filter((part) => part !== sheet() && !part.contains(button()))
+    const set = (open, focusBack) => {
+      button().setAttribute('aria-expanded', String(open))
+      sheet().hidden = !open
+      html.classList.toggle('menu-open', open)
+      for (const part of behind()) part.inert = open
+      if (open) sheet().querySelector('a').focus()
+      else if (focusBack) button().focus()
+    }
+    addEventListener('click', (event) => {
+      if (event.target.closest('[data-menu-button]')) return set(!isOpen(), true)
+      if (!isOpen()) return
+      // A link inside the sheet, or the scrim around it.
+      if (event.target.closest('#menu a') || event.target === sheet()) set(false, false)
+    })
+    addEventListener('keydown', (event) => event.key === 'Escape' && isOpen() && set(false, true))
+    // Wide enough for the header's own links: the sheet has no place any more. Tailwind's `lg` (64rem): keep them equal.
+    matchMedia('(min-width: 1024px)').addEventListener('change', (wide) => wide.matches && isOpen() && set(false, false))
+  })()
+  // The home page lays its lower sections out as they come near (styles.css, .deferred). Before a jump to one of them,
+  // by a link or by the address, it lays them all out, so the jump lands where it should.
+  const whole = () => document.documentElement.classList.add('laid-out')
+  if (location.hash) whole()
+  addEventListener('click', (event) => event.target.closest('a[href*="#"]')?.pathname === location.pathname && whole())
+  // The download button (frame.tsx): its link downloads as any link does, and is never held. Pressed, the button turns
+  // to say so and its next steps unfold under it (styles.css), their heading taking the focus without moving the page.
+  addEventListener('click', (event) => {
+    const link = event.target.closest('[data-download]')
+    if (!link) return
+    const steps = link.closest('[data-cta]').querySelector('[data-steps]')
+    link.dataset.started = ''
+    steps.hidden = false
+    steps.querySelector('[tabindex]').focus({ preventScroll: true })
+  })
+</script>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
