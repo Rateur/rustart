@@ -39,9 +39,9 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
     .join(' · ')
 
   return (
-    <main className="absolute inset-0 flex flex-col justify-end gap-10 px-[clamp(20px,5vw,80px)] pb-10">
+    <main className="absolute inset-0 flex flex-col justify-end gap-10 px-gutter pb-10">
       <section>
-        <h1 className="max-w-[15em] text-[clamp(40px,5.4vw,84px)] leading-[1.02] font-bold tracking-[-0.035em] text-balance">{game.name}</h1>
+        <h1 className="display-title max-w-[15em] text-balance">{game.name}</h1>
         <p role="status" className="mt-3 text-xl text-white/85">{step || facts}</p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
           {game.installed ? (
@@ -127,7 +127,7 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
               onFocus={() => onPick(one)}
               // The focus already picked the game: confirming goes to Play, so nothing launches by mistake.
               onClick={() => document.querySelector<HTMLElement>('[data-play]')?.focus()}
-              className={`card relative isolate h-[clamp(120px,20vh,176px)] min-w-[120px] basis-0 cursor-pointer overflow-hidden rounded-[22px] bg-white/5 transition-[flex-grow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${current(one) ? 'grow-[2.1] after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_3px_#fff]' : 'grow'}`}
+              className={`card relative isolate h-[clamp(120px,20vh,176px)] min-w-[120px] basis-0 cursor-pointer overflow-hidden rounded-[22px] bg-white/5 transition-[flex-grow] duration-300 ease-glide ${current(one) ? 'grow-[2.1] after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_3px_#fff]' : 'grow'}`}
             >
               <img src={art(one, 'thumb')} alt="" crossOrigin="anonymous" className={`absolute inset-0 -z-10 size-full object-cover ${current(one) ? '' : 'brightness-90'}`} style={{ objectPosition: '68% 50%' }} />
             </button>
@@ -166,8 +166,8 @@ function Programs({ programs, onChange, onOpen, count }: ProgramsProps) {
 /** Home on a PC with no game installed yet: where to get one. */
 export function NoGames({ onLaunchers }: { onLaunchers: () => void }) {
   return (
-    <main className="absolute inset-0 flex flex-col justify-end gap-3 px-[clamp(20px,5vw,80px)] pb-24">
-      <h1 className="text-[clamp(40px,5.4vw,84px)] leading-[1.02] font-bold tracking-[-0.035em]">{t.noGames}</h1>
+    <main className="absolute inset-0 flex flex-col justify-end gap-3 px-gutter pb-24">
+      <h1 className="display-title">{t.noGames}</h1>
       <p className="max-w-[40em] text-xl text-white/85">{t.noGamesHint}</p>
       <GlassButton data-first="" size="lg" material="tinted" className="mt-4 self-start bg-white text-[17px] text-black" onClick={onLaunchers}>
         {t.seeLaunchers}

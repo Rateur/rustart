@@ -179,7 +179,7 @@ export default function App() {
         </nav>
       )}
       {view !== 'playing' && (
-        <div className="absolute top-7 right-[clamp(20px,5vw,80px)] z-20 flex gap-3">
+        <div className="absolute top-7 right-gutter z-20 flex gap-3">
           <GlassButton
             size="lg"
             data-glass-fill=""

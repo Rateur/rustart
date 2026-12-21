@@ -14,7 +14,7 @@ export function Playing({ game }: { game: Game }) {
   const clock = t.clock(Math.floor(seconds / 60), seconds % 60)
   return (
     <main className="absolute inset-0 flex flex-col items-center justify-end gap-6 px-6 pb-24 text-center">
-      <h1 className="text-[clamp(40px,5.4vw,84px)] leading-[1.02] font-bold tracking-[-0.035em] text-balance">{game.name}</h1>
+      <h1 className="display-title text-balance">{game.name}</h1>
       <p className="text-xl text-white/85 tabular-nums">{t.launchedFor(clock)}</p>
       <GlassButton
         size="lg"

@@ -28,7 +28,7 @@ type TileProps = { launcher: Launcher; count: number; banner?: Game; first: bool
  * actions say what they do: see that game in Rustart, or open the launcher. */
 function Tile({ launcher, count, banner, first, onGame }: TileProps) {
   const icon = launcherIcon(launcher)
-  const zoom = 'transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-105 group-has-[:focus-visible]:scale-105'
+  const zoom = 'transition-transform duration-500 ease-glide group-hover:scale-105 group-has-[:focus-visible]:scale-105'
   return (
     <article aria-label={launcher.name} className="group relative isolate aspect-[16/9] overflow-hidden rounded-[28px] bg-white/5">
       {banner ? (

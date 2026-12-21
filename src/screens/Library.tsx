@@ -62,7 +62,7 @@ export function Library({ colors, games: visible, unlocked, onUnlock, onOpen }: 
           {games.map((game, i) => (
             <button key={game.id} type="button" data-first={i === 0 || undefined} onClick={() => onOpen(game)} className="card group cursor-pointer rounded-[24px] text-start">
               <span className="block overflow-hidden rounded-[24px] bg-white/5">
-                <img src={art(game, 'card')} alt="" crossOrigin="anonymous" loading="lazy" decoding="async" className="aspect-[3/4] w-full object-cover transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-105 group-focus-visible:scale-105" />
+                <img src={art(game, 'card')} alt="" crossOrigin="anonymous" loading="lazy" decoding="async" className="aspect-[3/4] w-full object-cover transition-transform duration-300 ease-glide group-hover:scale-105 group-focus-visible:scale-105" />
               </span>
               <span className="mt-3 flex items-start gap-2 px-1 leading-snug">
                 <span className="min-w-0 flex-1">
