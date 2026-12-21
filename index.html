@@ -3,7 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Launcher de jeux</title>
+<title>Rustart</title>
+<style>
+  /* The intro draws from this file, before the code runs: it covers the loading instead of showing it. */
+  html, body { margin: 0; height: 100%; background: #0B0B0F; }
+  #intro { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; background: #0B0B0F; }
+  #intro svg { width: min(30vmin, 240px); overflow: visible; }
+  /* The launcher stays out of sight until the front pane opens onto it (src/intro.ts). */
+  #root { position: relative; z-index: 2; height: 100%; clip-path: inset(50%); }
+  .pane, .play { transform-box: fill-box; transform-origin: center; animation: pane-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+  .back { --shift: -40px; animation-delay: 60ms; }
+  .middle { --shift: -20px; animation-delay: 130ms; }
+  .front { --shift: 0px; animation-delay: 200ms; }
+  .play { --shift: 0px; animation: play-in .35s cubic-bezier(.2, .8, .2, 1) .42s both; }
+  @keyframes pane-in { from { opacity: 0; translate: var(--shift) var(--shift); scale: .94; } }
+  @keyframes play-in { from { opacity: 0; scale: .5; } }
+  @media (prefers-reduced-motion: reduce) { .pane, .play { animation: none; } }
+</style>
 </head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+<body>
+<div id="intro" aria-hidden="true">
+  <svg viewBox="0 0 804 804"><g transform="translate(-110 -102)">
+    <path class="pane back" fill="#8A2F17" d="M300 184H560A108 108 0 0 1 655 240.6A134 134 0 0 0 642 240H382A134 134 0 0 0 248 374V634A134 134 0 0 0 248.6 647A108 108 0 0 1 192 552V292A108 108 0 0 1 300 184Z"/>
+    <path class="pane middle" fill="#E4602E" d="M382 266H642A108 108 0 0 1 737 322.6A134 134 0 0 0 724 322H464A134 134 0 0 0 330 456V716A134 134 0 0 0 330.6 729A108 108 0 0 1 274 634V374A108 108 0 0 1 382 266Z"/>
+    <path class="pane front" fill="#F4F1EA" d="M464 348H724A108 108 0 0 1 832 456V716A108 108 0 0 1 724 824H464A108 108 0 0 1 356 716V456A108 108 0 0 1 464 348Z"/>
+    <path class="play" fill="#0B0B0F" d="M539.8 504V668Q539.8 692 560.6 680L702.6 598Q723.4 586 702.6 574L560.6 492Q539.8 480 539.8 504Z"/>
+  </g></svg>
+</div>
+<div id="root"></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
 </html>

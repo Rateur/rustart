@@ -1,17 +1,17 @@
 [package]
-name = "app"
+name = "rustart"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
-license = ""
-repository = ""
+description = "A universal game launcher for Windows"
+authors = ["Rateur"]
+license = "MIT"
+repository = "https://github.com/Rateur/rustart"
 edition = "2024"
 rust-version = "1.92"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
-name = "app_lib"
+name = "rustart_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

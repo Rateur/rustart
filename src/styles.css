@@ -4,11 +4,15 @@
 @custom-variant dark (&);
 
 @theme {
-  --font-sans: 'Inter Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Mona Sans Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Hubot Sans Variable', 'Mona Sans Variable', 'Segoe UI Variable', sans-serif;
 }
 
 :root { color-scheme: dark; }
 html, body, #root { height: 100%; }
+/* Titles in Hubot Sans, the logo's typeface; the rest in Mona Sans, its sister. */
+h1, h2 { font-family: var(--font-display); font-stretch: 106%; }
+
 body { margin: 0; background: #06080d; color: #fff; overflow: clip; -webkit-font-smoothing: antialiased; user-select: none; }
 
 @keyframes hero-in { from { opacity: 0; } }
