@@ -4,6 +4,7 @@ mod hidden;
 mod history;
 mod launchers;
 mod meta;
+mod processes;
 mod session;
 mod settings;
 mod store;

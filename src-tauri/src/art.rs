@@ -12,10 +12,9 @@ use std::{
 use image::RgbImage;
 use serde::Serialize;
 use serde_json::Value;
+use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
 use crate::games::{Art, Remote};
-
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// The file to show: the sharp version already cached, else downloaded now, else the store's local copy.
 pub fn file(cache: &Path, name: &str, art: &Art) -> Option<PathBuf> {
