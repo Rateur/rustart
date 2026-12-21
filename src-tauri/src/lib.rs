@@ -43,8 +43,6 @@ struct Game {
     /// Minutes played: what the store counted, plus what Rustart did.
     playtime: u64,
     genres: Vec<String>,
-    developer: Option<String>,
-    size: Option<u64>,
     has_folder: bool,
     #[serde(flatten)]
     palette: art::Palette,
@@ -121,8 +119,6 @@ fn games(app: AppHandle) -> Vec<Game> {
                 favorite: settings.favorites.contains(&game.id),
                 playtime: game.playtime + played.get(&game.id).copied().unwrap_or(0),
                 genres: meta.genres,
-                developer: meta.developer,
-                size: game.size,
                 has_folder: game.folder.as_ref().is_some_and(|folder| folder.is_dir()),
                 palette,
             }

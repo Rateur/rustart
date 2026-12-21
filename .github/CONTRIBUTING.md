@@ -50,7 +50,7 @@ Rustart opens fullscreen with the games installed on your PC. Alt+F4 closes it. 
 - `src-tauri/src/lib.rs` starts the app and lists the commands the page can call.
 - `src-tauri/src/games.rs` reads the games each store installed, from the store's own files on disk.
 - `src-tauri/src/art.rs` finds each game's artwork, downloads the sharper version once, serves it at the size the screen needs and picks the interface colours from it.
-- `src-tauri/src/meta.rs` finds each game's genres and studio, on disk or in the stores' public catalogues.
+- `src-tauri/src/meta.rs` finds each game's genres, on disk or in the stores' public catalogues.
 - `src-tauri/src/launchers.rs` finds the stores installed on the PC, opens them and draws their icons.
 - `src-tauri/src/session.rs` runs a game: it closes the programs chosen, follows the game until it ends, then reopens them.
 - `src-tauri/src/history.rs` keeps the time played, game by game.
@@ -64,7 +64,7 @@ Rustart opens fullscreen with the games installed on your PC. Alt+F4 closes it. 
 - It fails quietly. A store that isn't installed, a file that moved or a call that fails leaves that store out; the app keeps running. No `unwrap()` on anything read from disk or from Windows.
 - It's fair to games and stores. Rustart launches a game through its store, never by its `.exe`. It never reads a store's login, tokens or cookies, never reads or writes a game's memory and never injects into it (anti-cheat), and never changes the power plan or the CPU's settings. It only sees which processes run from a game's folder, and ends them when the user presses Quit the game.
 - It costs little: no timer or animation running when nothing changes, and memory checked against the numbers in the README.
-- It keeps your PC private. No telemetry, analytics or crash reports. The network is only used for artwork, genres and studios, from the stores' own servers, and to ask GitHub for a newer Rustart once at start, which the settings can turn off.
+- It keeps your PC private. No telemetry, analytics or crash reports. The network is only used for artwork and genres, from the stores' own servers, and to ask GitHub for a newer Rustart once at start, which the settings can turn off.
 - It adds no dependency, network request or Tauri permission (`src-tauri/capabilities/`) unless the issue agreed on it.
 - The UI works with a controller, with reduced motion, and keeps AA contrast.
 - It reads like the code around it. Rust: `snake_case`, `CamelCase` for types, `UPPER_CASE` for constants. TypeScript: `camelCase`, `PascalCase` for components and types. Comments are short and say why, not what. A new Rust file opens with a `//!` comment that says what it does.

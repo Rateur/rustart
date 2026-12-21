@@ -9,7 +9,7 @@ import { toast } from '@/components/liquid-glass/glass-toast'
 import { Toggle } from '@/components/Toggle'
 import { duration, lastPlayed, message, size, t } from '@/i18n'
 
-export type HomeProps = {
+type HomeProps = {
   game: Game
   games: Game[]
   hidden: boolean

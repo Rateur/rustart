@@ -43,7 +43,7 @@ pub struct Found {
     pub launch: (String, String),
     /// The folder the game's processes run from, to know when it's open or closed.
     pub folder: Option<PathBuf>,
-    /// Genres and studio, when the store keeps them on disk.
+    /// Genres, when the store keeps them on disk.
     pub meta: Meta,
     /// Where to ask for them otherwise.
     pub catalog: Option<Catalog>,
@@ -198,15 +198,7 @@ fn epic() -> Option<Vec<Found>> {
             launch: explorer(format!("com.epicgames.launcher://apps/{namespace}%3A{catalog_id}%3A{app}?action=launch&silent=true")),
             folder: item["InstallLocation"].as_str().map(PathBuf::from),
             size: item["InstallSize"].as_u64(),
-            // Epic's catalogue cache has the studio but no genres.
-            meta: Meta {
-                genres: vec![],
-                developer: catalog
-                    .iter()
-                    .find(|entry| entry["id"] == catalog_id)
-                    .and_then(|entry| entry["developer"].as_str())
-                    .map(String::from),
-            },
+            meta: Meta::default(),
             catalog: None,
             playtime: 0,
         })
@@ -312,7 +304,6 @@ fn gog() -> Option<Vec<Found>> {
                                 .flatten()
                                 .filter_map(Value::as_str),
                         ),
-                        developer: meta["developers"][0].as_str().map(String::from),
                     }
                 },
                 catalog: None,
@@ -453,7 +444,6 @@ fn modrinth() -> Option<Vec<Found>> {
             folder: None,
             meta: Meta {
                 genres: vec!["sandbox".into()],
-                developer: Some("Mojang Studios".into()),
             },
             catalog: None,
             size: None,

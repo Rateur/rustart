@@ -342,7 +342,6 @@ fn pending_file(app: &AppHandle) -> Option<PathBuf> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Closing {
-    pub closed: Vec<String>,
     pub refused: Vec<String>,
 }
 
@@ -403,13 +402,12 @@ pub fn start(app: &AppHandle, game: Found, close: &BTreeSet<String>) -> Result<C
     *session() = Some(Session {
         game,
         java_before,
-        reopen: closed.clone(),
+        reopen: closed,
         cancelled: false,
     });
     let watcher = app.clone();
     thread::spawn(move || watch(&watcher));
     Ok(Closing {
-        closed: closed.iter().map(|path| display_name(path)).collect(),
         refused: refused.iter().map(|path| display_name(path)).collect(),
     })
 }

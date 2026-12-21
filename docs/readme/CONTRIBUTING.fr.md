@@ -50,7 +50,7 @@ Rustart s'ouvre en plein écran avec les jeux installés sur ton PC. Alt+F4 le f
 - `src-tauri/src/lib.rs` démarre l'appli et liste les commandes que la page peut appeler.
 - `src-tauri/src/games.rs` lit les jeux installés par chaque launcher, dans ses propres fichiers sur le disque.
 - `src-tauri/src/art.rs` trouve les illustrations de chaque jeu, télécharge une fois la version la plus nette, la sert à la taille dont l'écran a besoin et en tire les couleurs de l'interface.
-- `src-tauri/src/meta.rs` trouve les genres et le studio de chaque jeu, sur le disque ou dans les catalogues publics des launchers.
+- `src-tauri/src/meta.rs` trouve les genres de chaque jeu, sur le disque ou dans les catalogues publics des launchers.
 - `src-tauri/src/launchers.rs` trouve les launchers installés sur le PC, les ouvre et dessine leurs icônes.
 - `src-tauri/src/session.rs` fait tourner une partie : il ferme les programmes choisis, suit le jeu jusqu'à ce qu'il se termine, puis les rouvre.
 - `src-tauri/src/history.rs` garde le temps de jeu, jeu par jeu.
@@ -64,7 +64,7 @@ Rustart s'ouvre en plein écran avec les jeux installés sur ton PC. Alt+F4 le f
 - Ça échoue en silence. Un launcher absent, un fichier déplacé ou un appel qui échoue laisse ce launcher de côté ; l'appli continue. Pas de `unwrap()` sur ce qui est lu sur le disque ou auprès de Windows.
 - C'est correct envers les jeux et les launchers. Rustart lance un jeu par son launcher, jamais par son `.exe`. Il ne lit jamais les identifiants, jetons ou cookies d'un launcher, ne lit ni n'écrit jamais la mémoire d'un jeu et n'y injecte rien (anti-triche), et ne change jamais le mode d'alimentation ni les réglages du processeur. Il voit seulement quels processus tournent depuis le dossier d'un jeu, et les termine quand l'utilisateur appuie sur Quitter le jeu.
 - Ça coûte peu : aucun minuteur ni animation qui tourne quand rien ne change, et la mémoire vérifiée par rapport aux chiffres du README.
-- Ça garde ton PC privé. Pas de télémétrie, de statistiques ni de rapports de plantage. Le réseau ne sert qu'aux illustrations, aux genres et aux studios, depuis les serveurs des launchers, et à demander à GitHub un Rustart plus récent une fois au démarrage, ce que les réglages peuvent couper.
+- Ça garde ton PC privé. Pas de télémétrie, de statistiques ni de rapports de plantage. Le réseau ne sert qu'aux illustrations et aux genres, depuis les serveurs des launchers, et à demander à GitHub un Rustart plus récent une fois au démarrage, ce que les réglages peuvent couper.
 - Ça n'ajoute ni dépendance, ni requête réseau, ni permission Tauri (`src-tauri/capabilities/`) sans que l'issue l'ait validé.
 - L'interface marche à la manette, avec les animations réduites, et garde un contraste AA.
 - Ça se lit comme le code autour. Rust : `snake_case`, `CamelCase` pour les types, `UPPER_CASE` pour les constantes. TypeScript : `camelCase`, `PascalCase` pour les composants et les types. Les commentaires sont courts, en anglais, et disent pourquoi, pas quoi. Un nouveau fichier Rust commence par un commentaire `//!` qui dit ce qu'il fait.

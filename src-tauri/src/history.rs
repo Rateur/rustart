@@ -16,7 +16,7 @@ use crate::store;
 pub struct Played {
     /// The game's id, such as `steam-629820`.
     pub game: String,
-    /// When it started, in seconds since 1970.
+    /// When it started, in seconds since 1970: kept for the yearly recap (issue #14), read by nothing yet.
     pub start: u64,
     pub minutes: u64,
 }

@@ -1,6 +1,5 @@
-//! Each game's genres and studio, for the library's categories and, later, the yearly recap. GOG, Epic and Modrinth
-//! give them on disk; Steam and the Microsoft Store are asked once on their public catalogues, then kept in
-//! `meta.json` in the app's cache.
+//! Each game's genres, for the library's categories. GOG and Modrinth give them on disk; Steam and the Microsoft
+//! Store are asked once on their public catalogues, then kept in `meta.json` in the app's cache.
 
 use std::{collections::HashMap, path::Path, thread};
 
@@ -13,10 +12,9 @@ use crate::{art::fetch_json, games::Found, store};
 pub struct Meta {
     /// Genre keys shared by every store (`action`, `rpg`…), which the interface translates.
     pub genres: Vec<String>,
-    pub developer: Option<String>,
 }
 
-/// Where a game's genres and studio can be asked for, when its store doesn't keep them on disk.
+/// Where a game's genres can be asked for, when its store doesn't keep them on disk.
 #[derive(Clone)]
 pub enum Catalog {
     Steam(String),
@@ -24,7 +22,7 @@ pub enum Catalog {
 }
 
 /// The genre keys a store's genre name stands for. Names nobody maps stay as they are, in lower case.
-pub fn genre_keys(name: &str) -> Vec<String> {
+fn genre_keys(name: &str) -> Vec<String> {
     let name = name.trim().to_lowercase();
     let keys: &[&str] = match name.as_str() {
         "action & adventure" => &["action", "adventure"],
@@ -77,7 +75,6 @@ fn steam(appid: &str) -> Option<Meta> {
                 .flatten()
                 .filter_map(|genre| genre["description"].as_str()),
         ),
-        developer: data["developers"][0].as_str().map(String::from),
     })
 }
 
@@ -90,13 +87,10 @@ fn microsoft(id: &str) -> Option<Meta> {
     let categories = product["Properties"]["Categories"].as_array();
     Some(Meta {
         genres: genres(categories.into_iter().flatten().filter_map(Value::as_str)),
-        developer: product["LocalizedProperties"][0]["DeveloperName"]
-            .as_str()
-            .map(String::from),
     })
 }
 
-/// The games' genres and studio: what their store keeps on disk, then the cache, then the catalogues, asked
+/// The games' genres: what their store keeps on disk, then the cache, then the catalogues, asked
 /// a few at a time for the games still missing when `ask`. A catalogue that doesn't answer is asked again next time.
 pub fn all(cache: &Path, games: &[Found], ask: bool) -> HashMap<String, Meta> {
     let file = cache.join("meta.json");
