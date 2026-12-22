@@ -10,6 +10,11 @@
 <link rel="icon" href="/icon-small.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<style>
+  /* From one page of the site to another, the new one fades in over the old: what they share, the header first, doesn't
+     move. Written here, not in styles.css: the browser looks for it before that file has come, and would give up. */
+  @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+</style>
 <script>
   // What only the start of a visit does: not coming from another page of the site, nor a reload or a step back.
   try {
