@@ -42,11 +42,11 @@ Rustart opens fullscreen with the games installed on your PC. Alt+F4 closes it. 
 ## How the code is laid out
 
 - `src/App.tsx` holds the view and switches between the screens in `src/screens/`: home, library, launchers, settings, the game being played. `src/useLibrary.ts` holds what they share: the games, the hidden ones while they're open, and the one shown.
-- `src/components/` has the pieces screens share: `Screen` (a page under the tabs), `Tabs`, `Ambient` (the light behind a screen, from the game's colours), `Backdrop` (the fullscreen art), `Toggle`, `PasswordField`, `QuitButton`, and `PadHints` (the controller's buttons, shown while one is in use).
+- `src/components/` has the pieces screens share: `Screen` (a page under the tabs), `Tabs`, `Ambient` (the light behind a screen, from the game's colours), `Backdrop` (the fullscreen art), `Toggle`, `PadInput` (a text box with keys for a controller), `PasswordField`, `QuitButton`, `LateGlass` (glass drawn again once its shaders are ready), and `PadHints` (the controller's buttons, shown while one is in use).
 - `src/i18n.ts` has every word the interface shows, in English and French.
 - `src/navigation.ts` moves the focus with a controller or the arrow keys. It reads the page itself: see [What navigation expects from the page](#what-navigation-expects-from-the-page).
 - `src/notify.ts` shows the errors from Rust and the interface's `{ title, description }` texts as toasts. `src/motion.ts` says whether the system asks for reduced motion.
-- `src/glass.ts` gives the liquid glass the game's tint, asks it to look at the page again, and turns it off when the settings say so. `src/warm.ts` compiles its shaders during the opening, and `src/intro.ts` plays that opening, the logo that opens onto the launcher. `vite.glass.ts` reads the shaders' sources from the library at build time and serves them to `src/warm.ts` as the `virtual:glass-shaders` module. `src/color.ts` mixes two colours.
+- `src/glass.ts` gives the liquid glass the game's tint, asks it to look at the page again, and turns it off when the settings say so. `src/warm.ts` compiles its shaders during the opening (`src/compile.ts`, shared with the site): kept on disk after a PC's first start, they are there at once. That first time the launcher shows without the glass, which comes after: the library asks `src/glass-engine.ts` for its engine and gets none until then. And `src/intro.ts` plays that opening, the logo that opens onto the launcher. `vite.glass.ts` reads the shaders' sources from the library at build time and serves them to `src/warm.ts` as the `virtual:glass-shaders` module, and puts `src/glass-engine.ts` in place of the library's own. It also swaps the library's main program for a lighter one that draws the same pixels, ready in about a third of the time (`vite.glass-program.ts`): if `npm test` says it no longer fits after an update of the library, put that file right again. `src/color.ts` mixes two colours.
 - `src/backend.ts` is the only file that talks to Rust: the commands, the events and the `art://` images.
 - `src/components/liquid-glass/` is [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT), copied as is. Don't edit it: update it from upstream.
 - `src-tauri/src/lib.rs` starts the app and lists the commands the page can call.
@@ -64,11 +64,12 @@ Rustart opens fullscreen with the games installed on your PC. Alt+F4 closes it. 
 
 `src/navigation.ts` reads the DOM, so a screen keeps these:
 
-- `data-first` marks the element that takes the focus when nothing has it, usually the screen's first button.
-- `data-play` marks the Play button of the home screen: confirming on a cover of the shelf moves the focus there instead of launching.
+- `data-first` marks the element that takes the focus when nothing has it, usually the screen's first button. On the home screen it is the cover of the game shown, where Down from the buttons goes too.
+- `data-play` marks the Play button of the home screen: confirming on a cover of the shelf, or going up from it, moves the focus there.
 - `[role=dialog]`: while one is open, the focus stays inside it, and Back closes it.
+- `ul` around controls is a list that scrolls: from outside it, a row scrolled out of sight counts as on the list's edge.
 - `[role=listbox]`, and an expanded `[role=combobox]`: an open list walks with its own keys, and navigation leaves it alone.
-- `main`: each screen's `<main>` is a zone. The focus moves inside it first, and a direction with nothing left to focus scrolls it.
+- `section`, `main` and the bars floating outside it are zones. The focus moves inside its own first, sideways it never leaves it, and in `main` a direction with nothing left to focus scrolls it.
 
 ## What I look at in review
 

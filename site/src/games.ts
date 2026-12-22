@@ -53,5 +53,8 @@ export const games: Game[] = [
 export const art = (game: Game, kind: 'hero' | 'card') => `/art/${game.id}-${kind}.webp`
 /** The hero art in its two widths: a phone takes the 800 px one. */
 export const heroes = (game: Game) => ({ srcSet: `/art/${game.id}-hero-800.webp 800w, ${art(game, 'hero')} 1600w`, sizes: '(min-width: 1024px) min(94vw, 1600px), 100vw' })
+/** The small covers, of the shelf and the stores' stacks, in their two widths: one for all of a phone's, the other for
+ * all of a wider screen's, so no cover comes down twice. */
+export const covers = (game: Game) => ({ srcSet: `/art/${game.id}-card-240.webp 240w, ${art(game, 'card')} 450w`, sizes: '(min-width: 640px) 450px, 64px' })
 /** Each card's own proportions, as stored: the stores' covers are 2:3, Epic's 3:4. */
 export const cardHeight = (game: Game) => (game.id === 'alan-wake-2' || game.id === 'fortnite' ? 600 : 675)

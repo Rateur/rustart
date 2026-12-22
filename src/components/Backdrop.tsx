@@ -24,6 +24,10 @@ export function Backdrop({ game }: { game: Game }) {
       wanted = false
     }
   }, [game, last.id])
+  // The colours of art still to download come after the art itself (useLibrary.ts).
+  useEffect(() => {
+    if (last.id === game.id) setTint(game)
+  }, [game])
   return (
     <div aria-hidden className="absolute inset-0">
       {shown.map((one) => (
@@ -34,8 +38,9 @@ export function Backdrop({ game }: { game: Game }) {
           crossOrigin="anonymous"
           className="hero absolute inset-0 size-full object-cover"
           onAnimationEnd={() => {
-            // A new tint makes the glass take a new picture on its own; the same tint doesn't.
-            if (!setTint(one)) refreshGlass()
+            // `game` over the copy kept here: its colours may have come since. A new tint makes the glass take a new
+            // picture on its own; the same tint doesn't.
+            if (!setTint(one.id === game.id ? game : one)) refreshGlass()
           }}
         />
       ))}

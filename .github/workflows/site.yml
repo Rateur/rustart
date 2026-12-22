@@ -1,12 +1,12 @@
 name: Site
 
 # rustart.rateur.fr, on GitHub Pages. The site draws with the app's own glass, tabs and motion (src/), built with the
-# app's shader plugin (vite.glass.ts) and its lockfile: a change to any of them can break it. A pull request builds it;
+# app's shader plugin (vite.glass*.ts) and its lockfile: a change to any of them can break it. A pull request builds it;
 # only main, or a run by hand, deploys it.
 on:
   push:
     branches: [main]
-    paths: &site ['site/**', 'src/**', 'vite.glass.ts', 'package-lock.json', '.node-version', '.github/workflows/site.yml']
+    paths: &site ['site/**', 'src/**', 'vite.glass*.ts', 'package-lock.json', '.node-version', '.github/workflows/site.yml']
   pull_request:
     branches: [dev, main]
     paths: *site

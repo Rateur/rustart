@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Ambient } from '@/components/Ambient'
 
 import { useCopy } from './copy'
-import { art, cardHeight, games, heroes, type Game } from './games'
+import { art, cardHeight, covers, games, heroes, type Game } from './games'
 import { GlassActionButton, GlassButton, Tabs } from './glass'
 
 type View = 'home' | 'library' | 'playing'
@@ -152,7 +152,7 @@ function Home({ game, step, onStep, onPick, onPlaying }: HomeProps) {
               onClick={() => onPick(one)}
               className={`card relative isolate h-[clamp(64px,11cqw,168px)] min-w-[clamp(56px,8cqw,120px)] basis-0 cursor-pointer overflow-hidden rounded-[clamp(12px,1.6cqw,22px)] transition-[flex-grow,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${one === game ? 'grow-[2.1] shadow-[inset_0_0_0_3px_#fff]' : 'grow'}`}
             >
-              <img src={art(one, 'card')} alt="" loading="lazy" width={450} height={cardHeight(one)} className={`absolute inset-0 -z-10 size-full object-cover transition-[filter] duration-200 ${one === game ? '' : 'brightness-90 hover:brightness-100'}`} />
+              <img src={art(one, 'card')} {...covers(one)} alt="" loading="lazy" width={450} height={cardHeight(one)} className={`absolute inset-0 -z-10 size-full object-cover transition-[filter] duration-200 ${one === game ? '' : 'brightness-90 hover:brightness-100'}`} />
             </button>
           ))}
         </div>

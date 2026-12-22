@@ -46,22 +46,27 @@ export function Home({ alternate }: { alternate: string }) {
   const glass = useGlassOn()
   const { current, lifted } = useWhere()
   return (
-    <GlassOn value={glass}>
-      <Header where={{ current, alternate }} lifted={lifted} />
-      <main id="main">
-        {/* Its light runs up under the header. */}
-        <div className="relative isolate -mt-(--header) pt-(--header)">
-          <Ambient mesh={game.mesh} className="-z-10 [mask-image:linear-gradient(#000_70%,transparent)]" />
-          <Hero game={game} onGame={setGame} />
-        </div>
-        <Stores />
-        <Playing />
-        <Rest />
-        <Privacy />
-        <Open />
-        <Get />
-      </main>
-      <Footer big />
-    </GlassOn>
+    <>
+      <GlassOn value={glass}>
+        <Header where={{ current, alternate }} lifted={lifted} />
+      </GlassOn>
+      {/* On a phone only the header takes the glass, for its menu: in the page, every tap on a game would wait for it. */}
+      <GlassOn value={glass && matchMedia('(pointer: fine)').matches}>
+        <main id="main">
+          {/* Its light runs up under the header. */}
+          <div className="relative isolate -mt-(--header) pt-(--header)">
+            <Ambient mesh={game.mesh} className="-z-10 [mask-image:linear-gradient(#000_70%,transparent)]" />
+            <Hero game={game} onGame={setGame} />
+          </div>
+          <Stores />
+          <Playing />
+          <Rest />
+          <Privacy />
+          <Open />
+          <Get />
+        </main>
+        <Footer big />
+      </GlassOn>
+    </>
   )
 }

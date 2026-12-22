@@ -1,12 +1,13 @@
 import { CloudDownloadIcon, Search01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 
 import { art, hasPassword, unlock, type Game, type Palette } from '@/backend'
+import { LateGlass } from '@/components/LateGlass'
 import { Tabs } from '@/components/Tabs'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
-import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
+import { PadInput } from '@/components/PadInput'
 import { PasswordField, passwordsDiffer } from '@/components/PasswordField'
 import { Screen } from '@/components/Screen'
 import { refreshGlass } from '@/glass'
@@ -15,6 +16,9 @@ import { report } from '@/notify'
 import { newest } from '@/useLibrary'
 
 type Filter = 'all' | 'favorites' | 'hidden'
+
+/** How wide a cover shows, for the browser to choose its file: the grid's columns, a little stretched. */
+const COVER = 'clamp(150px, 16vw, 260px)'
 
 /** What the store and genre selects hold for "no filter": a value no store or genre has. */
 const ALL = '*'
@@ -56,8 +60,11 @@ export function Library({ colors, games: visible, unlocked, onUnlock, onOpen }: 
   )
   // Ties, such as games never played, by name.
   games.sort((a, b) => SORTS[sort](a, b) || a.name.localeCompare(b.name, t.locale))
+  // The filter that asked for the password: the focus goes back to it.
+  const asked = useRef<Element | null>(null)
   const pick = async (next: Filter) => {
     if (next !== 'hidden' || unlocked) return setFilter(next)
+    asked.current = document.activeElement
     setAsking((await hasPassword()) ? 'enter' : 'create')
   }
   return (
@@ -67,7 +74,7 @@ export function Library({ colors, games: visible, unlocked, onUnlock, onOpen }: 
           {games.map((game, i) => (
             <button key={game.id} type="button" data-first={i === 0 || undefined} onClick={() => onOpen(game)} className="card group cursor-pointer rounded-[24px] text-start">
               <span className="block overflow-hidden rounded-[24px] bg-white/5">
-                <img src={art(game, 'card')} alt="" crossOrigin="anonymous" loading="lazy" decoding="async" className="aspect-[3/4] w-full object-cover transition-transform duration-300 ease-glide group-hover:scale-105 group-focus-visible:scale-105" />
+                <img src={art(game, 'card')} srcSet={`${art(game, 'card-small')} 340w, ${art(game, 'card')} 600w`} sizes={COVER} alt="" crossOrigin="anonymous" loading="lazy" decoding="async" className="aspect-[3/4] w-full object-cover transition-transform duration-300 ease-glide group-hover:scale-105 group-focus-visible:scale-105" />
               </span>
               <span className="mt-3 flex items-start gap-2 px-1 leading-snug">
                 <span className="min-w-0 flex-1">
@@ -84,41 +91,44 @@ export function Library({ colors, games: visible, unlocked, onUnlock, onOpen }: 
         )}
       </Screen>
       {/* The bar reads over the covers on a shade of the page, with or without the glass. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-40 bg-linear-to-t from-black/75 to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-56 bg-linear-to-t from-black/75 via-black/65 to-transparent" />
       <div className="absolute inset-x-0 bottom-7 z-20 flex flex-wrap items-end justify-center gap-3 px-5">
-        <Tabs
-          aria-label={t.filter}
-          value={filter}
-          onValueChange={(next) => pick(next as Filter)}
-          options={[{ value: 'all', label: t.all }, { value: 'favorites', label: t.favorites }, { value: 'hidden', label: t.hiddenGames }]}
-        />
-        <GlassSelect
-          className="w-56"
-          label={<span className="sr-only">{t.store}</span>}
-          value={store}
-          onValueChange={(next) => setStore(next ?? ALL)}
-          options={[{ value: ALL, label: t.allStores }, ...stores.map((name) => ({ value: name, label: name }))]}
-        />
-        {kinds.length > 0 && (
-          <GlassSelect
-            className="w-52"
-            label={<span className="sr-only">{t.genre}</span>}
-            value={kind}
-            onValueChange={(next) => setKind(next ?? ALL)}
-            options={[{ value: ALL, label: t.allGenres }, ...kinds.map((key) => ({ value: key, label: genre(key) }))]}
+        <LateGlass>
+          <Tabs
+            aria-label={t.filter}
+            value={filter}
+            onValueChange={(next) => pick(next as Filter)}
+            options={[{ value: 'all', label: t.all }, { value: 'favorites', label: t.favorites }, { value: 'hidden', label: t.hiddenGames }]}
           />
-        )}
-        <GlassSelect
-          className="w-72"
-          label={<span className="sr-only">{t.sort}</span>}
-          value={sort}
-          onValueChange={(next) => setSort(next as Sort)}
-          options={(Object.keys(SORTS) as Sort[]).map((key) => ({ value: key, label: t.sorts[key] }))}
-        />
-        <GlassInput size="lg" className="w-64" aria-label={t.searchLabel} placeholder={t.search} clearLabel={t.clear} start={<HugeiconsIcon icon={Search01Icon} className="size-5" />} value={query} onValueChange={(next) => setQuery(String(next))} />
+          <GlassSelect
+            className="w-56"
+            label={<span className="sr-only">{t.store}</span>}
+            value={store}
+            onValueChange={(next) => setStore(next ?? ALL)}
+            options={[{ value: ALL, label: t.allStores }, ...stores.map((name) => ({ value: name, label: name }))]}
+          />
+          {kinds.length > 0 && (
+            <GlassSelect
+              className="w-52"
+              label={<span className="sr-only">{t.genre}</span>}
+              value={kind}
+              onValueChange={(next) => setKind(next ?? ALL)}
+              options={[{ value: ALL, label: t.allGenres }, ...kinds.map((key) => ({ value: key, label: genre(key) }))]}
+            />
+          )}
+          <GlassSelect
+            className="w-72"
+            label={<span className="sr-only">{t.sort}</span>}
+            value={sort}
+            onValueChange={(next) => setSort(next as Sort)}
+            options={(Object.keys(SORTS) as Sort[]).map((key) => ({ value: key, label: t.sorts[key] }))}
+          />
+          <PadInput size="lg" className="w-64" aria-label={t.searchLabel} placeholder={t.search} clearLabel={t.clear} start={<HugeiconsIcon icon={Search01Icon} className="size-5" />} value={query} onValueChange={(next) => setQuery(String(next))} />
+        </LateGlass>
       </div>
       <Unlock
         mode={asking}
+        from={asked}
         onClose={() => setAsking(null)}
         onUnlock={(games) => {
           onUnlock(games)
@@ -129,8 +139,10 @@ export function Library({ colors, games: visible, unlocked, onUnlock, onOpen }: 
   )
 }
 
+type UnlockProps = { mode: 'create' | 'enter' | null; from: RefObject<Element | null>; onClose: () => void; onUnlock: (games: Game[]) => void }
+
 /** The hidden games' password: chosen the first time, then given at each opening. */
-function Unlock({ mode, onClose, onUnlock }: { mode: 'create' | 'enter' | null; onClose: () => void; onUnlock: (games: Game[]) => void }) {
+function Unlock({ mode, from, onClose, onUnlock }: UnlockProps) {
   const create = mode === 'create'
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -145,7 +157,7 @@ function Unlock({ mode, onClose, onUnlock }: { mode: 'create' | 'enter' | null; 
   }
   return (
     <GlassDialog open={mode !== null} onOpenChange={(open) => open || onClose()}>
-      <GlassDialogContent>
+      <GlassDialogContent finalFocus={() => from.current as HTMLElement | null}>
         <GlassDialogTitle>{create ? t.createPassword : t.enterPassword}</GlassDialogTitle>
         <GlassDialogDescription>{create ? t.createPasswordHint : t.enterPasswordHint}</GlassDialogDescription>
         <form onSubmit={submit}>

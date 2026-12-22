@@ -42,11 +42,11 @@ Rustart s'ouvre en plein écran avec les jeux installés sur ton PC. Alt+F4 le f
 ## Comment le code est organisé
 
 - `src/App.tsx` garde la vue et passe d'un écran à l'autre dans `src/screens/` : accueil, bibliothèque, launchers, réglages, le jeu en cours. `src/useLibrary.ts` garde ce qu'ils partagent : les jeux, les jeux masqués tant qu'ils sont ouverts, et celui affiché.
-- `src/components/` contient les pièces que les écrans partagent : `Screen` (une page sous les onglets), `Tabs`, `Ambient` (la lumière derrière un écran, aux couleurs du jeu), `Backdrop` (l'illustration plein écran), `Toggle`, `PasswordField`, `QuitButton`, et `PadHints` (les boutons de la manette, affichés quand on en utilise une).
+- `src/components/` contient les pièces que les écrans partagent : `Screen` (une page sous les onglets), `Tabs`, `Ambient` (la lumière derrière un écran, aux couleurs du jeu), `Backdrop` (l'illustration plein écran), `Toggle`, `PadInput` (un champ de texte avec des touches pour la manette), `PasswordField`, `QuitButton`, `LateGlass` (du verre redessiné quand ses shaders sont prêts), et `PadHints` (les boutons de la manette, affichés quand on en utilise une).
 - `src/i18n.ts` contient chaque mot affiché par l'interface, en anglais et en français.
 - `src/navigation.ts` déplace le focus à la manette ou aux flèches du clavier. Il lit la page lui-même : voir [Ce que la navigation attend de la page](#ce-que-la-navigation-attend-de-la-page).
 - `src/notify.ts` affiche en notifications les erreurs venues du Rust et les textes `{ title, description }` de l'interface. `src/motion.ts` dit si le système demande de réduire les animations.
-- `src/glass.ts` donne au liquid glass la teinte du jeu, lui demande de regarder à nouveau la page, et le coupe quand les réglages le disent. `src/warm.ts` compile ses shaders pendant l'ouverture, et `src/intro.ts` joue cette ouverture, le logo qui s'ouvre sur le launcher. `vite.glass.ts` lit les sources des shaders dans la bibliothèque au build et les sert à `src/warm.ts` comme le module `virtual:glass-shaders`. `src/color.ts` mélange deux couleurs.
+- `src/glass.ts` donne au liquid glass la teinte du jeu, lui demande de regarder à nouveau la page, et le coupe quand les réglages le disent. `src/warm.ts` compile ses shaders pendant l'ouverture (`src/compile.ts`, partagé avec le site) : gardés sur le disque après le premier démarrage d'un PC, ils sont là tout de suite. Cette première fois, le launcher s'affiche sans le verre, qui arrive après : la bibliothèque demande son moteur à `src/glass-engine.ts` et n'en reçoit aucun d'ici là. Et `src/intro.ts` joue cette ouverture, le logo qui s'ouvre sur le launcher. `vite.glass.ts` lit les sources des shaders dans la bibliothèque au build et les sert à `src/warm.ts` comme le module `virtual:glass-shaders`, et met `src/glass-engine.ts` à la place de celui de la bibliothèque. Il remplace aussi le programme principal de la bibliothèque par une version plus légère qui dessine les mêmes pixels, prête en un tiers du temps environ (`vite.glass-program.ts`) : si `npm test` dit qu'elle ne correspond plus après une mise à jour de la bibliothèque, corrige ce fichier. `src/color.ts` mélange deux couleurs.
 - `src/backend.ts` est le seul fichier qui parle au Rust : les commandes, les événements et les images `art://`.
 - `src/components/liquid-glass/` est [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT), copié tel quel. Ne le modifie pas : mets-le à jour depuis l'original.
 - `src-tauri/src/lib.rs` démarre l'appli et liste les commandes que la page peut appeler.
@@ -64,11 +64,12 @@ Rustart s'ouvre en plein écran avec les jeux installés sur ton PC. Alt+F4 le f
 
 `src/navigation.ts` lit le DOM : un écran garde donc ceci.
 
-- `data-first` marque l'élément qui prend le focus quand aucun ne l'a, en général le premier bouton de l'écran.
-- `data-play` marque le bouton Jouer de l'accueil : valider sur une jaquette de l'étagère y déplace le focus au lieu de lancer.
+- `data-first` marque l'élément qui prend le focus quand aucun ne l'a, en général le premier bouton de l'écran. Sur l'accueil, c'est la jaquette du jeu affiché, où mène aussi Bas depuis les boutons.
+- `data-play` marque le bouton Jouer de l'accueil : valider sur une jaquette de l'étagère, ou en remonter, y déplace le focus.
 - `[role=dialog]` : tant qu'une boîte est ouverte, le focus y reste, et Retour la ferme.
+- Un `ul` autour de contrôles est une liste qui défile : vue du dehors, une ligne sortie de l'écran compte comme au bord de la liste.
 - `[role=listbox]`, et un `[role=combobox]` déplié : une liste ouverte se parcourt avec ses propres touches, et la navigation la laisse tranquille.
-- `main` : le `<main>` de chaque écran est une zone. Le focus s'y déplace d'abord, et une direction où il n'y a plus rien à focaliser la fait défiler.
+- `section`, `main` et les barres qui flottent en dehors sont des zones. Le focus se déplace d'abord dans la sienne, n'en sort jamais sur les côtés, et dans `main` une direction où il n'y a plus rien à focaliser la fait défiler.
 
 ## Ce que je regarde en relecture
 

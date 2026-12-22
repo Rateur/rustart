@@ -17,6 +17,7 @@ export function Playing({ game }: { game: Game }) {
       <h1 className="display-title text-balance">{game.name}</h1>
       <p className="text-xl text-white/85 tabular-nums">{t.launchedFor(clock)}</p>
       <GlassButton
+        data-first=""
         size="lg"
         className="text-[17px]"
         disabled={quitting}

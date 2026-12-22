@@ -1,7 +1,7 @@
 // The page is drawn first with each glass control in plain CSS, close to the look the glass has before its first
 // frame, and working the same. The real glass (real.ts) replaces them once its code is loaded and its shaders are
 // compiled in the background (warm.ts): mounting it earlier would compile them on the spot and stop the page for
-// seconds on a cold cache.
+// seconds. A browser that can't compile them in the background (Firefox) keeps the plain controls.
 
 import { Children, cloneElement, createContext, useContext, useEffect, useState, type ReactElement, type ReactNode } from 'react'
 
@@ -14,9 +14,12 @@ let real: typeof import('./real') | undefined
 let release = () => {}
 /** Resolves once the real glass may mount. */
 export const glassReady = new Promise<void>((resolve) => (release = resolve))
-/** Loads the real glass, and lets it mount once `warm` (its shaders) is ready too. */
-export const loadGlass = (warm: Promise<void>) =>
-  Promise.all([warm, import('./real').then((module) => (real = module))]).then(() => release())
+/** Loads the real glass once its shaders are ready (`warm`), and lets it mount. */
+export async function loadGlass(warm: Promise<boolean>) {
+  if (!(await warm)) return
+  real = await import('./real')
+  release()
+}
 
 export const GlassOn = createContext(false)
 /** Whether the real glass may mount yet: false on the first render, as the page was drawn, then true once it is ready. */

@@ -44,7 +44,9 @@ const Spinner = () => (
 export function Playing() {
   const t = useCopy()
   const p = t.playing
-  const [step, setStep] = useState(0)
+  const [picked, setStep] = useState<number>()
+  const step = picked ?? 0
+  const entrance = picked === undefined ? '' : 'step-in'
   // The switches draw with a glass of their own, compiled when they first mount: only once the section comes near.
   const section = useRef<HTMLElement>(null)
   const [near, setNear] = useState(false)
@@ -112,8 +114,8 @@ export function Playing() {
           </div>
         </div>
         <div {...rise(2)} aria-live="polite" className="lg:col-span-4 lg:row-start-2 lg:self-end">
-          <p key={step} className="step-in display text-subtitle font-bold text-balance">{current.lead}</p>
-          <p key={`${step}-rest`} className="step-in mt-4 max-w-[42ch] text-soft">{current.rest}</p>
+          <p key={step} className={`${entrance} display text-subtitle font-bold text-balance`}>{current.lead}</p>
+          <p key={`${step}-rest`} className={`${entrance} mt-4 max-w-[42ch] text-soft`}>{current.rest}</p>
         </div>
       </div>
     </section>
