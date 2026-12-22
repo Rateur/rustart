@@ -105,6 +105,15 @@ const en = {
   save: 'Save',
   open: 'Open',
   passwordsDiffer: 'The two passwords differ',
+  // The keys a controller types with
+  keys: {
+    letters: ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+    symbols: ['@#&_-+=*/%', '.,;:!?\'"()', '[]{}<>|\\^~', '$€£éèêëàâä', 'çîïôöùûüñ`'],
+    upper: 'Capitals',
+    other: 'Symbols',
+    space: 'Space',
+    erase: 'Delete',
+  },
   // Playing
   launchedFor: (clock: string) => `Launched ${clock} ago. Rustart closes while you play and comes back when you’re done.`,
   clock: (minutes: number, seconds: number) => `${minutes} min ${String(seconds).padStart(2, '0')}`,
@@ -270,6 +279,14 @@ const fr: typeof en = {
   save: 'Valider',
   open: 'Ouvrir',
   passwordsDiffer: 'Les deux mots de passe diffèrent',
+  keys: {
+    ...en.keys,
+    letters: ['1234567890', 'azertyuiop', 'qsdfghjklm', 'wxcvbn'],
+    upper: 'Majuscules',
+    other: 'Symboles',
+    space: 'Espace',
+    erase: 'Supprimer',
+  },
   launchedFor: (clock) => `Lancé depuis ${clock}. Rustart se ferme pendant la partie et revient à la fin.`,
   clock: (minutes, seconds) => `${minutes} min ${String(seconds).padStart(2, '0')}`,
   quitGame: 'Quitter le jeu',

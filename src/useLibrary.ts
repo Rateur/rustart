@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react'
 
-import { library, loadGames, loadMeta, setFavorite, setHidden, type Game } from '@/backend'
+import { loadColors, loadGames, loadMeta, setFavorite, setHidden, type Game } from '@/backend'
 import { t } from '@/i18n'
 import { notify } from '@/notify'
 
 /** Most recently played first, then by name in the interface's language. */
 export const newest = (a: Game, b: Game) => b.lastPlayed - a.lastPlayed || a.name.localeCompare(b.name, t.locale)
 
-/** The games the screens share, the one shown, and what changes them. */
-export function useLibrary() {
+/** The games the screens share, the one shown, and what changes them. `library`: the games read at start. */
+export function useLibrary(library: Game[]) {
   const [games, setGames] = useState(library)
   // The hidden games, while they're open with the password.
   const [unlocked, setUnlocked] = useState<Game[] | null>(null)
@@ -41,8 +41,17 @@ export function useLibrary() {
     await setFavorite(picked, value)
     patch((one) => (one.id === picked.id ? { ...one, favorite: value } : one))
   }
-  // Genres come from the stores' catalogues after the library shows; the next read has them cached.
-  const addMeta = () => loadMeta().then((meta) => patch((one) => ({ ...one, ...meta[one.id] })))
+  // What would have kept the library waiting comes after it shows: the colours of art still to download, and genres from
+  // the stores' catalogues. The next read has both on disk. One at a time: each holds one of Rust's few workers while it
+  // downloads, and every return to the window asks again.
+  const adding = useRef(false)
+  const addRest = async () => {
+    if (adding.current) return
+    adding.current = true
+    const add = (found: Record<string, Partial<Game>>) => patch((one) => ({ ...one, ...found[one.id] }))
+    await Promise.allSettled([loadColors().then(add), loadMeta().then(add)])
+    adding.current = false
+  }
   // A game installed while Rustart was in the background shows up when it comes back to the front. One read at a
   // time: the window can get the focus twice in a row.
   const reading = useRef(false)
@@ -51,11 +60,11 @@ export function useLibrary() {
     reading.current = true
     try {
       setGames(await loadGames())
-      addMeta()
+      addRest()
     } finally {
       reading.current = false
     }
   }
 
-  return { games, unlocked, setUnlocked, game, select, hide, show, favorite, addMeta, refresh }
+  return { games, unlocked, setUnlocked, game, select, hide, show, favorite, addRest, refresh }
 }

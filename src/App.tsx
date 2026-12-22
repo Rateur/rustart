@@ -1,9 +1,11 @@
 import { Settings01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { lastSession, onSessionEnded, onUpdateInstalling, programs as runningPrograms, setClose, type Ended, type Game, type Palette, type Program } from '@/backend'
 import { Backdrop } from '@/components/Backdrop'
+import { LateGlass } from '@/components/LateGlass'
 import { GlassButton, setGlassTempo } from '@/components/liquid-glass'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import { PadHints } from '@/components/PadHints'
@@ -11,7 +13,7 @@ import { QuitButton } from '@/components/QuitButton'
 import { Tabs } from '@/components/Tabs'
 import { t } from '@/i18n'
 import { refreshGlass, setTint } from '@/glass'
-import { useNavigation } from '@/navigation'
+import { isPad, useNavigation } from '@/navigation'
 import { notify } from '@/notify'
 import { Home, NoGames } from '@/screens/Home'
 import { Launchers } from '@/screens/Launchers'
@@ -30,20 +32,22 @@ const TABS: Tab[] = ['home', 'library', 'launchers']
 /** Rustart's own colours, with no game at all; a game whose art can't be read gets Rust's `Palette::default`. */
 const INK: Palette = { deep: '#0B0B0F', c1: '#2A2A33', c2: '#1B1B22', s2: '#3A3A44', light: '#F4F1EA', mesh: ['#0b0b0f', '#4a2414', '#1d2233', '#2c1a12'] }
 
-export default function App() {
+export default function App({ library }: { library: Game[] }) {
   const [view, setView] = useState<View>('home')
-  const { games, unlocked, setUnlocked, game, select, hide, show, favorite, addMeta, refresh } = useLibrary()
+  const { games, unlocked, setUnlocked, game, select, hide, show, favorite, addRest, refresh } = useLibrary(library)
   const colors = game ?? INK
   const [programs, setPrograms] = useState<Program[]>([])
   const [quitOpen, setQuitOpen] = useState(false)
 
   // Nothing moves during a game: its screen only offers to quit it.
-  const pad = useNavigation({
-    onTab: () =>
+  const input = useNavigation({
+    onTab: (step) =>
       setView((now) => {
         if (now === 'playing') return now
-        // From Settings, which isn't a tab, indexOf gives -1: the next tab is the first.
-        return TABS[(TABS.indexOf(now as Tab) + 1) % TABS.length]
+        const at = TABS.indexOf(now as Tab)
+        // Settings isn't a tab: after it comes the first one, before it the last.
+        if (at < 0) return TABS.at(step > 0 ? 0 : -1)!
+        return TABS.at((at + step) % TABS.length)!
       }),
     // Back from the home screen offers to quit, as on a console; from anywhere else it goes home.
     onBack: () => {
@@ -51,7 +55,7 @@ export default function App() {
       else if (view !== 'playing') setView('home')
     },
     onMenu: () => {
-      if (view !== 'playing') setQuitOpen((open) => !open)
+      if (view !== 'playing') setQuitOpen(true)
     },
   })
 
@@ -65,8 +69,12 @@ export default function App() {
   }, [view])
 
   const open = (picked: Game) => {
-    select(picked)
-    setView('home')
+    flushSync(() => {
+      select(picked)
+      setView('home')
+    })
+    // The game is chosen: confirming again plays it.
+    document.querySelector<HTMLElement>('[data-play]')?.focus()
   }
   const refreshPrograms = () => runningPrograms().then(setPrograms)
   const toggleProgram = (program: Program, close: boolean) => {
@@ -84,7 +92,7 @@ export default function App() {
     }
     lastSession().then(report)
     refreshPrograms()
-    addMeta()
+    addRest()
     const listening = [onSessionEnded(report), onUpdateInstalling((version) => toast.info(t.updating(version)))]
     addEventListener('focus', refresh)
     return () => {
@@ -127,29 +135,33 @@ export default function App() {
       )}
       {view !== 'playing' && (
         <nav className="absolute inset-x-0 top-7 z-20 flex justify-center">
-          <Tabs
-            aria-label={t.navigation}
-            value={view}
-            onValueChange={(next) => setView(next as View)}
-            options={TABS.map((value) => ({ value, label: t[value] }))}
-          />
+          <LateGlass>
+            <Tabs
+              aria-label={t.navigation}
+              value={view}
+              onValueChange={(next) => setView(next as View)}
+              options={TABS.map((value) => ({ value, label: t[value] }))}
+            />
+          </LateGlass>
         </nav>
       )}
       {view !== 'playing' && (
         <div className="absolute top-7 right-gutter z-20 flex gap-3">
-          <GlassButton
-            size="lg"
-            data-glass-fill=""
-            className="w-12 bg-(--glass-tint)! px-0!"
-            icon={<HugeiconsIcon icon={Settings01Icon} />}
-            aria-label={t.settings}
-            aria-current={view === 'settings' ? 'page' : undefined}
-            onClick={() => setView('settings')}
-          />
-          <QuitButton open={quitOpen} onOpenChange={setQuitOpen} />
+          <LateGlass>
+            <GlassButton
+              size="lg"
+              data-glass-fill=""
+              className="w-12 bg-(--glass-tint)! px-0!"
+              icon={<HugeiconsIcon icon={Settings01Icon} />}
+              aria-label={t.settings}
+              aria-current={view === 'settings' ? 'page' : undefined}
+              onClick={() => setView('settings')}
+            />
+            <QuitButton open={quitOpen} onOpenChange={setQuitOpen} />
+          </LateGlass>
         </div>
       )}
-      {pad && view !== 'playing' && <PadHints />}
+      {isPad(input) && view !== 'playing' && <PadHints pad={input} />}
       <GlassToaster offset={96} aria-label={t.notifications} labels={{ less: t.showLess, clear: t.clearAll }} />
     </div>
   )

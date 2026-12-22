@@ -3,9 +3,11 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { useState } from 'react'
 
 import { art, launch, openFolder, type Game, type Program } from '@/backend'
+import { LateGlass } from '@/components/LateGlass'
 import { GlassActionButton, GlassButton } from '@/components/liquid-glass'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
 import { Toggle } from '@/components/Toggle'
+import { refreshPanel } from '@/glass'
 import { duration, lastPlayed, size, t } from '@/i18n'
 import { notify, report } from '@/notify'
 
@@ -47,72 +49,74 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
         <h1 className="display-title max-w-[15em] text-balance">{game.name}</h1>
         <p role="status" className="mt-3 text-xl text-white/85">{step || facts}</p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
-          {game.installed ? (
-            <>
-              <GlassActionButton
-                data-play=""
-                resetKey={game.id}
-                size="lg"
-                material="tinted"
-                className="bg-white text-[17px] text-black"
-                icon={<HugeiconsIcon icon={PlayIcon} />}
-                pendingLabel={t.preparing}
-                successLabel={t.started}
-                onAction={async () => {
-                  const refused = await launch(game).catch((error) => {
-                    report(error)
-                    throw error
-                  })
-                  setStep(t.openingWith(game.store))
-                  if (refused.length) notify('info', t.stillOpen(refused))
-                }}
-                sweep={{ from: 'center', colors: [game.deep, game.c1, game.s2, game.light], change: onPlaying }}
-              >
-                {t.play}
-              </GlassActionButton>
-              <Programs programs={programs} onChange={onProgram} onOpen={onPrograms} count={toClose.length} />
-              <GlassButton
-                size="lg"
-                material="tinted"
-                className="bg-(--glass-tint) text-[17px]"
-                icon={<HugeiconsIcon icon={hidden ? ViewIcon : ViewOffSlashIcon} />}
-                onClick={hidden ? onShow : onHide}
-              >
-                {hidden ? t.show : t.hide}
-              </GlassButton>
-              <GlassButton
-                size="lg"
-                material="tinted"
-                className="bg-(--glass-tint) text-[17px]"
-                icon={<HugeiconsIcon icon={StarIcon} />}
-                onClick={() => onFavorite(!game.favorite)}
-              >
-                {game.favorite ? t.removeFavorite : t.addFavorite}
-              </GlassButton>
-              {game.hasFolder && (
+          <LateGlass>
+            {game.installed ? (
+              <>
+                <GlassActionButton
+                  data-play=""
+                  resetKey={game.id}
+                  size="lg"
+                  material="tinted"
+                  className="bg-white text-[17px] text-black"
+                  icon={<HugeiconsIcon icon={PlayIcon} />}
+                  pendingLabel={t.preparing}
+                  successLabel={t.started}
+                  onAction={async () => {
+                    const refused = await launch(game).catch((error) => {
+                      report(error)
+                      throw error
+                    })
+                    setStep(t.openingWith(game.store))
+                    if (refused.length) notify('info', t.stillOpen(refused))
+                  }}
+                  sweep={{ from: 'center', colors: [game.deep, game.c1, game.s2, game.light], change: onPlaying }}
+                >
+                  {t.play}
+                </GlassActionButton>
+                <Programs programs={programs} onChange={onProgram} onOpen={onPrograms} count={toClose.length} />
                 <GlassButton
                   size="lg"
                   material="tinted"
                   className="bg-(--glass-tint) text-[17px]"
-                  icon={<HugeiconsIcon icon={FolderOpenIcon} />}
-                  onClick={() => openFolder(game).catch(report)}
+                  icon={<HugeiconsIcon icon={hidden ? ViewIcon : ViewOffSlashIcon} />}
+                  onClick={hidden ? onShow : onHide}
                 >
-                  {t.openFolder}
+                  {hidden ? t.show : t.hide}
                 </GlassButton>
-              )}
-            </>
-          ) : (
-            <GlassButton
-              data-play=""
-              size="lg"
-              material="tinted"
-              className="bg-white text-[17px] text-black"
-              icon={<HugeiconsIcon icon={CloudDownloadIcon} />}
-              onClick={() => notify('info', t.installHint(game.store, game.name))}
-            >
-              {t.installWith(game.store)}
-            </GlassButton>
-          )}
+                <GlassButton
+                  size="lg"
+                  material="tinted"
+                  className="bg-(--glass-tint) text-[17px]"
+                  icon={<HugeiconsIcon icon={StarIcon} />}
+                  onClick={() => onFavorite(!game.favorite)}
+                >
+                  {game.favorite ? t.removeFavorite : t.addFavorite}
+                </GlassButton>
+                {game.hasFolder && (
+                  <GlassButton
+                    size="lg"
+                    material="tinted"
+                    className="bg-(--glass-tint) text-[17px]"
+                    icon={<HugeiconsIcon icon={FolderOpenIcon} />}
+                    onClick={() => openFolder(game).catch(report)}
+                  >
+                    {t.openFolder}
+                  </GlassButton>
+                )}
+              </>
+            ) : (
+              <GlassButton
+                data-play=""
+                size="lg"
+                material="tinted"
+                className="bg-white text-[17px] text-black"
+                icon={<HugeiconsIcon icon={CloudDownloadIcon} />}
+                onClick={() => notify('info', t.installHint(game.store, game.name))}
+              >
+                {t.installWith(game.store)}
+              </GlassButton>
+            )}
+          </LateGlass>
         </div>
       </section>
 
@@ -120,11 +124,11 @@ export function Home({ game, games, hidden, onHide, onShow, onFavorite, onPick, 
         <h2 className="mb-3 text-[22px] font-semibold tracking-[-0.015em]">{t.continuePlaying}</h2>
         {/* The negative margin leaves room for the zoom and the focus ring. */}
         <div className="-m-3 flex gap-4 overflow-x-auto p-3 [scrollbar-width:none]">
-          {shelf.map((one, i) => (
+          {shelf.map((one) => (
             <button
               key={one.id}
               type="button"
-              data-first={i === 0 || undefined}
+              data-first={current(one) || undefined}
               aria-label={one.name}
               aria-current={current(one)}
               onFocus={() => onPick(one)}
@@ -145,13 +149,19 @@ type ProgramsProps = { programs: Program[]; onChange: (program: Program, close: 
 
 function Programs({ programs, onChange, onOpen, count }: ProgramsProps) {
   return (
-    <GlassPopover onOpenChange={(open) => open && onOpen()}>
+    <GlassPopover
+      onOpenChange={(open) => {
+        if (!open) return
+        onOpen()
+        refreshPanel()
+      }}
+    >
       <GlassPopoverTrigger data-glass-fill="" className="bg-(--glass-tint)! text-[17px]">{t.closes(count)}</GlassPopoverTrigger>
-      <GlassPopoverContent over="edge" side="top" className="w-[23rem] rounded-[30px] p-5">
+      <GlassPopoverContent over="edge" side="top" className="w-[23rem] rounded-[30px] p-5 [--room:var(--available-height)]">
         <GlassPopoverTitle className="text-lg">{t.closeTitle}</GlassPopoverTitle>
         <GlassPopoverDescription>{t.closeDescription}</GlassPopoverDescription>
         {/* Out to the panel's edges: the glass switches draw a little past their own box. */}
-        <ul className="-mx-5 my-3 max-h-[min(50vh,26rem)] overflow-x-hidden overflow-y-auto px-5 [scrollbar-width:thin]">
+        <ul className="-mx-5 my-3 max-h-[min(26rem,calc(var(--room)-11rem))] overflow-x-hidden overflow-y-auto px-5 [scrollbar-width:thin]">
           {programs.map((program) => (
             <li key={program.path} className="flex h-11 items-center gap-3 text-[15px]">
               <span className="min-w-0 flex-1 truncate font-medium">{program.name}</span>

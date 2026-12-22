@@ -30,7 +30,7 @@ use windows_sys::Win32::{
 
 use crate::{
     games::Found,
-    processes::{Process, ask_to_close, display_name, processes, wait_gone, windows_of_all},
+    processes::{Process, ask_to_close, display_name, open, processes, wait_gone, windows_of_all},
     store,
 };
 
@@ -229,9 +229,9 @@ fn is_java(path: &Path) -> bool {
         })
 }
 
-/// The game's processes: those running from its folder, and the Java processes started since its launch
+/// The game's processes among these: those running from its folder, and the Java processes started since its launch
 /// (Minecraft runs in a Java installed elsewhere).
-fn game_pids() -> HashSet<u32> {
+fn of_game(all: impl IntoIterator<Item = Process>) -> HashSet<u32> {
     let guard = session();
     let Some(session) = guard.as_ref() else {
         return HashSet::new();
@@ -243,8 +243,7 @@ fn game_pids() -> HashSet<u32> {
         }
         prefix
     });
-    processes()
-        .into_iter()
+    all.into_iter()
         .filter(|process| {
             folder
                 .as_ref()
@@ -255,16 +254,28 @@ fn game_pids() -> HashSet<u32> {
         .collect()
 }
 
+/// The game's processes, looked for among all those of the PC.
+fn game_pids() -> HashSet<u32> {
+    of_game(processes())
+}
+
 /// Follows the game: waits for it to start, closes the launcher's window once it runs, and when its last
 /// process ends, reopens the programs and brings the window back.
 fn watch(app: &AppHandle) {
     let launched = Instant::now();
     let mut started = None;
     let mut empty_polls = 0;
+    let mut pids = HashSet::new();
     loop {
         thread::sleep(POLL);
         let cancelled = session().as_ref().is_none_or(|session| session.cancelled);
-        let running = !game_pids().is_empty();
+        // While one of the game's known processes runs, only those are looked at: opening every process of the PC takes
+        // the processor from the game.
+        pids = of_game(pids.into_iter().filter_map(open));
+        if pids.is_empty() {
+            pids = game_pids();
+        }
+        let running = !pids.is_empty();
         match (started, running) {
             (None, true) => {
                 started = Some(Instant::now());
@@ -451,8 +462,10 @@ mod tests {
             .unwrap();
         thread::sleep(Duration::from_millis(500));
         assert!(game_pids().contains(&child.id()));
+        assert!(of_game(open(child.id())).contains(&child.id()));
         child.kill().unwrap();
         child.wait().unwrap();
+        assert!(of_game(open(child.id())).is_empty());
         assert!(game_pids().is_empty());
         *session() = None;
     }

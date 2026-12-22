@@ -11,10 +11,10 @@ Rustart is made for a controller from the couch, and works as well with a keyboa
 | Move | D-pad or left stick | Arrow keys |
 | Confirm | A | Enter |
 | Back; on the home screen, offers to quit | B | Escape |
-| Next tab | LB or RB | |
+| Previous or next tab | LB or RB | |
 | Quit Rustart (it asks first) | Menu | |
 
-The mouse works too. Moving it hides the controller’s focus; pressing a button brings it back.
+The mouse works too. Moving it hides the controller’s focus; pressing a button brings it back. To type a password or a search with a controller, confirm on the box: its keys open.
 
 ## Home
 

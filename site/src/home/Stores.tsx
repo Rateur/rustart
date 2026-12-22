@@ -4,7 +4,7 @@
 import { useState } from 'react'
 
 import { useCopy } from '../copy'
-import { art, cardHeight, games, STORES, type Game, type Store } from '../games'
+import { art, cardHeight, covers, games, STORES, type Game, type Store } from '../games'
 import { Logo } from '../logos'
 import { rise } from './rise'
 
@@ -27,6 +27,7 @@ function Stack({ of: list, className = '' }: { of: Game[]; className?: string })
           <img
             key={game.id}
             src={art(game, 'card')}
+            {...covers(game)}
             alt=""
             loading="lazy"
             width={450}
@@ -43,7 +44,8 @@ function Stack({ of: list, className = '' }: { of: Game[]; className?: string })
 export function Stores() {
   const t = useCopy()
   const s = t.stores
-  const [active, setActive] = useState<(typeof STORES)[number]>(STORES[0])
+  const [picked, setActive] = useState<(typeof STORES)[number]>()
+  const active = picked ?? STORES[0]
   return (
     <section id="stores" aria-labelledby="stores-title" className="deferred pt-section px-(--margin)">
       <div className="grid gap-x-10 gap-y-5 lg:grid-cols-12">
@@ -78,7 +80,7 @@ export function Stores() {
         </ul>
         <div className="hidden lg:col-span-4 lg:col-start-9 lg:block">
           <div className="sticky top-[12vh]">
-            <Stack key={active.key} of={of(active.store)} className="stack-in w-full" />
+            <Stack key={active.key} of={of(active.store)} className={`w-full ${picked ? 'stack-in' : ''}`} />
             <p className="mt-5 text-small text-soft">{of(active.store).map((game) => game.name).join(' · ')}</p>
           </div>
         </div>

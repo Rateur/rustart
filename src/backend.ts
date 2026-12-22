@@ -27,7 +27,8 @@ export type Settings = { language: 'fr' | 'en' | null; glass: boolean; autoUpdat
 export const settings = await invoke<Settings>('settings')
 /** The installed games that aren't hidden, most recently played first: read again whenever asked. */
 export const loadGames = () => invoke<Game[]>('games')
-export const library = await loadGames()
+/** The colours of the games whose art wasn't on this PC, once it is downloaded. */
+export const loadColors = () => invoke<Record<string, Palette>>('colors')
 /** Genres, asking the stores' catalogues for the games that don't have them on disk. */
 export const loadMeta = () => invoke<Record<string, { genres: string[] }>>('meta')
 
@@ -46,9 +47,9 @@ export const hasPassword = () => invoke<boolean>('has_password')
 export const unlock = (password: string) => invoke<Game[]>('unlock', { password })
 export const setHidden = (game: Game, hidden: boolean) => invoke('set_hidden', { id: game.id, hidden })
 
-/** `thumb`: the hero art, shrunk for thumbnails. Show it with `crossOrigin="anonymous"`: the glass reads its pixels,
+/** `thumb`: the hero art, shrunk for thumbnails; `card-small`: the cover, for most screens. Show it with `crossOrigin="anonymous"`: the glass reads its pixels,
  * and would otherwise fetch and decode a second copy. */
-export const art = (game: Game, kind: 'hero' | 'thumb' | 'card') => convertFileSrc(`${game.id}/${kind}`, 'art')
+export const art = (game: Game, kind: 'hero' | 'thumb' | 'card' | 'card-small') => convertFileSrc(`${game.id}/${kind}`, 'art')
 
 /** A program running now, and whether it's closed during games (Rust: `session::Program`). */
 export type Program = { path: string; name: string; memory: number; close: boolean }

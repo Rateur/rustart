@@ -1,12 +1,17 @@
+import { useState } from 'react'
+
 import { settings } from '@/backend'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
+import { glassReady } from '@/glass'
 
 type ToggleProps = { label: string; checked: boolean; onChange: (on: boolean) => void }
 
 /** An on/off switch, named for screen readers and the controller's focus. The glass switch is drawn in WebGL2, which
- * Rustart turns off with the liquid glass: then it is a plain switch of the same size. */
+ * Rustart turns off with the liquid glass: then, or until the glass is ready, it is a plain switch of the same size. */
 export function Toggle({ label, checked, onChange }: ToggleProps) {
-  if (!settings.glass)
+  // Chosen once: a switch that changed kind under a press would lose the focus.
+  const [glass] = useState(() => settings.glass && glassReady())
+  if (!glass)
     return (
       <button
         type="button"

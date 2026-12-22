@@ -1,14 +1,12 @@
 // The opening: the logo's panes come together (index.html), then the front pane becomes a window onto the
 // launcher and opens to the whole screen. It lasts as long as the loading, and never less than the logo needs.
 
-import { reducedMotion } from './motion'
+import { reducedMotion, wait } from './motion'
 
 const ASSEMBLED = 650 // ms: the panes and the play triangle are in place (index.html's delays and durations)
 const OPEN = 750 // ms: the window grows to the screen
 const PANE_RADIUS = 108 / 476 // corner radius over width, from the logo's construction
 const PATIENCE = 2500 // ms: the longest the logo waits for the launcher's art before it opens anyway
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Opens the launcher through the logo. Call once, after the first render. */
 export async function reveal() {

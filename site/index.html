@@ -10,15 +10,28 @@
 <link rel="icon" href="/icon-small.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<!--intro-->
 <script>
-  // Once per visit: not when coming from another page of the site, nor on a reload or a step back.
+  // What only the start of a visit does: not coming from another page of the site, nor a reload or a step back.
   try {
+    const html = document.documentElement
     const inside = document.referrer && new URL(document.referrer).origin === location.origin
     const again = performance.getEntriesByType('navigation')[0]?.type !== 'navigate'
-    if (inside || again) document.documentElement.dataset.intro = 'seen'
+    // The home page plays its opening.
+    if (inside || again) html.dataset.intro = 'seen'
+    // An English page opens in French where the browser prefers it to English. Never the other way: search engines read
+    // in English, and would lose the French pages. The language link stays on the site, so its choice holds.
+    // shortcut: a browser that sends no referrer at all is sent back to French, until the site may store a choice.
+    else if (html.lang === 'en' && navigator.languages.find((one) => /^(en|fr)\b/.test(one))?.startsWith('fr')) {
+      const french = document.querySelector('link[hreflang=fr]')
+      if (french) {
+        // Without a referrer, the French page is the start of the visit in turn: the opening plays there.
+        document.head.append(Object.assign(document.createElement('meta'), { name: 'referrer', content: 'no-referrer' }))
+        location.replace(new URL(french.href).pathname + location.search + location.hash)
+      }
+    }
   } catch {}
 </script>
+<!--intro-->
 <style>
   /* The opening, drawn from this file before any code arrives. The page is already drawn underneath it; the cover
      opens onto it through the front pane while the logo glides to its place in the header (the script below). */

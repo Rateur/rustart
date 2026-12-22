@@ -1,12 +1,12 @@
 //! Each game's genres, for the library's categories. GOG and Modrinth give them on disk; Steam and the Microsoft
 //! Store are asked once on their public catalogues, then kept in `meta.json` in the app's cache.
 
-use std::{collections::HashMap, path::Path, thread};
+use std::{collections::HashMap, path::Path};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{art::fetch_json, games::Found, store};
+use crate::{art::fetch_json, each, games::Found, store};
 
 #[derive(Serialize, Deserialize, Clone, Default, PartialEq, Debug)]
 pub struct Meta {
@@ -103,27 +103,14 @@ pub fn all(cache: &Path, games: &[Found], ask: bool) -> HashMap<String, Meta> {
         .filter(|game| ask && game.meta == Meta::default() && !known.contains_key(&game.id))
         .filter_map(|game| Some((&game.id, game.catalog.as_ref()?)))
         .collect();
-    for chunk in missing.chunks(CATALOGUE_AT_ONCE) {
-        let fetched: Vec<_> = thread::scope(|scope| {
-            let workers: Vec<_> = chunk
-                .iter()
-                .map(|(id, catalog)| {
-                    scope.spawn(move || {
-                        let meta = match catalog {
-                            Catalog::Steam(appid) => steam(appid),
-                            Catalog::Microsoft(id) => microsoft(id),
-                        };
-                        meta.map(|meta| ((*id).clone(), meta))
-                    })
-                })
-                .collect();
-            workers
-                .into_iter()
-                .filter_map(|worker| worker.join().ok().flatten())
-                .collect()
-        });
-        known.extend(fetched);
-    }
+    let fetched = each(&missing, CATALOGUE_AT_ONCE, |(id, catalog)| {
+        let meta = match catalog {
+            Catalog::Steam(appid) => steam(appid),
+            Catalog::Microsoft(id) => microsoft(id),
+        }?;
+        Some(((*id).clone(), meta))
+    });
+    known.extend(fetched.into_iter().flatten().flatten());
     if !missing.is_empty() {
         let _ = store::write(&file, &known);
     }

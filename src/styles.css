@@ -32,9 +32,16 @@ body { margin: 0; background: #06080d; color: #fff; overflow: clip; -webkit-font
 @keyframes hero-in { from { opacity: 0; } }
 .hero { animation: hero-in .5s ease-out; }
 
-/* The focus shows with a controller and the keyboard, not with the mouse. */
-.card:focus-visible, [data-pad] :focus:not(input), [data-pad] :has(> input:focus) { outline: 3px solid #fff; outline-offset: 4px; }
-[data-pad] * { cursor: none !important; }
+/* The focus shows with a controller and the keyboard, not with the mouse (navigation.ts). */
+:root:not([data-input='mouse']) :is(:focus:not(input), :has(> input:focus)) { outline: 3px solid #fff; outline-offset: 4px; }
+/* Its gap is black, so it still shows over pale art. In a layer: that is what wins over the glass's own !important. */
+@layer base {
+  :root:not([data-input='mouse']) :is(:focus:not(input), :has(> input:focus)) { box-shadow: 0 0 0 4px #000 !important; }
+}
+:root:is([data-input='xbox'], [data-input='playstation']) * { cursor: none !important; }
+
+/* A panel's text takes the tone of its glass. Drawn without glass, it would stay black on the dark panel. */
+[data-glass-popup][data-glass-off] { color: #fff; }
 
 @media (prefers-reduced-motion: reduce) {
   .hero { animation: none; }
