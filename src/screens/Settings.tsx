@@ -206,7 +206,8 @@ function Updates() {
         <Toggle label={t.autoUpdate} checked={auto} onChange={toggleAuto} />
       </Row>
       <Row label={t.version(current)}>
-        <GlassButton size="md" disabled={busy} onClick={found ? install : check}>
+        {/* Not disabled while busy: it would lose the focus, and a controller its place. */}
+        <GlassButton size="md" onClick={busy ? undefined : found ? install : check}>
           {found ? t.installVersion(found) : busy ? t.checking : t.checkNow}
         </GlassButton>
       </Row>

@@ -1,7 +1,8 @@
 //! The installed games, store by store. Each reader returns `None` when its store isn't installed.
 
 use std::{
-    env, fs,
+    env,
+    fs::{self, DirEntry},
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
@@ -13,7 +14,11 @@ use rusqlite::{Connection, OpenFlags};
 use serde_json::Value;
 use winreg::{RegKey, enums::*};
 
-use crate::meta::{Catalog, Meta, genres};
+use crate::{
+    each,
+    meta::{Catalog, Meta, genres},
+    system,
+};
 
 /// An image: the sharpest version to download, then the store's local copy.
 #[derive(Clone, Default)]
@@ -76,8 +81,10 @@ static READING: Mutex<()> = Mutex::new(());
 
 pub fn all() -> Vec<Found> {
     let _reading = READING.lock().unwrap_or_else(PoisonError::into_inner);
-    let mut games: Vec<Found> = [steam(), epic(), gog(), xbox(), modrinth()]
+    let stores: [fn() -> Option<Vec<Found>>; 5] = [steam, epic, gog, xbox, modrinth];
+    let mut games: Vec<Found> = each(&stores, stores.len(), |read| read())
         .into_iter()
+        .flatten()
         .flatten()
         .flatten()
         .filter(|game| !NOT_GAMES.contains(&game.id.as_str()))
@@ -122,9 +129,10 @@ fn steam_game(acf: &str, cache: &Path, steamapps: &Path) -> Option<Found> {
     let field = |key| values(acf, key).next();
     let appid = field("appid")?;
     let dir = cache.join(&appid);
+    let images = files(&dir);
     // The cache sometimes keeps the image in a subfolder named as on the CDN: the double-size version is there too.
     let art = |names: &[&str]| {
-        let local = find(&dir, names);
+        let local = newest(&images, names);
         let urls = match &local {
             Some(file) => vec![format!(
                 "{STEAM_CDN}/{appid}/{}",
@@ -342,12 +350,14 @@ fn xbox() -> Option<Vec<Found>> {
             .flatten()
             .filter_map(|entry| entry.file_name().into_string().ok())
             .collect();
-    let folders = ('C'..='Z').flat_map(|drive| {
-        fs::read_dir(format!(r"{drive}:\XboxGames"))
-            .into_iter()
-            .flatten()
-            .flatten()
-    });
+    let folders = ('C'..='Z')
+        .filter(|drive| !system::is_network(*drive))
+        .flat_map(|drive| {
+            fs::read_dir(format!(r"{drive}:\XboxGames"))
+                .into_iter()
+                .flatten()
+                .flatten()
+        });
     let games = folders.filter_map(|folder| {
         let content = folder.path().join("Content");
         let config = fs::read_to_string(content.join("MicrosoftGame.config")).ok()?;
@@ -517,28 +527,31 @@ fn attribute<'a>(xml: &'a str, tag: &str, name: &str) -> Option<&'a str> {
     Some(element[start + pattern.len()..].split_once('"')?.0)
 }
 
-/// The most recent file among these names, at any depth.
-fn find(dir: &Path, names: &[&str]) -> Option<PathBuf> {
-    files(dir)
-        .into_iter()
-        .filter(|path| {
-            path.file_name()
-                .and_then(|name| name.to_str())
+/// The most recent of these files that has one of these names.
+fn newest(files: &[DirEntry], names: &[&str]) -> Option<PathBuf> {
+    files
+        .iter()
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_str()
                 .is_some_and(|name| names.contains(&name))
         })
-        .max_by_key(|path| fs::metadata(path).and_then(|meta| meta.modified()).ok())
+        .max_by_key(|entry| entry.metadata().and_then(|meta| meta.modified()).ok())
+        .map(DirEntry::path)
 }
 
-fn files(dir: &Path) -> Vec<PathBuf> {
+/// Every file in a folder, at any depth. What an entry is and when it changed come with the listing: no file is opened.
+fn files(dir: &Path) -> Vec<DirEntry> {
     fs::read_dir(dir)
         .into_iter()
         .flatten()
         .flatten()
         .flat_map(|entry| {
-            if entry.path().is_dir() {
+            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
                 files(&entry.path())
             } else {
-                vec![entry.path()]
+                vec![entry]
             }
         })
         .collect()

@@ -33,6 +33,29 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// `work` on each item, `at_once` at a time, in the items' order; `None` where it panicked.
+fn each<T: Sync, R: Send>(
+    items: &[T],
+    at_once: usize,
+    work: impl Fn(&T) -> R + Sync,
+) -> Vec<Option<R>> {
+    items
+        .chunks(at_once)
+        .flat_map(|chunk| {
+            thread::scope(|scope| {
+                let workers: Vec<_> = chunk
+                    .iter()
+                    .map(|item| scope.spawn(|| work(item)))
+                    .collect();
+                workers
+                    .into_iter()
+                    .map(|worker| worker.join().ok())
+                    .collect::<Vec<_>>()
+            })
+        })
+        .collect()
+}
+
 /// What the last read of the stores found.
 #[derive(Default)]
 struct Library {
@@ -102,40 +125,58 @@ fn cache(app: &AppHandle) -> Option<PathBuf> {
     Some(dir)
 }
 
-/// The colours of a game's hero art, from the local image when there is one: nothing to download to show the list.
-fn palette_of(game: &Found, cache: Option<&Path>) -> Option<palette::Palette> {
-    let file = game
-        .hero
-        .local
-        .clone()
-        .or_else(|| art::file(cache?, &format!("{}-hero", game.id), &game.hero))?;
-    // Read from a 64 px copy kept in the cache: the full art is decoded once, not at each read.
-    let small = match cache {
-        Some(cache) => art::sized(cache, file, 64),
-        None => file,
-    };
-    palette::palette_of(&small)
+/// The name a game's hero art is cached under.
+fn hero_name(game: &Found) -> String {
+    format!("{}-hero", game.id)
 }
 
-/// One palette per game, read in parallel; a game whose art can't be read gets the default one.
-fn palettes(found: &[Found], cache: Option<&Path>) -> Vec<palette::Palette> {
-    thread::scope(|scope| {
-        let workers: Vec<_> = found
-            .iter()
-            .map(|game| scope.spawn(move || palette_of(game, cache)))
-            .collect();
-        workers
-            .into_iter()
-            .map(|worker| worker.join().ok().flatten().unwrap_or_default())
-            .collect()
+/// The colours of an image, read from a 64 px copy kept in the cache: the full art is decoded once, not at each read.
+fn palette_in(file: PathBuf, cache: &Path) -> Option<palette::Palette> {
+    palette::palette_of(&art::sized(cache, file, 64))
+}
+
+/// How many images are read, or downloaded, at once for their colours: each one takes up to 18 MB while it is decoded.
+const IMAGES_AT_ONCE: usize = 8;
+
+/// The colours of the games whose store keeps no art on this PC. `games` gives the default ones to those not downloaded
+/// yet, so the library never waits for a download; the page asks for these once it shows.
+#[tauri::command(async)]
+fn colors(app: AppHandle) -> HashMap<String, palette::Palette> {
+    let Some(cache) = cache(&app) else {
+        return HashMap::new();
+    };
+    let remote: Vec<Found> = lock(&LIBRARY)
+        .found
+        .values()
+        .filter(|game| game.hero.local.is_none())
+        .cloned()
+        .collect();
+    let colors: HashMap<String, palette::Palette> = each(&remote, IMAGES_AT_ONCE, |game| {
+        let file = art::file(&cache, &hero_name(game), &game.hero)?;
+        Some((game.id.clone(), palette_in(file, &cache)?))
     })
+    .into_iter()
+    .flatten()
+    .flatten()
+    .collect();
+    // The hidden games are given from this list, once unlocked.
+    for game in &mut lock(&LIBRARY).list {
+        if let Some(palette) = colors.get(&game.id) {
+            game.palette = palette.clone();
+        }
+    }
+    colors
 }
 
 #[tauri::command(async)]
 fn games(app: AppHandle) -> Vec<Game> {
     let found = games::all();
     let cache = cache(&app);
-    let palettes = palettes(&found, cache.as_deref());
+    // A game whose art isn't there yet, or can't be read, gets the default colours: nothing is downloaded here.
+    let palettes = each(&found, IMAGES_AT_ONCE, |game| {
+        let cache = cache.as_deref()?;
+        palette_in(art::on_disk(cache, &hero_name(game), &game.hero)?, cache)
+    });
     let settings = settings::load(&app);
     let played = history::minutes(&app);
     // Only what's on disk or already cached: the catalogues are asked by `meta`, after the library shows.
@@ -145,7 +186,11 @@ fn games(app: AppHandle) -> Vec<Game> {
         .unwrap_or_default();
     let list: Vec<Game> = found
         .iter()
-        .zip(palettes)
+        .zip(
+            palettes
+                .into_iter()
+                .map(|one| one.flatten().unwrap_or_default()),
+        )
         .map(|(game, palette)| {
             Game::new(
                 game,
@@ -358,12 +403,13 @@ fn set_close(app: AppHandle, path: String, close: bool) -> Result<(), String> {
     })
 }
 
-/// What `art://<id>/<kind>` asks for: the hero art (fullscreen), the same as a thumbnail, or the cover.
+/// What `art://<id>/<kind>` asks for: the hero art (fullscreen), the same as a thumbnail, or the cover in its two sizes.
 #[derive(Clone, Copy)]
 enum Kind {
     Hero,
     Thumb,
     Card,
+    SmallCard,
 }
 
 impl Kind {
@@ -372,6 +418,7 @@ impl Kind {
             "hero" => Some(Kind::Hero),
             "thumb" => Some(Kind::Thumb),
             "card" => Some(Kind::Card),
+            "card-small" => Some(Kind::SmallCard),
             _ => None,
         }
     }
@@ -380,16 +427,18 @@ impl Kind {
     fn source(self, game: &Found) -> (&'static str, Art) {
         match self {
             Kind::Hero | Kind::Thumb => ("hero", game.hero.clone()),
-            Kind::Card => ("card", game.card.clone()),
+            Kind::Card | Kind::SmallCard => ("card", game.card.clone()),
         }
     }
 
-    /// The width served: twice the largest size shown, to stay sharp on a 200 % screen.
+    /// The width served: twice the largest size shown, to stay sharp on a 200 % screen. The page takes the small cover
+    /// where it is enough (Library.tsx gives both widths).
     fn width(self) -> Option<u32> {
         match self {
             Kind::Hero => None,
             Kind::Thumb => Some(1280),
             Kind::Card => Some(600),
+            Kind::SmallCard => Some(340),
         }
     }
 }
@@ -455,6 +504,7 @@ pub fn run() {
             settings,
             set_close,
             meta,
+            colors,
             set_favorite,
             open_folder,
             launchers,

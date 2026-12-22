@@ -55,7 +55,8 @@ pub fn processes() -> Vec<Process> {
     list
 }
 
-fn open(pid: u32) -> Option<Process> {
+/// This process, unless it ended or doesn't open.
+pub fn open(pid: u32) -> Option<Process> {
     // SAFETY: the handle is checked for null and closed once below; the buffers are as long as they are said to be.
     let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
     if handle.is_null() {
@@ -119,10 +120,9 @@ pub fn ask_to_close(pids: &HashSet<u32>) {
 }
 
 fn alive(pids: &HashSet<u32>) -> HashSet<u32> {
-    processes()
-        .into_iter()
-        .map(|process| process.pid)
-        .filter(|pid| pids.contains(pid))
+    pids.iter()
+        .copied()
+        .filter(|pid| open(*pid).is_some())
         .collect()
 }
 

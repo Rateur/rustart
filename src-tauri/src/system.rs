@@ -13,6 +13,7 @@ use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const DRIVE_FIXED: u32 = 3;
+const DRIVE_REMOTE: u32 = 4;
 
 /// What the account's Run key starts: this Rustart, quoted.
 fn this_exe() -> Result<String, String> {
@@ -109,6 +110,13 @@ pub fn drives() -> Vec<Drive> {
             })
         })
         .collect()
+}
+
+/// Whether a drive is a network one: with its server away, just looking for a folder there takes 20 seconds.
+pub fn is_network(letter: char) -> bool {
+    let root = wide(&format!("{letter}:\\"));
+    // SAFETY: `root` is a NUL-terminated wide string that outlives the call, which asks the drive for nothing.
+    unsafe { GetDriveTypeW(root.as_ptr()) == DRIVE_REMOTE }
 }
 
 /// The drive a folder is on, as `drives` names it: `D:` for `D:\Games` and for `\\?\D:\Games`.

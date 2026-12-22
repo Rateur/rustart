@@ -33,10 +33,10 @@ The installer isn't signed yet. Your browser may hold it as rarely downloaded: k
 | Move | D-pad or left stick | Arrow keys |
 | Confirm | A | Enter |
 | Back; on the home screen, offers to quit | B | Escape |
-| Next tab | LB or RB | |
+| Previous or next tab | LB or RB | |
 | Quit Rustart (it asks first) | Menu | |
 
-The mouse works too. Moving it hides the controller's focus; pressing a button brings it back.
+The mouse works too. Moving it hides the controller's focus; pressing a button brings it back. To type a password or a search with a controller, confirm on the box: its keys open.
 
 - **Home** shows the game you pick on the shelf. **Play** launches it through its store; **Programs to close** lists what runs on your PC, heaviest first, so you choose what closes while you play.
 - **Library** holds every game, with your favourites and, behind a password, your hidden games. Filter it by store or genre, sort it by name, playtime or last played, or search it.

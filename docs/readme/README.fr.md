@@ -33,10 +33,10 @@ L'installateur n'est pas encore signé. Ton navigateur peut le bloquer comme rar
 | Se déplacer | Croix ou stick gauche | Flèches |
 | Valider | A | Entrée |
 | Revenir ; sur l'accueil, propose de quitter | B | Échap |
-| Onglet suivant | LB ou RB | |
+| Onglet précédent ou suivant | LB ou RB | |
 | Quitter Rustart (il demande d'abord) | Menu | |
 
-La souris marche aussi. La bouger cache le repère de la manette ; un bouton de la manette le fait revenir.
+La souris marche aussi. La bouger cache le repère de la manette ; un bouton de la manette le fait revenir. Pour taper un mot de passe ou une recherche à la manette, valide sur le champ : ses touches s'ouvrent.
 
 - **Accueil** montre le jeu que tu choisis en bas de l'écran. **Jouer** le lance par son launcher ; **Programmes à fermer** liste ce qui tourne sur ton PC, du plus gourmand au plus léger, pour choisir ce qui se ferme pendant que tu joues.
 - **Bibliothèque** contient tous tes jeux, avec tes favoris et, derrière un mot de passe, tes jeux masqués. Filtre-la par launcher ou par genre, trie-la par nom, temps de jeu ou dernière partie, ou cherche dedans.

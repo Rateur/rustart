@@ -171,7 +171,8 @@ html:has(.search[open]) { overflow: hidden; }
 @keyframes hero-in { from { opacity: 0; } }
 .hero { animation: hero-in .5s ease-out; }
 
-/* A new step, a new detail: it settles in place. */
+/* A new step, a new detail: it settles in place. Only once the visitor picks one: in a section not drawn yet
+   (`deferred`), an entrance waits without end, and the page draws at every frame meanwhile. */
 @keyframes step-in { from { opacity: 0; translate: 0 8px; } }
 .step-in { animation: step-in .32s var(--ease-glide) both; }
 .step-in + .step-in { animation-delay: 50ms; }
@@ -180,6 +181,8 @@ html:has(.search[open]) { overflow: hidden; }
 .stack-in img { animation: pane-forward .42s var(--ease-glide) both; }
 .stack-in img:nth-child(2) { animation-delay: 50ms; }
 .stack-in img:nth-child(3) { animation-delay: 100ms; }
+/* The launch picture's spinner, while another picture shows (Playing.tsx): unseen, it would still turn. */
+[inert][aria-hidden='true'] [data-glass-spin] { animation: none !important; }
 
 
 /* The documentation's sidebar and tiles. */

@@ -11,10 +11,10 @@ Rustart est fait pour une manette depuis le canapé, et marche aussi bien au cla
 | Se déplacer | Croix ou stick gauche | Flèches |
 | Valider | A | Entrée |
 | Revenir ; sur l’accueil, propose de quitter | B | Échap |
-| Onglet suivant | LB ou RB | |
+| Onglet précédent ou suivant | LB ou RB | |
 | Quitter Rustart (il demande d’abord) | Menu | |
 
-La souris marche aussi. La bouger cache le repère de la manette ; un bouton de la manette le fait revenir.
+La souris marche aussi. La bouger cache le repère de la manette ; un bouton de la manette le fait revenir. Pour taper un mot de passe ou une recherche à la manette, valide sur le champ : ses touches s’ouvrent.
 
 ## Accueil
 

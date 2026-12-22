@@ -1,6 +1,6 @@
 [package]
 name = "rustart"
-version = "0.1.0"
+version = "0.1.1"
 description = "A universal game launcher for Windows"
 authors = ["Rateur"]
 license = "MIT"

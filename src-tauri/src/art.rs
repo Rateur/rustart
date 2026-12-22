@@ -1,21 +1,29 @@
 //! Each game's artwork: downloaded once into the app's cache and served at the size needed.
 
 use std::{
+    collections::HashMap,
     fs,
     hash::{DefaultHasher, Hash, Hasher},
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::{
+        Arc, LazyLock, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
 use serde_json::Value;
 use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
-use crate::games::{Art, Remote};
+use crate::{
+    games::{Art, Remote},
+    lock,
+};
 
-/// The file to show: the sharp version already cached, else downloaded now, else the store's local copy.
-pub fn file(cache: &Path, name: &str, art: &Art) -> Option<PathBuf> {
+/// Where the sharp version of an image is kept. The name follows the source: when a store changes its art, the new one
+/// is downloaded.
+fn kept(cache: &Path, name: &str, art: &Art) -> PathBuf {
     let name: String = name
         .chars()
         .map(|c| {
@@ -26,20 +34,39 @@ pub fn file(cache: &Path, name: &str, art: &Art) -> Option<PathBuf> {
             }
         })
         .collect();
-    // The name follows the source: when a store changes its art, the new one is downloaded.
-    let found = match &art.remote {
-        Remote::Urls(urls) => fetch(&cache.join(format!("{name}-{:016x}", hash(urls))), || {
-            urls.clone()
-        }),
-        Remote::Store { id, hero } => fetch(&cache.join(format!("{name}-{id}")), || {
-            store_image(id, *hero).into_iter().collect()
-        }),
-    };
-    found.or_else(|| art.local.clone())
+    match &art.remote {
+        Remote::Urls(urls) => cache.join(format!("{name}-{:016x}", hash(urls))),
+        Remote::Store { id, .. } => cache.join(format!("{name}-{id}")),
+    }
 }
+
+/// The file to show, if it is on this PC already: the store's own copy, else the one downloaded before.
+pub fn on_disk(cache: &Path, name: &str, art: &Art) -> Option<PathBuf> {
+    art.local
+        .clone()
+        .or_else(|| Some(kept(cache, name, art)).filter(|file| file.is_file()))
+}
+
+/// The file to show: the sharp version already cached, else downloaded now, else the store's local copy.
+pub fn file(cache: &Path, name: &str, art: &Art) -> Option<PathBuf> {
+    fetch(&kept(cache, name, art), || match &art.remote {
+        Remote::Urls(urls) => urls.clone(),
+        Remote::Store { id, hero } => store_image(id, *hero).into_iter().collect(),
+    })
+    .or_else(|| art.local.clone())
+}
+
+/// The downloads under way, by file: the page and the colours want the same art together, and it comes down once.
+static FETCHING: LazyLock<Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>> =
+    LazyLock::new(Default::default);
 
 /// `urls` is only called when the image is missing from the cache.
 fn fetch(file: &Path, urls: impl FnOnce() -> Vec<String>) -> Option<PathBuf> {
+    let turn = lock(&FETCHING)
+        .entry(file.to_path_buf())
+        .or_default()
+        .clone();
+    let _turn = lock(&turn);
     if file.is_file() {
         return Some(file.to_path_buf());
     }
