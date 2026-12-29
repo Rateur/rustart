@@ -145,21 +145,23 @@ fn part(file: &Path) -> PathBuf {
     ))
 }
 
-/// `Some(false)`: the image doesn't exist. `None`: no network, try again later.
+/// `Some(false)`: the image doesn't exist. `None`: no network, try again later. curl hands the image over and Rustart
+/// writes it: in the Microsoft Store's package, the app's folders are the package's own, and curl, a program outside
+/// it, may not see them.
 fn download(url: &str, to: &Path) -> Option<bool> {
-    let part = part(to);
     let out = curl()
-        .args(["-sL", "--max-time", "30", "-w", "%{http_code}", "-o"])
-        .arg(&part)
-        .arg(url)
+        .args(["-sL", "--max-time", "30", "-w", "%{http_code}", url])
         .output()
         .ok()?;
-    let code = String::from_utf8_lossy(&out.stdout).into_owned();
-    if code == "200" && fs::rename(&part, to).is_ok() {
-        return Some(true);
+    // The status comes right after the image, in three digits.
+    let (image, code) = out.stdout.split_last_chunk::<3>()?;
+    if code == b"200" && out.status.success() {
+        let part = part(to);
+        let saved = fs::write(&part, image).is_ok() && fs::rename(&part, to).is_ok();
+        let _ = fs::remove_file(&part);
+        return saved.then_some(true);
     }
-    let _ = fs::remove_file(&part);
-    code.starts_with('4').then_some(false)
+    (code[0] == b'4').then_some(false)
 }
 
 /// The curl that ships with Windows, without a console window.

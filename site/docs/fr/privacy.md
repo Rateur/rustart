@@ -15,7 +15,7 @@ Les fichiers que chaque launcher garde sur les jeux qu’il a installés : les d
 
 - Les illustrations de chaque jeu, aux serveurs de son launcher.
 - Les genres des jeux Steam et Microsoft Store, une fois par jeu, à leurs catalogues publics.
-- La dernière version, à GitHub, une fois au démarrage. Les [réglages](../settings/#mises-a-jour) peuvent le couper.
+- La dernière version, à GitHub, une fois au démarrage. Les [réglages](../settings/#mises-a-jour) peuvent le couper. Un Rustart venu du Microsoft Store ne demande rien.
 
 Ces serveurs voient ton adresse IP, comme pour tout téléchargement.
 

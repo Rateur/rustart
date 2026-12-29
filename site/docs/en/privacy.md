@@ -15,7 +15,7 @@ The files each store keeps about the games it installed: Steam’s library folde
 
 - Each game’s artwork, from its store’s servers.
 - The genres of Steam and Microsoft Store games, once per game, from their public catalogues.
-- The latest version, from GitHub, once at start. The [settings](../settings/#updates) can turn it off.
+- The latest version, from GitHub, once at start. The [settings](../settings/#updates) can turn it off. A Rustart from the Microsoft Store never asks.
 
 These servers see your IP address, as with any download.
 

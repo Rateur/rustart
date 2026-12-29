@@ -338,6 +338,12 @@ fn autostart(app: AppHandle) -> bool {
     system::autostart(&app.config().identifier)
 }
 
+/// Whether the Microsoft Store installed this Rustart, and updates it.
+#[tauri::command(async)]
+fn from_store() -> bool {
+    system::packaged()
+}
+
 #[tauri::command(async)]
 fn set_autostart(app: AppHandle, on: bool) -> Result<(), String> {
     system::set_autostart(&app.config().identifier, on)
@@ -515,6 +521,7 @@ pub fn run() {
             set_auto_update,
             autostart,
             set_autostart,
+            from_store,
             storage,
             quit,
             open_link,

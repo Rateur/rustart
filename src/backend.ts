@@ -76,6 +76,8 @@ export const setGlass = (glass: boolean) => invoke('set_glass', { glass }).then(
 export const setAutoUpdate = (on: boolean) => invoke('set_auto_update', { on }).then(() => void (settings.autoUpdate = on))
 export const autostart = () => invoke<boolean>('autostart')
 export const setAutostart = (on: boolean) => invoke('set_autostart', { on })
+/** Whether the Microsoft Store installed this Rustart, and updates it. */
+export const fromStore = () => invoke<boolean>('from_store')
 
 /** A fixed drive with its space and the games on it, biggest first (Rust: `DriveUse`). */
 export type Drive = { letter: string; label: string; free: number; total: number; games: { id: string; name: string; size: number | null }[] }

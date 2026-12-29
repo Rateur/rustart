@@ -6,14 +6,56 @@ use std::{
 };
 
 use serde::Serialize;
-use windows_sys::Win32::Storage::FileSystem::{
-    GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW,
+use windows::ApplicationModel::{StartupTask, StartupTaskState};
+use windows_sys::Win32::{
+    Foundation::APPMODEL_ERROR_NO_PACKAGE,
+    Storage::{
+        FileSystem::{GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW},
+        Packaging::Appx::GetCurrentPackageFullName,
+    },
 };
 use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const DRIVE_FIXED: u32 = 3;
 const DRIVE_REMOTE: u32 = 4;
+
+/// Whether the Microsoft Store installed this Rustart: the same exe inside a package (src-tauri/store). The Store then
+/// updates it, and a startup task starts it with Windows: a package's writes to the registry stay in the package, so
+/// the Run key would do nothing.
+pub fn packaged() -> bool {
+    let mut length = 0;
+    // SAFETY: with a length of 0 and no buffer, Windows only writes the length it would need.
+    let answer = unsafe { GetCurrentPackageFullName(&mut length, std::ptr::null_mut()) };
+    answer != APPMODEL_ERROR_NO_PACKAGE
+}
+
+/// The package's startup task, by its `TaskId` in src-tauri/store/AppxManifest.xml.
+fn startup_task() -> windows::core::Result<StartupTask> {
+    StartupTask::GetAsync(&"Rustart".into())?.join()
+}
+
+fn starts(state: StartupTaskState) -> bool {
+    state == StartupTaskState::Enabled || state == StartupTaskState::EnabledByPolicy
+}
+
+fn set_startup_task(on: bool) -> Result<(), String> {
+    let set = || {
+        let task = startup_task()?;
+        if on {
+            task.RequestEnableAsync()?.join()
+        } else {
+            task.Disable()?;
+            task.State()
+        }
+    };
+    let state = set().map_err(|error: windows::core::Error| error.to_string())?;
+    // Turned off in Task Manager, only the user can turn it on again, there.
+    if on && !starts(state) {
+        return Err("startup-off".into());
+    }
+    Ok(())
+}
 
 /// What the account's Run key starts: this Rustart, quoted.
 fn this_exe() -> Result<String, String> {
@@ -24,6 +66,11 @@ fn this_exe() -> Result<String, String> {
 /// Whether this Rustart opens when the user signs in to Windows: its line in the account's Run key, named after the
 /// app's identifier, no admin needed. The uninstaller removes it (src-tauri/windows/hooks.nsh).
 pub fn autostart(name: &str) -> bool {
+    if packaged() {
+        return startup_task()
+            .and_then(|task| task.State())
+            .is_ok_and(starts);
+    }
     let line = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey(RUN)
         .and_then(|run| run.get_value::<String, _>(name));
@@ -31,6 +78,9 @@ pub fn autostart(name: &str) -> bool {
 }
 
 pub fn set_autostart(name: &str, on: bool) -> Result<(), String> {
+    if packaged() {
+        return set_startup_task(on);
+    }
     let (run, _) = RegKey::predef(HKEY_CURRENT_USER)
         .create_subkey(RUN)
         .map_err(|error| error.to_string())?;
@@ -166,6 +216,11 @@ pub fn by_drive(drives: Vec<Drive>, games: &[(Stored, PathBuf)]) -> Vec<DriveUse
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_test_runs_from_no_package() {
+        assert!(!packaged());
+    }
 
     #[test]
     fn reads_the_system_drive() {
