@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Microsoft Store package. pack.ps1 fills in {VERSION}; the identity comes from Partner Center (Product identity). -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop rescap">
+  <Identity Name="Rateur.Rustart" Publisher="CN=Rateur" Version="{VERSION}" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Rustart</DisplayName>
+    <PublisherDisplayName>Rateur</PublisherDisplayName>
+    <Logo>assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+    <Resource Language="fr-fr" />
+  </Resources>
+  <Applications>
+    <Application Id="Rustart" Executable="Rustart.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Rustart"
+        Description="Every game on your PC in one fullscreen window you drive with a controller."
+        BackgroundColor="transparent"
+        Square150x150Logo="assets\Square150x150Logo.png"
+        Square44x44Logo="assets\Square44x44Logo.png" />
+      <!-- Rustart's settings turn it on; Task Manager can turn it off too (src-tauri/src/system.rs). -->
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="Rustart.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="Rustart" Enabled="false" DisplayName="Rustart" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

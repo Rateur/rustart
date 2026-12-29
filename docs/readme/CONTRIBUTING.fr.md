@@ -58,7 +58,8 @@ Rustart s'ouvre en plein écran avec les jeux installés sur ton PC. Alt+F4 le f
 - `src-tauri/src/history.rs` garde le temps de jeu, jeu par jeu.
 - `src-tauri/src/settings.rs` et `src-tauri/src/hidden.rs` gardent les choix de l'utilisateur, et les jeux masqués avec l'empreinte de leur mot de passe ; `src-tauri/src/store.rs` écrit ces fichiers sans risque de les abîmer.
 - `src-tauri/src/system.rs` demande à Windows ce qui n'est pas un jeu : démarrer avec Windows, l'espace des disques.
-- `src-tauri/src/updates.rs` demande à GitHub s'il y a un Rustart plus récent et l'installe.
+- `src-tauri/src/updates.rs` demande à GitHub s'il y a un Rustart plus récent et l'installe, sauf si celui-ci vient du Microsoft Store, qui le met à jour.
+- `src-tauri/store/` contient le paquet du Microsoft Store : son manifeste, ses icônes, et `pack.ps1`, qui construit le `.msix`.
 
 ## Ce que la navigation attend de la page
 

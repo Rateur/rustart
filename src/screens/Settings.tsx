@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 
 import changelogEn from '../../CHANGELOG.md?raw'
 import changelogFr from '../../docs/readme/CHANGELOG.fr.md?raw'
-import { autostart, changePassword, hasPassword, openLink, setAutostart, setAutoUpdate, setGlass, setLanguage, settings, storage, updateCheck, updateInstall, version, type Drive, type Palette } from '@/backend'
+import { autostart, changePassword, fromStore, hasPassword, openLink, setAutostart, setAutoUpdate, setGlass, setLanguage, settings, storage, updateCheck, updateInstall, version, type Drive, type Palette } from '@/backend'
 import { GlassButton } from '@/components/liquid-glass'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { toast } from '@/components/liquid-glass/glass-toast'
@@ -181,7 +181,12 @@ function Updates() {
   // The newer version found by "Check": the same button then installs it.
   const [found, setFound] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  useEffect(() => void version().then(setCurrent), [])
+  // Unknown at first: neither the switch nor the button shows before Rust says who updates this Rustart.
+  const [store, setStore] = useState<boolean>()
+  useEffect(() => {
+    void version().then(setCurrent)
+    void fromStore().then(setStore)
+  }, [])
   const check = async () => {
     setBusy(true)
     try {
@@ -202,14 +207,18 @@ function Updates() {
   }
   return (
     <Section title={t.updates}>
-      <Row label={t.autoUpdate} hint={t.autoUpdateHint}>
-        <Toggle label={t.autoUpdate} checked={auto} onChange={toggleAuto} />
-      </Row>
-      <Row label={t.version(current)}>
+      {store === false && (
+        <Row label={t.autoUpdate} hint={t.autoUpdateHint}>
+          <Toggle label={t.autoUpdate} checked={auto} onChange={toggleAuto} />
+        </Row>
+      )}
+      <Row label={t.version(current)} hint={store ? t.storeUpdates : undefined}>
         {/* Not disabled while busy: it would lose the focus, and a controller its place. */}
-        <GlassButton size="md" onClick={busy ? undefined : found ? install : check}>
-          {found ? t.installVersion(found) : busy ? t.checking : t.checkNow}
-        </GlassButton>
+        {store === false && (
+          <GlassButton size="md" onClick={busy ? undefined : found ? install : check}>
+            {found ? t.installVersion(found) : busy ? t.checking : t.checkNow}
+          </GlassButton>
+        )}
       </Row>
       <div>
         <h3 className="mb-2 text-[17px] font-semibold">{t.changelog}</h3>

@@ -37,6 +37,8 @@ Chaque disque, avec sa place libre et les jeux qu’il contient.
 
 Chaque mise à jour est vérifiée avec la signature de Rustart avant de s’installer. Une mise à jour ne s’installe jamais pendant une partie, et une version de développement ne se met pas à jour.
 
+Installé depuis le Microsoft Store, Rustart est mis à jour par le Store : il ne demande rien à GitHub, et cette section n’a ni le réglage ni le bouton.
+
 La version que tu utilises s’affiche ici, avec **Nouveautés** : les changements de chaque version.
 
 ## À propos

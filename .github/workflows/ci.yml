@@ -60,3 +60,39 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+
+  # Packing checks the Microsoft Store manifest on every change, and the package can be tried from the run's page.
+  store:
+    name: Store package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+          key: release
+          save-if: ${{ github.event_name == 'push' }}
+      - run: npm run tauri build -- --no-bundle
+      - run: src-tauri/store/pack.ps1
+        shell: pwsh
+      # The Store refuses an app that doesn't start from its package.
+      - name: Start Rustart from its package
+        shell: pwsh
+        run: |
+          $unlock = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
+          New-Item $unlock -Force | Out-Null
+          Set-ItemProperty $unlock AllowDevelopmentWithoutDevLicense 1 -Type DWord
+          Add-AppxPackage -Register src-tauri/target/store/layout/AppxManifest.xml
+          $family = (Get-AppxPackage Rateur.Rustart).PackageFamilyName
+          Start-Process "shell:AppsFolder\$family!Rustart"
+          Start-Sleep 20
+          $running = Get-Process Rustart -ErrorAction SilentlyContinue
+          if (-not $running) { throw 'Rustart stopped, or never started.' }
+          if ($running[0].Path -notlike '*\store\layout\*') { throw "Started from $($running[0].Path)" }
+          Get-ChildItem "$env:LOCALAPPDATA\Packages\$family\LocalCache" -Recurse -Depth 3 | Select-Object -ExpandProperty FullName

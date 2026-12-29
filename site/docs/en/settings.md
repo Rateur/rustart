@@ -37,6 +37,8 @@ Each drive, with its free space and the games it holds.
 
 Every update is checked against Rustart’s signature before it installs. An update never installs during a game, and a development build doesn’t update itself.
 
+Installed from the Microsoft Store, Rustart is updated by the Store: it never asks GitHub, and this section has neither the setting nor the button.
+
 The version you run is shown here, with **What’s new**: the changes of each version.
 
 ## About

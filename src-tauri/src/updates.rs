@@ -2,14 +2,15 @@
 //! update's installer is checked against the public key built into Rustart (tauri.conf.json) before it runs. Asked
 //! once as Rustart starts, while the settings' automatic updates are on, and whenever the user asks from the settings.
 //! GitHub sees the address the request comes from and Rustart's version. Installing runs the installer quietly and
-//! the installer starts Rustart again; never during a game, and never from a development build.
+//! the installer starts Rustart again; never during a game, and never from a development build. The Microsoft
+//! Store's Rustart asks GitHub nothing: the Store updates it.
 
 use std::{thread, time::Duration};
 
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-use crate::{session, settings};
+use crate::{session, settings, system};
 
 /// A GitHub that doesn't answer by then is no answer.
 const TIMEOUT: Duration = Duration::from_secs(15);
@@ -18,6 +19,9 @@ const NOTICE: Duration = Duration::from_secs(2);
 
 /// The latest release, when it is newer than this Rustart.
 async fn latest(app: &AppHandle) -> Result<Option<Update>, String> {
+    if system::packaged() {
+        return Ok(None);
+    }
     let updater = app
         .updater_builder()
         .timeout(TIMEOUT)

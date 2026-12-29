@@ -58,7 +58,8 @@ Rustart opens fullscreen with the games installed on your PC. Alt+F4 closes it. 
 - `src-tauri/src/history.rs` keeps the time played, game by game.
 - `src-tauri/src/settings.rs` and `src-tauri/src/hidden.rs` keep the user's choices, and the hidden games with the hash of their password; `src-tauri/src/store.rs` writes those files safely.
 - `src-tauri/src/system.rs` asks Windows for what isn't a game: starting with Windows, the drives' space.
-- `src-tauri/src/updates.rs` asks GitHub for a newer Rustart and installs it.
+- `src-tauri/src/updates.rs` asks GitHub for a newer Rustart and installs it, unless the Microsoft Store installed this one, and updates it.
+- `src-tauri/store/` holds the Microsoft Store package: its manifest, its icons, and `pack.ps1`, which builds the `.msix`.
 
 ## What navigation expects from the page
 

@@ -5,7 +5,7 @@
 import { settings } from '@/backend'
 
 /** The codes the Rust core sends as errors (`Err("wrong-password")`…). */
-type ErrorCode = 'wrong-password' | 'empty-password' | 'already-playing' | 'unknown-game' | 'unknown-launcher' | 'dev-build' | 'up-to-date'
+type ErrorCode = 'wrong-password' | 'empty-password' | 'already-playing' | 'unknown-game' | 'unknown-launcher' | 'dev-build' | 'up-to-date' | 'startup-off'
 
 /** The genre keys every store maps to (Rust: `meta::genre_keys`). */
 type GenreKey = 'action' | 'adventure' | 'rpg' | 'strategy' | 'simulation' | 'sports' | 'racing' | 'indie' | 'casual' | 'puzzle' | 'platformer' | 'shooter' | 'sandbox' | 'horror' | 'fighting' | 'multiplayer'
@@ -152,6 +152,7 @@ const en = {
   updates: 'Updates',
   autoUpdate: 'Automatic updates',
   autoUpdateHint: 'A new version installs itself when Rustart starts.',
+  storeUpdates: 'The Microsoft Store updates Rustart by itself.',
   checkNow: 'Check for an update',
   checking: 'Checking…',
   installVersion: (version: string) => `Install version ${version}`,
@@ -184,6 +185,7 @@ const en = {
     'unknown-launcher': 'This launcher is no longer installed',
     'dev-build': 'A development build doesn’t update itself',
     'up-to-date': 'Rustart is up to date',
+    'startup-off': 'Turned off in Windows: turn it on in Task Manager, under Startup apps',
   } satisfies Record<ErrorCode, string>,
 }
 
@@ -323,6 +325,7 @@ const fr: typeof en = {
   updates: 'Mises à jour',
   autoUpdate: 'Mises à jour automatiques',
   autoUpdateHint: 'Une nouvelle version s’installe toute seule au démarrage de Rustart.',
+  storeUpdates: 'Le Microsoft Store met Rustart à jour tout seul.',
   checkNow: 'Chercher une mise à jour',
   checking: 'Recherche…',
   installVersion: (version) => `Installer la version ${version}`,
@@ -352,6 +355,7 @@ const fr: typeof en = {
     'unknown-launcher': 'Ce launcher n’est plus installé',
     'dev-build': 'Une version de développement ne se met pas à jour',
     'up-to-date': 'Rustart est à jour',
+    'startup-off': 'Désactivé dans Windows : réactive-le dans le Gestionnaire des tâches, onglet Démarrage',
   },
 }
 
